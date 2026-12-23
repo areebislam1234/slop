@@ -62,6 +62,27 @@ Wheel, claims, and builds can roll a drop.
   - Server 2x VibeCoin Rush (15m, server-wide): 50 R$ (draft)
   - Instant Build Finish: 10 R$ (draft)
   - 30m 2x boost: 25 R$ (draft)
+  - Boost Packs, shown side by side (contents draft). Boost time only runs while the player is in the game:
+
+    | Pack | Price | 2x boost time | Minutes per R$ |
+    |---|---|---|---|
+    | Small | 90 R$ | 2h | 1.33 |
+    | Medium | 140 R$ | 3h 30m | 1.50 |
+    | Large | 195 R$ | 5h 30m | 1.69 |
+
+    - Bigger packs are always better value, and better than the 25 R$ boost (1.20). If a price or time changes, recheck this column.
+    - Large gets the "Best value" tag because it is. "Most popular" goes on whichever pack really sells the most, and only once there are sales to show it.
+- **Helpers (game passes that make life easier, prices draft).** Auto-Collect, 2x Build Speed and +1 App Slot above are helpers too. Everyone gets a free version, so nothing is locked behind payment:
+
+    | Helper | Price | Free for everyone | With the pass |
+    |---|---|---|---|
+    | Prompt Queue | 75 R$ | Line up 1 prompt | Line up 5 |
+    | Prompt Pin | 35 R$ | Keep 1 prompt for later | Keep 3 |
+    | Longer Offline Earnings | 50 R$ | 4h | 8h |
+    | Auto-Next | 25 R$ | Reviews move on after 8s, or tap NEXT | Choose 2s, 4s or 8s |
+
+    - Show the free and paid versions next to each other. Never slow the free version down to sell the pass.
+    - No paid prompt rerolls. New prompts are random, so that would be a paid random item. If we add rerolls, they are free.
 - **Named cards:** fixed price per card (draft: Uncommon 50, Rare 100, Epic 150, higher scale up).
 - **Cosmetics:** desk skins 25/50/100 R$, tags 25 R$, buddy outfits 25/50/100 R$, office themes 50/100 R$. Some VibeCoin, some Robux-only.
 - **Bundles:** Desk Starter 50 R$; Cosmetic Mega Pack 200 R$.
@@ -80,3 +101,49 @@ Wheel, claims, and builds can roll a drop.
 - Promo codes. Lobby countdown for announced events only.
 - Return reminders via `ExperienceNotificationService`, opt-in only.
 - Track: D1, D7 retention, session length, first-session drop-off, time to first rebirth.
+
+### Retention plan (all numbers draft)
+Every hook is free, and missing a day never costs anything. Items marked **[first]** get built first.
+
+**First 5 minutes (gets players to come back tomorrow)**
+- **[first]** First build always pays 500, set by the server, so nobody's first result is 0.
+- **[first]** Goal bar on the taskbar: always shows the next unlock and how far away it is ("Dragon Spotter: 502 to go").
+- First Rare unlock lands within about 5 minutes.
+
+**Every session (one more prompt)**
+- **[first]** Golden Prompt: about 1 in 20 prompts dealt is gold and pays 2x. Free, server-rolled, chance shown in the game.
+- Review combo: 4- and 5-star reviews in a row build a streak with bigger effects. A low review ends the combo but takes nothing away.
+- Funny rare reviews that go in the Review Wall.
+
+**Before leaving (a reason to return)**
+- **[first]** Overnight Build: one free big build that finishes while the player is away (8h). The app and its review wait until the next login, however long that is.
+- After claiming the daily reward, show exactly what tomorrow's is.
+
+**Days 2 to 7**
+- **[first]** Prompt of the Day: one special prompt per day with its own reviews.
+- Customer stories: the same funny fake reviewers return with a story over 5 to 7 builds. The next chapter unlocks by building, not by paying.
+- Daily quests, weekly quests and the 7-day calendar (above).
+
+**Week 2 and later**
+- App Collection: a book of every app and review found, with a percent complete. Finished sets give a cosmetic.
+- App Mastery: building the same app 10, 50 and 100 times adds a star, a new icon frame and a title.
+- Desk decorating: the player sees their own desk all the time, so mugs, plants, posters and monitor skins are the main cosmetic. Many are earned free.
+- Weekly theme (Space Week, Pet Week) with new prompts. Themes come back later, and the game says so.
+- Welcome-back gift after 7 or more days away, with a short "what's new".
+
+**Friends**
+- Send a friend a prompt to build. Both get a small VibeCoin bonus, capped daily.
+- Share a favorite review as a picture card.
+
+**Notifications (opt-in, 13+, at most 1 per day)**
+- Only for real things: Overnight Build finished, new weekly theme. Ask after the first Overnight Build starts, not on first join.
+- Needs 100 visits first. Check `CanPromptOptInAsync()` before `PromptOptIn()`.
+
+**Left out on purpose**
+- Losing a streak or progress, fake timers, fake sales, invented "Most popular" tags, guilt messages, paying to fix a missed day, and anything random tied to Robux.
+
+**How we know it works**
+- Low D1 usually points at the first session. Low D7 usually points at progression. Fix the matching section above.
+- Add one hook at a time and compare D1 and D7 before keeping it.
+
+**New save keys (draft, add to contract.md when built):** `FirstBuildDone`, `OvernightBuild`, `LastDailyPrompt`, `CardMastery`, `StoryProgress`, `BoostSecondsLeft`, `PinnedPrompts`.
