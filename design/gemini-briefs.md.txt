@@ -4,56 +4,7 @@ Read design/ui-style.md (look and feel) and contract.md (names and events) first
 Every brief: Luau only, built-in APIs only, server decides money, SFX only (no music), kid-friendly.
 Claude reviews and polishes after each one. Do them in order. Delete a brief when it is done and playtested.
 
-**What changed on 2026-12-23:** the player now sits at a 3D desk and the HUD is on the monitor. `TycoonHUD` is a SurfaceGui with a fixed 1280 x 720 canvas, not a ScreenGui. "Screen" below means the monitor screen. Start from what is in Studio now, not from src/client/TycoonHUD.manifest.md, and export that manifest again when you finish. Before editing a script, read it again: more than one AI works in this place.
-
-**Answers to src/client/Step2UIBrief.md:**
-1. `BuyUpgrade`, `RequestRebirth` and `SpendRebirthToken` are good names. They do not exist yet: Claude adds them with the Step 2 server code, then lists them in contract.md. Do not wire them before that.
-2. `Prompt` is in `Shared > Cards` and `OfferChanged` is in contract.md.
-3. Costs, caps and max slots come from the server in a shared module. Do not type them into UI scripts.
-4. The rebirth line already exists (`RebirthPanel`). Turn that into the Rebirth button instead of adding a second one.
-
-Briefs 1 (flying coins) and 2 (Shop and Passes) are done and reviewed. Good work: only the goal bars changed, so they now climb with each coin.
-
-## Brief 3: Show everything the player is working toward
-**Task:** Give every reward in the game its own spot on the monitor, so there is always something close to earning.
-
-**Where:** StarterGui > TycoonHUD, plus the side bars from Brief 2.
-
-**Already working (keep, and match this look):** VibeCoin, Slots, RebirthPanel (rebirths and progress to 10M), GoalPanel (next app and progress to its price).
-
-**Connects to:** `GetState` and `DataChanged`. Each item below needs server data that arrives with its own step. Design it now with `Visible = false`, and show it only when its data key is in contract.md.
-
-| Item | Spot | Data | Step |
-|---|---|---|---|
-| Coin multiplier ("x1") | next to VibeCoin | `Rebirths`, `Upgrades.CoinMultLevel` | Phase 1, Step 2 |
-| Rebirth Tokens | on RebirthPanel | `RebirthTokens` | Phase 1, Step 2 |
-| Upgrades button, with a dot when one is affordable | SideLeft | `Upgrades` | Phase 1, Step 2 |
-| Streak day and tomorrow's reward | SideRight | `StreakDay` | Phase 2, Step 2 |
-| Next claim timer (real, from the server) | SideRight | `LastClaimTime` | Phase 2, Step 2 |
-| Pity ("Epic pity: 42/150") | prompt window title strip | `PityEpic` | Phase 2, Step 3 |
-| Review Wall count | SideRight | `ReviewsSeen` | Phase 2, Step 4 |
-| Quests with progress bars | SideRight | not named yet | Phase 2, Step 6 |
-
-**Details:**
-- Never show made-up numbers or a button that does nothing.
-- Small and calm by default. When something is ready to claim, it turns green, bounces once and shows a dot. Only ready things may be bright.
-- Use the same bar as GoalPanel for every progress bar.
-- Everyone starts here, so a brand-new player sees only: prompts, VibeCoin, Slots, rebirth line, next goal. The rest appears when it first matters.
-
-**Done when:** with every item switched on for a test, nothing overlaps on desktop or iPhone 7, and the prompts still win the squint test.
-
-Note: SideRight already holds IncomePanel (passive income) and PetsButton. Plan the SideRight items above around them, and keep both.
-
-## Brief 4: Give the pets more life
-**Task:** Add small expressions to the AI pets.
-
-**Where:** StarterPlayer > StarterPlayerScripts > PetClient.
-
-**Connects to:** client only. `BuildCompleted` (`Payout`, `Review.Stars`) already makes the pet hop and cheer. Each pet has its own cheer (`CHEERS` in PetClient, made from SoundService > SFX > PetVoice). Keep those. Pet models are in ReplicatedStorage > Pets; each has parts named `Eye`, `Mouth` and `Core`.
-
-**Details:**
-- Blink every 3 to 6 seconds.
-- Wide eyes on 4 or 5 stars, a confused head tilt on 1 or 2 stars. Never sad because the player did something wrong.
-- Follow `GuiService.ReducedMotionEnabled`. Do not change bonuses, prices or remotes.
-
-**Done when:** each pet blinks and reacts to a 5-star and a 1-star review, its cheer still plays, and there are no errors in the output.
+No open briefs right now.
+- Briefs 1 & 2 (flying coins, `SHOP`/`PASSES`): done & reviewed.
+- Brief 3 (hidden-by-default progression slots: `CoinMultBadge`, `RebirthTokensBadge`, `UpgradesButton`, `PityLabel`, `StreakPanel`, `ClaimPanel`, `ReviewWallPanel`, `QuestsPanel` + `ReadyDot` bounce): implemented & verified all-on with zero overlaps on desktop (`1280×720`) and iPhone 7 (`666×374`), saved in Studio Version 18, exported in `src/client/TycoonHUD.manifest.md`.
+- Brief 4 (pet blinking every 3–6s, wide eyes & happy chirp on 4–5★, confused head tilt & quiet curious chirp on 1–2★, quiet equip chirps <= `0.24` volume, `ReducedMotionEnabled` respected): implemented & verified live in Studio Version 18, exported in `src/client/PetClient.client.luau`.
