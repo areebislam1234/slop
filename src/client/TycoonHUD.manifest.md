@@ -4,8 +4,6 @@ Exported from Studio place `speedyo565's Place` (placeId `847972087`, universeId
 
 ## StarterGui > TycoonHUD (`SurfaceGui`, 1280×720)
 
-SurfaceGui properties: `Enabled = true`, `ResetOnSpawn = false`, `SizingMode = FixedSize`, `CanvasSize = 1280x720`, `PixelsPerStud = 50`, `AlwaysOnTop = false`.
-
 ```text
 - TycoonHUD [SurfaceGui]
   - TopBar [Frame] (Visible=true, Size={0.25999999, 0}, {0.0900000036, 0}, Pos={0.5, 0}, {0.985000014, 0}, Anchor=0.5, 1)
@@ -405,6 +403,10 @@ SurfaceGui properties: `Enabled = true`, `ResetOnSpawn = false`, `SizingMode = F
     - Label [TextLabel] (Visible=true, Size={0.860000014, 0}, {0.600000024, 0}, Pos={0.5, 0}, {0.419999987, 0}, Anchor=0.5, 0.5)
       - UIStroke [UIStroke]
       - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=77)
+    - AutoNextBar [Frame] (Visible=true, Size={0.75999999, 0}, {0.0850000009, 0}, Pos={0.5, 0}, {0.800000012, 0}, Anchor=0.5, 1)
+      - UICorner [UICorner]
+      - Fill [Frame] (Visible=true, Size={1, 0}, {1, 0}, Pos={0, 0}, {0, 0}, Anchor=0, 0)
+        - UICorner [UICorner]
   - Wallpaper [Frame] (Visible=true, Size={1, 0}, {1, 0}, Pos={0, 0}, {0, 0}, Anchor=0, 0)
     - UIGradient [UIGradient]
     - Logo [TextLabel] (Visible=true, Size={0.800000012, 0}, {0.800000012, 0}, Pos={0.5, 0}, {0.449999988, 0}, Anchor=0.5, 0.5)
@@ -470,6 +472,16 @@ SurfaceGui properties: `Enabled = true`, `ResetOnSpawn = false`, `SizingMode = F
         - UITextSizeConstraint [UITextSizeConstraint] (Min=1, Max=42)
       - Hint [TextLabel] (Visible=true, Size={0.899999976, 0}, {0.219999999, 0}, Pos={0.5, 0}, {0.829999983, 0}, Anchor=0.5, 0.5)
         - UITextSizeConstraint [UITextSizeConstraint] (Min=1, Max=24)
+    - PetsButton [TextButton] (Visible=true, Size={1, 0}, {0.460000008, 0}, Pos={0, 0}, {0, 0}, Anchor=0, 0)
+      - UIAspectRatioConstraint [UIAspectRatioConstraint] (AspectRatio=1.00, DominantAxis=Width)
+      - UICorner [UICorner]
+      - UIStroke [UIStroke]
+      - UIGradient [UIGradient]
+      - Icon [TextLabel] (Visible=true, Size={0.579999983, 0}, {0.519999981, 0}, Pos={0.5, 0}, {0.370000005, 0}, Anchor=0.5, 0.5)
+        - UITextSizeConstraint [UITextSizeConstraint] (Min=12, Max=54)
+      - Label [TextLabel] (Visible=true, Size={0.879999995, 0}, {0.280000001, 0}, Pos={0.5, 0}, {0.860000014, 0}, Anchor=0.5, 1)
+        - UITextSizeConstraint [UITextSizeConstraint] (Min=10, Max=26)
+        - UIStroke [UIStroke]
   - ShopWindow [Frame] (Visible=false, Size={0.720000029, 0}, {0.745000005, 0}, Pos={0.5, 0}, {0.108000003, 0}, Anchor=0.5, 0)
     - UIAspectRatioConstraint [UIAspectRatioConstraint] (AspectRatio=1.72, DominantAxis=Height)
     - UICorner [UICorner]
@@ -528,19 +540,107 @@ SurfaceGui properties: `Enabled = true`, `ResetOnSpawn = false`, `SizingMode = F
         - UIStroke [UIStroke]
       - DetailLabel [TextLabel] (Visible=true, Size={0.800000012, 0}, {0.159999996, 0}, Pos={0.5, 0}, {0.629999995, 0}, Anchor=0.5, 0.5)
         - UITextSizeConstraint [UITextSizeConstraint] (Min=12, Max=26)
+  - PetsWindow [Frame] (Visible=false, Size={0.720000029, 0}, {0.745000005, 0}, Pos={0.5, 0}, {0.108000003, 0}, Anchor=0.5, 0)
+    - UIAspectRatioConstraint [UIAspectRatioConstraint] (AspectRatio=1.72, DominantAxis=Height)
+    - UICorner [UICorner]
+    - UIStroke [UIStroke]
+    - UIGradient [UIGradient]
+    - UIPadding [UIPadding]
+    - Header [Frame] (Visible=true, Size={1, 0}, {0.189999998, 0}, Pos={0, 0}, {0, 0}, Anchor=0, 0)
+      - UICorner [UICorner]
+      - UIStroke [UIStroke]
+      - UIGradient [UIGradient]
+      - Gloss [Frame] (Visible=true, Size={1, 0}, {1, 0}, Pos={0, 0}, {0, 0}, Anchor=0, 0)
+        - UICorner [UICorner]
+        - UIGradient [UIGradient]
+      - TitleLabel [TextLabel] (Visible=true, Size={0.75, 0}, {0.720000029, 0}, Pos={0.0199999996, 0}, {0.5, 0}, Anchor=0, 0.5)
+        - UITextSizeConstraint [UITextSizeConstraint] (Min=14, Max=44)
+        - UIStroke [UIStroke]
+      - CloseButton [TextButton] (Visible=true, Size={0.140000001, 0}, {0.920000017, 0}, Pos={0.987999976, 0}, {0.5, 0}, Anchor=1, 0.5)
+        - UIAspectRatioConstraint [UIAspectRatioConstraint] (AspectRatio=1.00, DominantAxis=Height)
+        - UICorner [UICorner]
+        - UIStroke [UIStroke]
+        - UIGradient [UIGradient]
+        - Glyph [TextLabel] (Visible=true, Size={0.699999988, 0}, {0.699999988, 0}, Pos={0.5, 0}, {0.439999998, 0}, Anchor=0.5, 0.5)
+          - UIStroke [UIStroke]
+    - Body [Frame] (Visible=true, Size={0.959999979, 0}, {0.75999999, 0}, Pos={0.5, 0}, {1, 0}, Anchor=0.5, 1)
+      - UIListLayout [UIListLayout]
+      - Byte [TextButton] (Visible=true, Size={0.238000005, 0}, {0.949999988, 0}, Pos={0, 0}, {0, 0}, Anchor=0, 0)
+        - UICorner [UICorner]
+        - UIStroke [UIStroke]
+        - View [ViewportFrame] (Visible=true, Size={0.980000019, 0}, {0.5, 0}, Pos={0.5, 0}, {0.00999999978, 0}, Anchor=0.5, 0)
+        - NameLabel [TextLabel] (Visible=true, Size={0.920000017, 0}, {0.100000001, 0}, Pos={0.5, 0}, {0.560000002, 0}, Anchor=0.5, 0.5)
+          - UITextSizeConstraint [UITextSizeConstraint] (Min=1, Max=34)
+        - PerkLabel [TextLabel] (Visible=true, Size={0.920000017, 0}, {0.150000006, 0}, Pos={0.5, 0}, {0.689999998, 0}, Anchor=0.5, 0.5)
+          - UITextSizeConstraint [UITextSizeConstraint] (Min=1, Max=26)
+        - ActionStrip [Frame] (Visible=true, Size={0.899999976, 0}, {0.170000002, 0}, Pos={0.5, 0}, {0.970000029, 0}, Anchor=0.5, 1)
+          - UICorner [UICorner]
+          - UIStroke [UIStroke]
+          - UIGradient [UIGradient]
+          - ActionLabel [TextLabel] (Visible=true, Size={0.920000017, 0}, {0.620000005, 0}, Pos={0.5, 0}, {0.439999998, 0}, Anchor=0.5, 0.5)
+            - UITextSizeConstraint [UITextSizeConstraint] (Min=1, Max=30)
+            - UIStroke [UIStroke]
+      - Zippy [TextButton] (Visible=true, Size={0.238000005, 0}, {0.949999988, 0}, Pos={0, 0}, {0, 0}, Anchor=0, 0)
+        - UICorner [UICorner]
+        - UIStroke [UIStroke]
+        - View [ViewportFrame] (Visible=true, Size={0.980000019, 0}, {0.5, 0}, Pos={0.5, 0}, {0.00999999978, 0}, Anchor=0.5, 0)
+        - NameLabel [TextLabel] (Visible=true, Size={0.920000017, 0}, {0.100000001, 0}, Pos={0.5, 0}, {0.560000002, 0}, Anchor=0.5, 0.5)
+          - UITextSizeConstraint [UITextSizeConstraint] (Min=1, Max=34)
+        - PerkLabel [TextLabel] (Visible=true, Size={0.920000017, 0}, {0.150000006, 0}, Pos={0.5, 0}, {0.689999998, 0}, Anchor=0.5, 0.5)
+          - UITextSizeConstraint [UITextSizeConstraint] (Min=1, Max=26)
+        - ActionStrip [Frame] (Visible=true, Size={0.899999976, 0}, {0.170000002, 0}, Pos={0.5, 0}, {0.970000029, 0}, Anchor=0.5, 1)
+          - UICorner [UICorner]
+          - UIStroke [UIStroke]
+          - UIGradient [UIGradient]
+          - ActionLabel [TextLabel] (Visible=true, Size={0.920000017, 0}, {0.620000005, 0}, Pos={0.5, 0}, {0.439999998, 0}, Anchor=0.5, 0.5)
+            - UITextSizeConstraint [UITextSizeConstraint] (Min=1, Max=30)
+            - UIStroke [UIStroke]
+      - Dozer [TextButton] (Visible=true, Size={0.238000005, 0}, {0.949999988, 0}, Pos={0, 0}, {0, 0}, Anchor=0, 0)
+        - UICorner [UICorner]
+        - UIStroke [UIStroke]
+        - View [ViewportFrame] (Visible=true, Size={0.980000019, 0}, {0.5, 0}, Pos={0.5, 0}, {0.00999999978, 0}, Anchor=0.5, 0)
+        - NameLabel [TextLabel] (Visible=true, Size={0.920000017, 0}, {0.100000001, 0}, Pos={0.5, 0}, {0.560000002, 0}, Anchor=0.5, 0.5)
+          - UITextSizeConstraint [UITextSizeConstraint] (Min=1, Max=34)
+        - PerkLabel [TextLabel] (Visible=true, Size={0.920000017, 0}, {0.150000006, 0}, Pos={0.5, 0}, {0.689999998, 0}, Anchor=0.5, 0.5)
+          - UITextSizeConstraint [UITextSizeConstraint] (Min=1, Max=26)
+        - ActionStrip [Frame] (Visible=true, Size={0.899999976, 0}, {0.170000002, 0}, Pos={0.5, 0}, {0.970000029, 0}, Anchor=0.5, 1)
+          - UICorner [UICorner]
+          - UIStroke [UIStroke]
+          - UIGradient [UIGradient]
+          - ActionLabel [TextLabel] (Visible=true, Size={0.920000017, 0}, {0.620000005, 0}, Pos={0.5, 0}, {0.439999998, 0}, Anchor=0.5, 0.5)
+            - UITextSizeConstraint [UITextSizeConstraint] (Min=1, Max=30)
+            - UIStroke [UIStroke]
+      - Nova [TextButton] (Visible=true, Size={0.238000005, 0}, {0.949999988, 0}, Pos={0, 0}, {0, 0}, Anchor=0, 0)
+        - UICorner [UICorner]
+        - UIStroke [UIStroke]
+        - View [ViewportFrame] (Visible=true, Size={0.980000019, 0}, {0.5, 0}, Pos={0.5, 0}, {0.00999999978, 0}, Anchor=0.5, 0)
+        - NameLabel [TextLabel] (Visible=true, Size={0.920000017, 0}, {0.100000001, 0}, Pos={0.5, 0}, {0.560000002, 0}, Anchor=0.5, 0.5)
+          - UITextSizeConstraint [UITextSizeConstraint] (Min=1, Max=34)
+        - PerkLabel [TextLabel] (Visible=true, Size={0.920000017, 0}, {0.150000006, 0}, Pos={0.5, 0}, {0.689999998, 0}, Anchor=0.5, 0.5)
+          - UITextSizeConstraint [UITextSizeConstraint] (Min=1, Max=26)
+        - ActionStrip [Frame] (Visible=true, Size={0.899999976, 0}, {0.170000002, 0}, Pos={0.5, 0}, {0.970000029, 0}, Anchor=0.5, 1)
+          - UICorner [UICorner]
+          - UIStroke [UIStroke]
+          - UIGradient [UIGradient]
+          - ActionLabel [TextLabel] (Visible=true, Size={0.920000017, 0}, {0.620000005, 0}, Pos={0.5, 0}, {0.439999998, 0}, Anchor=0.5, 0.5)
+            - UITextSizeConstraint [UITextSizeConstraint] (Min=1, Max=30)
+            - UIStroke [UIStroke]
 ```
 
 ## StarterPlayer > StarterPlayerScripts
 
-- `StarterPlayer.StarterPlayerScripts.TycoonClient` (`LocalScript`, 31836 bytes)
+- `StarterPlayer.StarterPlayerScripts.TycoonClient` (`LocalScript`, 33707 bytes)
+- `StarterPlayer.StarterPlayerScripts.PetClient` (`LocalScript`, 5396 bytes)
 
 ## SoundService > SFX
 
-| Name | SoundId | Volume | Looped |
-|---|---|---|---|
-| `ButtonClick` | `rbxassetid://89595070232351` | 0.50 | `false` |
-| `BuildComplete` | `rbxassetid://96659579913194` | 0.60 | `false` |
-| `CoinChaChing` | `rbxassetid://1169806635` | 0.65 | `false` |
+| Name | SoundId | Volume | PlaybackSpeed | Looped |
+|---|---|---|---|---|
+| `ButtonClick` | `rbxassetid://89595070232351` | 0.50 | 1.00 | `false` |
+| `BuildComplete` | `rbxassetid://96659579913194` | 0.60 | 1.00 | `false` |
+| `CoinChaChing` | `rbxassetid://1169806635` | 0.65 | 1.00 | `false` |
+| `UnlockSuccess` | `rbxassetid://134959003375403` | 0.60 | 1.00 | `false` |
+| `LockedBump` | `rbxassetid://9125746460` | 0.45 | 0.78 | `false` |
 
 ## ReplicatedStorage > Modules, Shared & Remotes
 
@@ -551,9 +651,12 @@ SurfaceGui properties: `Enabled = true`, `ResetOnSpawn = false`, `SizingMode = F
 - `ReplicatedStorage.Shared.Reviews` (`ModuleScript`)
 - `ReplicatedStorage.Shared.UITheme` (`ModuleScript`)
 - `ReplicatedStorage.Shared.AppIncome` (`ModuleScript`)
+- `ReplicatedStorage.Shared.Pets` (`ModuleScript`)
 - `ReplicatedStorage.Remotes.OfferChanged` (`RemoteEvent`)
 - `ReplicatedStorage.Remotes.RequestBuild` (`RemoteFunction`)
 - `ReplicatedStorage.Remotes.GetState` (`RemoteFunction`)
 - `ReplicatedStorage.Remotes.DataChanged` (`RemoteEvent`)
 - `ReplicatedStorage.Remotes.BuildCompleted` (`RemoteEvent`)
 - `ReplicatedStorage.Remotes.UnlockCard` (`RemoteFunction`)
+- `ReplicatedStorage.Remotes.BuyPet` (`RemoteFunction`)
+- `ReplicatedStorage.Remotes.EquipPet` (`RemoteFunction`)
