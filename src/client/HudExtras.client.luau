@@ -20,7 +20,7 @@ local NEWS_SECONDS = 4
 -- Tabs: windows that belong together
 local GROUPS = {
 	{ { "Streak", "DAILY" }, { "Claim", "GIFTS" }, { "Wheel", "SPIN" }, { "Overnight", "NIGHT" }, { "Quests", "QUESTS" }, { "Season", "SEASON" } },
-	{ { "Reviews", "REVIEWS" }, { "Apps", "APPS" }, { "Trade", "TRADE" }, { "Titles", "TITLES" }, { "Leaders", "TOP 10" } },
+	{ { "Reviews", "REVIEWS" }, { "Apps", "APPS" }, { "Trade", "TRADE" }, { "Fuse", "FUSE" }, { "Titles", "TITLES" }, { "Leaders", "TOP 10" } },
 	{ { "Shop", "SHOP" }, { "Passes", "PASSES" }, { "Looks", "LOOKS" } },
 }
 local tabs: { { Button: TextButton, Window: string, Group: number, Dot: Frame } } = {}

@@ -22,6 +22,8 @@ The server decides everything. The client only sends a card Id and shows what co
 | ClaimGoal | RemoteFunction | client to server | `goalId: string` | `Result` |
 | UseLook | RemoteFunction | client to server | `lookId: string`. Buys it if needed, then puts it on | `Result` |
 | UseTitle | RemoteFunction | client to server | `titleId: string`. Wears a claimed title; `""` takes it off | `Result` (`UnknownTitle`, `NotEarned`) |
+| FuseApps | RemoteFunction | client to server | `cardId: string`. 3 spare Shiny copies of that app become 1 Rainbow | `Result` (`NotEnoughSpares`) |
+| StartParty | RemoteFunction | client to server | nothing. Owners only | `{ Ok, Reason?, AllServers? }` (`TooFast`, `NotHost`, `AlreadyOn`) |
 | UseCode | RemoteFunction | client to server | `code: string` | `Result` |
 | FindSecret | RemoteFunction | client to server | `name: string` (`Duck`, `Mug`, `Plant`) | `Result` |
 | GetLeaders | RemoteFunction | client to server | `board: string` (`CoinsEarned`, `BuildsDone`, `Rebirths`) | `{ { UserId, Name, Score } }`, or nil |
@@ -64,7 +66,7 @@ UnlockResult = { Ok: boolean, Reason: string? }
 
 Build       = { BuildId: number, CardId: string, PetId: string, StartTime: number, EndTime: number, SwarmCost: number,
                 Tier: string, Boosted: boolean, UsesBoostBuild: boolean, Golden: boolean, Bugs: {Bug}, IdeaId: string?,
-                Teammates: number, Combo: boolean, Rush: "Viral" or "Turbo" or "Sparkle" or nil }
+                Teammates: number, Combo: boolean, Rush: "Viral" or "Turbo" or "Sparkle" or "Party" or nil }
               SwarmCost: paid for an agent swarm, 0 without one
               Bugs: the mini-game. Bug: { At: seconds after StartTime when it reaches the ring, Lane: 1 to 3,
                     Friend: boolean (don't tap), Crawl: seconds from appearing to the ring }
@@ -101,8 +103,8 @@ StartTime and EndTime use `workspace:GetServerTimeNow()`. Compare them with that
 | Swarm | `RebirthsNeeded`, `TimeMult`, `IsUnlocked(rebirths)`, `Cost(data, tierName)`, `PaysBack(cost)` |
 | Startup | Co-Op numbers (`MaxMembers`, `TeammateBonus`, `ComboSeconds`, `ComboMult`, `InviteSeconds`), `MinNameLength`, `MaxNameLength`, `RenameSeconds`, `RetrySeconds`, `CleanName(text)`, `CoinMult(teammates)` |
 | Invite | Friend invite rewards: `BuildsNeeded`, `MaxFriends`, `Welcome`, `Reward`, `LookFriends`, `LookId` |
-| Events | `Rush(now)`: the rush, if it is running, and the seconds left. `Theme(now)`, `WeekLeft(now)`, and what each rush does |
-| Versions | Shiny and Rainbow apps: `List` (chance, income), `Copies`, `IncomeMult`, `CanGive`, `IsUnfair`, `Pages` |
+| Events | `Rush(now, partyEnd?)`: the rush or live party, if it is running, and the seconds left. `Theme(now)`, `WeekLeft(now)`, `PartyEnd()`, `Gives(rushId, bonus)`, and what each rush does |
+| Versions | Shiny and Rainbow apps: `List` (chance, income), `Copies`, `IncomeMult`, `CanGive`, `Spares`, `CanFuse`, `FuseCount`, `IsUnfair`, `Pages` |
 | BugGame | Rules of the bug-squash mini-game: `Level(tierOrder)`, `Plan`, `New`, `Tap`, `Score`. The server scores with it; the client shows hits with it. |
 | Tiers | Dictionary by tier name: `{ Order, MinPayout, MaxPayout, ZeroChance, BuildSeconds }`. All 11 tiers. |
 | Cards | List: `{ Id, Name, Icon, Prompt, Description, Tier, UnlockCost }`. All 28 cards. `Prompt` is the text the player picks. |
@@ -223,6 +225,7 @@ Roblox does not copy StarterGui without a character, so `Main` copies everything
 | TycoonHUD > SideLeft > TeamButton, CoOpWindow, ComboToast | Startups (`StartupClient`). `CoOpWindow > Body > List` is page two: invites and the players here |
 | TycoonHUD > EventPill | The next rush or the week's event, with the time left (`EventsClient`). Tap: Quests |
 | TycoonHUD > TradeWindow | Swapping spares (`TradeClient`). A tab next to Apps |
+| TycoonHUD > FuseWindow | The fuse machine (`FuseClient`). A tab next to Trade |
 | TycoonHUD > SocialWindow, ClansWindow | Hidden shells for Phase 3 Steps 2 and 4. Not used yet |
 | TycoonHUD > Coach, CoachRing, CoachMouse, CoachDone | The tutorial: what the pet says, the green ring, the moving mouse, the goodbye (`Tutorial`) |
 | TycoonHUD > TabStrip, NewsBanner | Tabs between windows that belong together; news at the top (`HudExtras`) |
@@ -384,16 +387,20 @@ After that, the server first checks `ZeroChance` (Common 10%, all others 0%). Ot
 - To show the reward in Roblox's own invite menu, make a banner: Creator Hub > Engagement > Referral Rewards. It must say the same as `Shared > Invite`.
 
 ## Events
-- Everything comes from the clock (`Shared > Events`), so all servers and players see the same event and nothing is sent.
+- Everything comes from the clock (`Shared > Events`), so all servers and players see the same event and nothing is sent. Only the live party is started by hand.
 - Rush: every 12 minutes, 90 seconds long, in turn: Viral (2x coins), Turbo (builds take half the time), Sparkle (5x the chance of Shiny and Rainbow). A build counts if it started during the rush.
 - Week: 4 themes in turn, Monday to Sunday UTC. Three goals in the Quests window; the last one gives that week's mug. They use `WeekCounts` and `WeekClaimed`, so there are no new keys.
 - "LAST DAY" shows in the real last 24 hours. Every timer is true, everything comes back, and nothing sold for Robux has a timer.
+- Live party (`Services > Party`): an owner presses START in the Quests window twice. Every server gets 3 minutes with all three rush bonuses, confetti and a message. It takes the place of a normal rush.
+- Who may start it: the game's creator, and the UserIds in `HOSTS` in `Services > Party`. The server checks every time. The player attribute `PartyHost` only shows the button.
+- It goes out with `MessagingService` (topic `LiveParty`), and a `MemoryStore` hash map of the same name tells servers that start during the party. Each server puts the end on `ReplicatedStorage` as the attribute `PartyEndsAt`. In Studio it stays on the test server.
 - `EventsClient` sets the attribute `Rush` on `TycoonHUD` (`""` when none is running) for the numbers on the prompts.
 
 ## Shiny and Rainbow apps, album, trading
 - Every build of a normal app can come out Shiny (1 in 50, that app earns 3x App Income) or Rainbow (1 in 500, 10x). Free only, and the chances are shown in My Apps.
 - Album: one page per rarity. Ship every app on it, then own each as Shiny or Rainbow. These are goals of kind `Album`, claimed with `ClaimGoal`.
 - Trading (`Services > Trades`): any Shiny or Rainbow apps for any others, 1 to 4 from each side. Or ask for nothing: then it is a gift, and the other player still has to take it. Nobody can ask for apps without giving any. Only spares (2 or more), so nobody can lose their last copy. VibeCoin can't be traded.
+- Fuse machine (`Extras.Fuse`): 3 spare Shiny copies of one app always make 1 Rainbow of it. Free, no luck, and the last copy always stays, so it takes 4. It uses `ShinyApps` and `RainbowApps`; there are no new data keys.
 - When a player gives over 1.5 times what they get (counted in App Income), the window warns them and asks twice. It doesn't stop the trade.
 - One open offer per player, for 60 seconds. It can't be changed after sending, and the server checks everything again on accept. Offers are not saved; both players are saved right after a swap.
 

@@ -79,7 +79,7 @@ local function finish(player: Player, build: Build)
 	if build.Golden then
 		bonus *= GameConfig.GoldenMult
 	end
-	if build.Rush == "Viral" then
+	if Events.Gives(build.Rush, "Viral") then
 		bonus *= Events.ViralMult
 	end
 	bonus *= Startup.CoinMult(build.Teammates)
@@ -97,7 +97,7 @@ local function finish(player: Player, build: Build)
 		Golden = build.Golden,
 		Skill = skill,
 		Review = review,
-		SpecialLuck = if build.Rush == "Sparkle" then Events.SparkleMult else 1,
+		SpecialLuck = if Events.Gives(build.Rush, "Sparkle") then Events.SparkleMult else 1,
 	}, os.time(), rng)
 	PlayerData.FinishSwarm(player, build.SwarmCost)
 	PlayerData.AddVibeCoin(player, payout)
@@ -142,8 +142,8 @@ function Builds.Request(player: Player, cardId: unknown, swarm: unknown): Reques
 	local isDaily = Catalog.IsDaily(card.Id)
 	local tierName = if isDaily then BuildStats.BestTier(data) else card.Tier
 	local seconds = BuildStats.Seconds(data, tierName)
-	local rush, running = Events.Rush(workspace:GetServerTimeNow())
-	if running and rush.Id == "Turbo" then
+	local rush, running = Events.Rush(workspace:GetServerTimeNow(), Events.PartyEnd())
+	if running and Events.Gives(rush.Id, "Turbo") then
 		seconds *= Events.TurboMult
 	end
 	local swarmCost = 0

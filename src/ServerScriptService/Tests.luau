@@ -15,6 +15,7 @@ local SaveStore = require(Services.SaveStore)
 local Startups = require(Services.Startups)
 local Invites = require(Services.Invites)
 local Trades = require(Services.Trades)
+local Party = require(Services.Party)
 local AppIncome = require(ReplicatedStorage.Shared.AppIncome)
 local BugGame = require(ReplicatedStorage.Shared.BugGame)
 local Cards = require(ReplicatedStorage.Shared.Cards)
@@ -720,6 +721,41 @@ tests["Events: rushes and weeks start and end on time"] = function()
 	assert(Events.Theme(ends) ~= Events.Theme(now))
 	for _, theme in Events.Themes do
 		assert(Looks.Find(theme.Id), theme.Id)
+	end
+end
+
+tests["Events: a party beats the rush, gives every bonus, and ends"] = function()
+	local now = Events.RushEvery * 1000 -- a normal rush starts here
+	local rush, running, left = Events.Rush(now, now + 50)
+	assert(rush.Id == "Party" and running and left == 50)
+	assert(Events.Rush(now, now).Id ~= "Party" and Events.Rush(now, 0) == Events.Rush(now))
+	for _, bonus in { "Viral", "Turbo", "Sparkle" } :: { any } do
+		assert(Events.Gives("Party", bonus) and Events.Gives(bonus, bonus) and not Events.Gives("", bonus) and not Events.Gives(nil, bonus))
+	end
+	assert(not Events.Gives("Viral", "Turbo"))
+end
+
+tests["Party: only owners, and other servers can't make it longer"] = function()
+	assert(Party.IsHost({ UserId = game.CreatorId } :: any))
+	assert(not Party.IsHost({ UserId = 1 } :: any) and Party.Start({ UserId = 1 } :: any).Reason == "NotHost")
+	for _, bad in { "soon", 0 / 0, {}, false, -5, 100 } :: { any } do
+		assert(Party.EndFrom(bad, 100) == 0, tostring(bad))
+	end
+	assert(Party.EndFrom(150, 100) == 150 and Party.EndFrom(math.huge, 100) == 100 + Events.PartySeconds)
+end
+
+tests["Fuse: 3 spare Shinies make a Rainbow, and one always stays"] = function()
+	local id, data = Cards[1].Id, Profile.New()
+	for _, copies in { 0, 1, Versions.FuseCount } do
+		data.ShinyApps[id] = copies
+		assert(not Extras.Fuse(data, id).Ok and data.ShinyApps[id] == copies and not data.RainbowApps[id])
+	end
+	data.ShinyApps[id] = 2 * Versions.FuseCount + 1
+	assert(Extras.Fuse(data, id).Ok and Extras.Fuse(data, id).Ok and not Extras.Fuse(data, id).Ok)
+	assert(data.ShinyApps[id] == 1 and data.RainbowApps[id] == 2)
+	data.ShinyApps.Fake = 99
+	for _, bad in { "Fake", "", 1, {}, false, 0 / 0 } :: { any } do
+		assert(not Extras.Fuse(data, bad).Ok)
 	end
 end
 

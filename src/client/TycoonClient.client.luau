@@ -803,8 +803,8 @@ local function refreshBuildNumbers(button: TextButton, cardId: string)
 		* (if playerData.BoostSeconds > 0 or boostsLeft() > 0 then GameConfig.BoostMult else 1)
 		* (if cardId == goldenCard then GameConfig.GoldenMult else 1)
 		* Startup.CoinMult(hud:GetAttribute("Teammates") or 0) -- set by StartupClient
-		* (if hud:GetAttribute("Rush") == "Viral" then Events.ViralMult else 1) -- set by EventsClient
-	local seconds = BuildStats.Seconds(playerData, tierName) * (if hud:GetAttribute("Rush") == "Turbo" then Events.TurboMult else 1)
+		* (if Events.Gives(hud:GetAttribute("Rush"), "Viral") then Events.ViralMult else 1) -- set by EventsClient
+	local seconds = BuildStats.Seconds(playerData, tierName) * (if Events.Gives(hud:GetAttribute("Rush"), "Turbo") then Events.TurboMult else 1)
 	local swarmCost = 0
 	if hud:GetAttribute("SwarmOn") then -- set by SwarmClient
 		swarmCost = Swarm.Cost(playerData, tierName)

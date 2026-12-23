@@ -14,6 +14,7 @@ local Extras = require(Services.Extras)
 local Invites = require(Services.Invites)
 local Leaders = require(Services.Leaders)
 local Offers = require(Services.Offers)
+local Party = require(Services.Party)
 local PetShop = require(Services.PetShop)
 local PlayerData = require(Services.PlayerData)
 local Purchases = require(Services.Purchases)
@@ -103,6 +104,7 @@ local function addPlayer(player: Player)
 	joined[player] = true
 	RateLimiter.AddPlayer(player)
 	Desks.Assign(player)
+	player:SetAttribute("PartyHost", Party.IsHost(player)) -- only shows the button; Party checks again
 
 	-- Roblox only copies StarterGui when a character spawns, and Players.CharacterAutoLoads is off.
 	local playerGui = player:WaitForChild("PlayerGui")
@@ -374,6 +376,7 @@ local actions: { [string]: (PlayerData.Data, unknown) -> Extras.Result } = {
 	ClaimGoal = function(data, goalId)
 		return Extras.ClaimGoal(data, goalId, os.time(), rng)
 	end,
+	FuseApps = Extras.Fuse,
 	UseLook = Extras.UseLook,
 	UseTitle = Extras.UseTitle,
 	UseCode = function(data, code)
@@ -416,6 +419,14 @@ Remotes.GetLeaders.OnServerInvoke = function(player: Player, board: unknown)
 	return Leaders.Top(board)
 end
 
+Remotes.StartParty.OnServerInvoke = function(player: Player)
+	if not RateLimiter.Allow(player, "StartParty") then
+		return { Ok = false, Reason = "TooFast" }
+	end
+	return Party.Start(player)
+end
+
+task.spawn(Party.Listen)
 Purchases.Start()
 
 -- Returns nil if the player isn't ready yet or is calling too fast.

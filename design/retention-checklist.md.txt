@@ -67,7 +67,7 @@ Friends
 | Short rushes every few minutes, a new event every week, real timers | Yes |
 | Pets, trading, co-op teams, invite rewards, secrets | Yes |
 | Live events the developers start themselves ("admin abuse") | **No** |
-| Fuse copies into something better | **No** |
+| Fuse copies into something better | Yes |
 | Holiday events | **No** |
 | Reminders outside the game (notifications, "Notify me" on events) | **No** |
 | Group with a joining gift | **No** |
@@ -77,8 +77,8 @@ Friends
 
 ## To add, best first
 
-1. [ ] **Live party button.** You and Areeb press a button, and every server gets a rush, confetti and a message. Checked on the server, only for your two accounts. One site says small games jumped to over 100,000 players during these; another warns that the crowd leaves afterwards, so use it together with updates. (new)
-2. [ ] **Fuse machine.** 3 spare copies of a Shiny app make 1 Rainbow, always, with no luck. Gives spares a use, next to trading. (new)
+1. [x] **Live party button.** You and Areeb press a button, and every server gets a rush, confetti and a message. Checked on the server, only for your two accounts. One site says small games jumped to over 100,000 players during these; another warns that the crowd leaves afterwards, so use it together with updates. (new)
+2. [x] **Fuse machine.** 3 spare copies of a Shiny app make 1 Rainbow, always, with no luck. Gives spares a use, next to trading. (new)
 3. [ ] **"Your overnight build is done!" notifications, and a "Notify me" button for our events.** Notifications: players say yes first, ages 13 and up. Events have to be made in the Creator Hub first. (Phase 2 plan, button is new)
 4. [ ] **Holiday events.** Winter, Valentine's, Halloween and so on, by date, with a look you earn. They come back every year. (new)
 5. [ ] **A Roblox group with a small joining gift,** and new codes with every update. The game can now show the join window itself. Needs the group's id.

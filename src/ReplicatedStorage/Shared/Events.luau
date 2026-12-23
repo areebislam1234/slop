@@ -1,11 +1,13 @@
 --!strict
 -- Events with a real clock: a short rush for everyone every few minutes, and a new theme every week.
--- Server and client work them out from the same clock, so nothing has to be sent. Every timer is true, and everything comes back.
+-- Server and client work them out from the same clock, so nothing has to be sent. Only the live party is started by hand. Every timer is true, and everything comes back.
 -- All free: nothing for sale ever gets a timer from here. All numbers are drafts.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
 local Daily = require(script.Parent.Daily)
 local Rewards = require(script.Parent.Rewards)
 
-export type Rush = { Id: "Viral" | "Turbo" | "Sparkle", Icon: string, Name: string, Text: string }
+export type Rush = { Id: "Viral" | "Turbo" | "Sparkle" | "Party", Icon: string, Name: string, Text: string }
 export type Theme = {
 	Id: string,
 	Name: string,
@@ -23,6 +25,7 @@ local Events = {
 	TurboMult = 0.5, -- build time
 	SparkleMult = 5, -- the chance of a Shiny or Rainbow app
 	LastDaySeconds = DAY,
+	PartySeconds = 180,
 }
 
 Events.Rushes = {
@@ -31,8 +34,25 @@ Events.Rushes = {
 	{ Id = "Sparkle", Icon = "✨", Name = "SPARKLE RUSH", Text = "5x SHINY LUCK" },
 } :: { Rush }
 
+-- All three at once, on every server. Only the game's owners can start it (Services.Party).
+Events.Party = { Id = "Party", Icon = "🎉", Name = "LIVE PARTY", Text = "2x COINS, 2x SPEED, 5x SHINY LUCK" } :: Rush
+
+-- Does this rush give that bonus? A party gives them all.
+function Events.Gives(rushId: string?, bonus: "Viral" | "Turbo" | "Sparkle"): boolean
+	return rushId == bonus or rushId == "Party"
+end
+
+-- When the live party ends, or 0. Every server puts it on ReplicatedStorage, so its players see it too.
+function Events.PartyEnd(): number
+	return ReplicatedStorage:GetAttribute("PartyEndsAt") or 0
+end
+
 -- The rush that is running or comes next, if it is running, and the seconds until it ends or starts.
-function Events.Rush(now: number): (Rush, boolean, number)
+-- partyEnd: from PartyEnd. A party takes the place of a normal rush.
+function Events.Rush(now: number, partyEnd: number?): (Rush, boolean, number)
+	if partyEnd and partyEnd > now then
+		return Events.Party, true, partyEnd - now
+	end
 	local round, into = now // Events.RushEvery, now % Events.RushEvery
 	if into < Events.RushSeconds then
 		return Events.Rushes[round % #Events.Rushes + 1], true, Events.RushSeconds - into

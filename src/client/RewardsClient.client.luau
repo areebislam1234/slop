@@ -125,7 +125,16 @@ type Refresh = (any) -> boolean
 local startRows: { Refresh }, dailyRows: { Refresh }, weeklyRows: { Refresh }, seasonRows: { Refresh } = {}, {}, {}, {}
 local questsDay = -1
 local eventRows: { Refresh } = {}
+local partyRow: Kit.Row? = nil -- only the game's owners have it
+local partySure = 0 -- until then a second press starts it
 local eventTitle: TextLabel, dailyTitle: TextLabel, weeklyTitle: TextLabel
+
+local function refreshParty()
+	if partyRow then
+		local left = Events.PartyEnd() - now()
+		Kit.SetButton(partyRow, if left > 0 then Kit.Clock(left) elseif partySure > now() then "SURE?" else "START", if left > 0 then "Off" elseif partySure > now() then "Stop" else "Go")
+	end
+end
 
 local function buildQuests(data: any)
 	Kit.Clear(questList)
@@ -143,6 +152,34 @@ local function buildQuests(data: any)
 	end
 	if not allStarted then
 		add(startRows, 0, "FIRST STEPS", Goals.Lists.Start)
+	end
+	if Players.LocalPlayer:GetAttribute("PartyHost") then
+		partyRow = Kit.Row(questList, -100, {
+			Icon = "🎉",
+			Title = "Start a live party",
+			Sub = "Every server: " .. Events.Party.Text:lower() .. ". Only owners see this.",
+			Tint = UITheme.Button("Reward"),
+			Button = function()
+				if busy or Events.PartyEnd() > now() then
+					Kit.Play("LockedBump")
+				elseif partySure < now() then
+					partySure = now() + 4
+					Kit.Play("ButtonClick")
+					refreshParty()
+				else
+					busy = true
+					partySure = 0
+					local result = Kit.Ask("StartParty")
+					busy = false
+					if result then
+						hud.OpenWindow:Fire("")
+						if not result.AllServers then
+							Kit.News("🎉 Party on this server only")
+						end
+					end
+				end
+			end,
+		})
 	end
 	eventTitle = add(eventRows, -50, "", Goals.EventNow(now()))
 	dailyTitle = add(dailyRows, 100, "", Goals.DailyToday(now()))
@@ -185,6 +222,7 @@ local function refresh(data: any)
 		questsDay = data.CountDay
 		buildQuests(data)
 	end
+	refreshParty()
 	-- Real clocks: the event comes back in a few weeks, and new quests take the place of old ones.
 	local theme, weekLeft = Events.Theme(now()), Events.WeekLeft(now())
 	eventTitle.Text = string.format(if weekLeft <= Events.LastDaySeconds then "%s %s: LAST DAY! %s left" else "%s %s: %s left", theme.Icon, theme.Name, Kit.Clock(weekLeft))

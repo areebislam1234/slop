@@ -15,6 +15,7 @@ end
 local Versions = {
 	TradeSeconds = 60, -- how long an offer stays open
 	TradeItems = 4, -- the most apps on each side
+	FuseCount = 3, -- spare Shiny copies of one app that make its Rainbow
 	UnfairAt = 1.5, -- warn when a player gives this many times more than they get
 }
 
@@ -35,6 +36,16 @@ end
 
 function Versions.Copies(data: Owner, version: Version, cardId: string): number
 	return (data :: any)[version.Key][cardId] or 0
+end
+
+-- How many copies the player could miss: the last one always stays.
+function Versions.Spares(data: Owner, version: Version, cardId: string): number
+	return math.max(0, Versions.Copies(data, version, cardId) - 1)
+end
+
+-- Enough spare Shiny copies for a Rainbow? cardId can be anything.
+function Versions.CanFuse(data: Owner, cardId: unknown): boolean
+	return typeof(cardId) == "string" and tierOf[cardId] ~= nil and Versions.Spares(data, Versions.Get("Shiny") :: Version, cardId) >= Versions.FuseCount
 end
 
 -- What the best version of this app multiplies its App Income by.

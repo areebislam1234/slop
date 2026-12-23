@@ -344,6 +344,17 @@ function Extras.UseLook(data: Data, lookId: unknown): Result
 	return { Ok = true }
 end
 
+-- The fuse machine: spare Shiny copies of one app become its Rainbow. Always works, no luck.
+function Extras.Fuse(data: Data, cardId: unknown): Result
+	if not Versions.CanFuse(data, cardId) then
+		return no("NotEnoughSpares")
+	end
+	local id = cardId :: string
+	data.ShinyApps[id] -= Versions.FuseCount
+	data.RainbowApps[id] = (data.RainbowApps[id] or 0) + 1
+	return { Ok = true }
+end
+
 -- Wears a title the player has claimed. "" takes it off.
 function Extras.UseTitle(data: Data, titleId: unknown): Result
 	if titleId ~= "" and (typeof(titleId) ~= "string" or Goals.TitleName(titleId) == "") then
