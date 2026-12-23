@@ -75,7 +75,7 @@ hud:WaitForChild("News").Event:Connect(function(text: string)
 	banner.Visible = true
 	task.wait(NEWS_SECONDS)
 	if thisNews == newsCount then
-		banner.Visible = false
+		Kit.ShrinkAway(banner)
 	end
 end)
 

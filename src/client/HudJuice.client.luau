@@ -125,6 +125,7 @@ popWhenShown(openButton, 0.8)
 popWhenShown(hud:WaitForChild("BuildProgressFrame"), 0.85)
 popWhenShown(toast, 0.7)
 popWhenShown(hud:WaitForChild("NewsBanner"), 0.6)
+popWhenShown(hud:WaitForChild("ComboToast"), 0.6)
 react(toast:WaitForChild("AnswerButton"), toast:WaitForChild("AnswerButton"))
 
 -- Gentle rocket wobble while a build runs (stops automatically when hidden).

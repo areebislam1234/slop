@@ -25,6 +25,7 @@ export type Row = {
 local ROW_HEIGHT = 104
 local BUTTON_WIDTH = 210
 local QUICK = TweenInfo.new(0.12)
+local AWAY = TweenInfo.new(0.32, Enum.EasingStyle.Back, Enum.EasingDirection.In) -- swells a little, then shrinks
 
 local UIKit = {}
 local latest: any = nil
@@ -147,6 +148,24 @@ function UIKit.Celebrate(reward: any)
 		hudGui().PayCoins:Fire(reward.Coins)
 	end
 	UIKit.News(UIKit.DropText(reward.Drop) or ("You got " .. reward.Text .. "!"))
+end
+
+-- Hides a pop-up by shrinking it to nothing. If it is shown again meanwhile, HudJuice's pop-in takes over and it stays.
+function UIKit.ShrinkAway(gui: GuiObject)
+	if GuiService.ReducedMotionEnabled then
+		gui.Visible = false
+		return
+	end
+	local scale = gui:FindFirstChildOfClass("UIScale") or Instance.new("UIScale")
+	scale.Parent = gui
+	local tween = TweenService:Create(scale, AWAY, { Scale = 0 })
+	tween.Completed:Once(function(state)
+		if state == Enum.PlaybackState.Completed then
+			gui.Visible = false
+			scale.Scale = 1
+		end
+	end)
+	tween:Play()
 end
 
 function UIKit.Clock(seconds: number): string

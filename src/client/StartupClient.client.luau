@@ -346,7 +346,7 @@ local function showCombo(name: string)
 	Kit.Play("ComboBuild")
 	task.wait(3)
 	if mine == toasts then
-		comboToast.Visible = false
+		Kit.ShrinkAway(comboToast)
 	end
 end
 
