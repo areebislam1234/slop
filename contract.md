@@ -1,0 +1,102 @@
+# contract.md: Shared remotes, modules, data keys
+
+Covers Phase 1, Step 1 (Core Loop). Last updated 2026-12-23.
+The server decides everything. The client only sends a card Id and shows what comes back.
+
+## Remotes (ReplicatedStorage > Remotes)
+
+| Name | Class | Direction | Sends | Gets back |
+|---|---|---|---|---|
+| RequestBuild | RemoteFunction | client to server | `cardId: string` | `RequestResult` |
+| UnlockCard | RemoteFunction | client to server | `cardId: string` | `UnlockResult` |
+| GetState | RemoteFunction | client to server | nothing | `State`, or nil if not ready or called too fast |
+| DataChanged | RemoteEvent | server to client | `Data` (the full table) | |
+| BuildCompleted | RemoteEvent | server to client | `BuildResult` | |
+
+- When a build ends, `DataChanged` fires first, then `BuildCompleted`. `DataChanged` fires even if the payout is 0.
+- `DataChanged` also fires when a card is unlocked.
+- Call `GetState` once on join. If it returns nil, wait 1 second and try again.
+- Rate limit, per player and per remote: 10 calls at once, then 5 per second.
+
+### Payload shapes
+```
+RequestResult = { Ok: boolean, Reason: string?, Build: Build? }
+  Reason (only when Ok is false):
+    "NoFreeSlot"   every app slot is already building
+    "UnknownCard"  the card Id is not in Cards
+    "CardLocked"   the player has not unlocked this card
+    "NotReady"     player data is not loaded yet
+    "TooFast"      rate limited
+
+UnlockResult = { Ok: boolean, Reason: string? }
+  Reason (only when Ok is false):
+    "NotEnoughVibeCoin"  the player can't afford UnlockCost
+    "AlreadyUnlocked"    already bought, or free from the start
+    "UnknownCard", "NotReady", "TooFast"  same as above
+
+Build       = { BuildId: number, CardId: string, StartTime: number, EndTime: number }
+State       = { Data: Data, ActiveBuilds: {Build} }
+BuildResult = { BuildId: number, CardId: string, Payout: number, Review: Review }
+```
+StartTime and EndTime use `workspace:GetServerTimeNow()`. Compare them with that, not `os.time()`.
+
+## Shared modules (ReplicatedStorage > Shared)
+
+| Module | Returns |
+|---|---|
+| GameConfig | `{ StartingVibeCoin = 0, StartingAppSlots = 1 }` |
+| Tiers | Dictionary by tier name: `{ Order, MinPayout, MaxPayout, ZeroChance, BuildSeconds }`. All 11 tiers. |
+| Cards | List in display order: `{ Id, Name, Description, Tier, UnlockCost }`. Placeholder content. |
+| Reviews | List: `{ Id, CardId, Author, Stars, Text }`. Placeholder content. |
+
+- Card Ids: `Starter01` to `Starter04` (Common), `Starter05` and `Starter06` (Rare).
+- UnlockCost (draft): 0 for Starter01 to Starter04, 1,000 for Starter05, 2,500 for Starter06. 0 means free from the start.
+- Review Ids: `<CardId>_R<number>`, for example `Starter01_R1`.
+- Never rename or reuse an Id. Phase 2 saves card Ids in `UnlockedCards` and review Ids in `ReviewsSeen`.
+- Every card needs at least one review. Stars is a whole number from 1 to 5.
+- `Services > Catalog` checks this content at startup. A mistake stops the server scripts, with the reason in Output.
+
+## Player data keys (in memory only during Phase 1)
+
+| Key | Start value | Changes in |
+|---|---|---|
+| VibeCoin | 0 | Step 1 |
+| Rebirths | 0 | Step 2 |
+| Upgrades.BuildSpeedLevel | 0 | Step 2 |
+| Upgrades.CoinMultLevel | 0 | Step 2 |
+| Upgrades.DeskTier | 1 | Step 2 |
+| UnlockedCards | empty | Step 1 |
+| AppSlots | 1 | Step 2 (the slot limit is already enforced) |
+| RebirthTokens | 0 | Step 2 |
+
+- `Upgrades` is a nested table because Phase 2 saves one key called `Upgrades`. design/p1.md lists its three fields separately.
+- Phase 2 keys that do not exist yet: StreakDay, StreakBadges, LastLoginTime, LastClaimTime, PityEpic, PityMythical, PityLegendary, ReviewsSeen, ProcessedReceipts, SeasonProgress.
+- `UnlockedCards` is `{ [cardId]: true }` and lists only bought cards. A card is usable if `UnlockCost == 0` or `UnlockedCards[cardId]` is true.
+
+## Workspace
+
+| Path | What it is |
+|---|---|
+| Workspace > Office > Floor | Office floor |
+| Workspace > Office > Spawn | SpawnLocation |
+| Workspace > Office > Desks > Desk01 to Desk12 | One desk per player |
+
+- Desk attribute `OwnerUserId` (number): the owner's UserId, or 0 if free. Set by the server.
+- `DeskXX > Monitor > BuildPrompt` (ProximityPrompt): off by default. The client turns on only its own desk's prompt and opens the card picker when it is triggered. The server does not listen to it.
+- If all 12 desks are taken, extra players get no desk but can still build.
+
+## Server (ServerScriptService, never used by the client)
+
+| Path | Job |
+|---|---|
+| Main (Script) | Player join and leave, answers the remotes |
+| Services > PlayerData | `Load`, `Unload`, `Get`, `AddVibeCoin`, `BuyCard` |
+| Services > Builds | `Request`, `GetActive`, `AddPlayer`, `RemovePlayer` |
+| Services > Unlocks | `IsUnlocked(data, card)`, `Request(player, cardId)` |
+| Services > Payout | `Roll(tier, rng)` |
+| Services > Catalog | `GetCard(cardId)`, `PickReview(cardId, rng)`, content checks |
+| Services > Desks | `Assign(player)`, `Release(player)` |
+| Services > RateLimiter | `AddPlayer`, `RemovePlayer`, `Allow(player, remoteName)` |
+
+## Payout rule
+On completion, the server first checks `ZeroChance` (Common 10%, all others 0%). Otherwise it rolls a whole number from the tier's MinPayout (at least 1) to MaxPayout.
