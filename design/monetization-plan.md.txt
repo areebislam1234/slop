@@ -1,0 +1,69 @@
+# Making Robux: what the big games do, and what we should do
+
+Studied 23 Dec 2026: Blox Fruits, Steal a Brainrot, Dress to Impress, and Roblox's own rules.
+Prices come from fan sites and shops, they disagree, and they change. Roblox doesn't publish what a game earns.
+
+## The biggest problem first
+
+**Nothing in our shop can be bought yet.** All 9 passes and 9 products have `Id = 0` in `Shared > Products`, so the shop says SOON.
+Creating them in the Creator Hub is worth more than any new idea below.
+
+## How the three games make Robux
+
+| Game | What it sells | Why it works |
+|---|---|---|
+| **Blox Fruits** | "Permanent" fruits: you own it forever and never have to find it again. Also 2x money (about 450), extra storage, and a fruit finder (about 2,700). Fruits and passes can be gifted. | Players already love the item for free. Robux makes it theirs for good. |
+| **Steal a Brainrot** | 2x money (about 300), VIP (about 375 to 500), money packs (59 to 2,499), lucky blocks, luck for the whole server (249 to 2,999), admin powers (about 8,000 to 10,000). | Big live events fill the servers. One person pays and everyone sees it. |
+| **Dress to Impress** | VIP: 299 a month or 799 forever. 2x money (about 159). Other passes from 129. Lots of extra clothes and poses. | Sells looking good, not winning. Updates and famous guests bring people back. |
+
+All three: free to play, a clear top item, something others can see, and steady updates.
+
+## The debate
+
+| Idea | For | Against | Verdict |
+|---|---|---|---|
+| **Keep an app forever** (Blox Fruits) | A rebirth takes apps away, so keeping one has real value. Fixed price, no luck. The save already supports it (`KeptCards`). | Must be a nice extra. If rebirth starts to hurt without it, it feels like a trap. | **Yes** |
+| **Gifts for friends** (Blox Fruits) | One player can buy for many. Kind and social. | Needs care: no gifts of things they own, and Roblox has cheaper prices in some countries to protect against. | **Yes** |
+| **Party for your whole server** (Steal a Brainrot) | Everyone gets it, and everyone sees who paid. The live party code already does most of it. | Paid *luck* is a paid random item under Roblox's rules, and breaks ours. So: 2x coins and 2x speed only. | **Yes, without the luck** |
+| **VIP** (Dress to Impress, Steal a Brainrot) | One clear "best" pass that shows: gold name plaque, a VIP city, desk and mug. | Extra coins on top would stack with Roblox Plus. | **Yes, looks only** |
+| **Looks for Robux** (Dress to Impress) | Fair to everyone, and a new set can come with each update. | Only sells if others see your desk, so we need more than 1 player per server. | **Yes, after the server size goes up** |
+| **Offer at the right moment** (Roblox's own guide) | Slots full? Show the extra slot. Seen when it helps. | Turns into nagging fast. | **Yes: a small button, never a pop-up, once per visit** |
+| **Roblox Plus button** | Pays us 250 Robux a month for up to 3 months for each new member who joins through our button. | None. | **Done** |
+| **Monthly VIP** | Steady income. | Kids forget it renews. We have too little new content for a monthly fee. | **Later** |
+| **Ads** | Money from players who never buy. | Needs 2,000 visitors a month, and many kids can't be shown ads. | **Later** |
+| **Lucky blocks, paid spins, paid luck** | Probably big earners. | Gambling for kids. Breaks our rule. Needs odds shown, and is not allowed for some players. | **No** |
+| **Admin powers for 8,000+** | A few people pay a lot. | Lets rich players mess with others, and it's a huge price for a kid. | **No** |
+| **Deals with a rushing timer** | Pushes people to buy. | Roblox warns against it, and our rule is no timers on Robux items. | **No** |
+
+## The plan, best first
+
+1. [ ] **Open the shop.** Create the passes and products in the Creator Hub and paste the ids into `Shared > Products`. (You)
+2. [x] **Roblox Plus button.** Replaces the old Premium button, which Roblox retired. Premium members keep their perks.
+3. [ ] **Server party for Robux.** 2x coins and 2x speed for everyone on your server for 15 minutes, with confetti and "Thank you, NAME!". About 99 Robux.
+4. [ ] **Keep it forever.** On the rebirth screen: pick one app that stays with you through every rebirth. About 25 to 150 Robux by rarity.
+5. [ ] **Gifts.** Buy a boost or a server party for a friend on your server. Passes for friends after that.
+6. [ ] **VIP.** Gold plaque, VIP city, desk and mug. Looks only. About 299 Robux, once.
+7. [ ] **The right moment.** When your slots are full or a boost runs out, a small button shows the item that helps.
+8. [ ] **A new look set with each big update.** 25 to 100 Robux, and always one free look next to it.
+
+3, 5 and 8 need other players around: the server size is still 1.
+
+**Prices.** Pro gives 6 apps for 20 Robux while Max costs 200. Pro is so cheap that Max looks bad. Try Pro at about 79.
+Roblox can also test prices for us (Managed pricing in the Creator Hub). New items join by default, and our shop already shows Roblox's live price.
+
+**What to watch.** How many players buy anything, how much each buyer spends, and whether people still come back the next day. If fewer come back after a change, undo it.
+
+## Rules that stay
+
+- Random is always free. Nothing sold for Robux may change luck. (VibeCoin is sold for Robux, so nothing bought with VibeCoin may change luck either. Checked 23 Dec: nothing does.)
+- Everything can be played for free. No loss, no guilt, no fake sales, no rushing.
+- Say exactly what you get, before you buy.
+
+## Sources
+
+- Blox Fruits: [Naavik, Jan 2024](https://naavik.co/digest/blox-fruits-lessons/), [passes](https://www.sportskeeda.com/roblox-news/everything-know-gamepasses-roblox-blox-fruits), [gifting](https://blox-fruits.fandom.com/wiki/Gifting), [2x money price](https://playgama.com/blog/game-faqs/how-much-does-2x-money-cost-in-blox-fruits/), [fruit finder price](https://www.familygamingdatabase.com/game/Blox+Fruits)
+- Steal a Brainrot: [fan wiki price list](https://stealabrainrot.fandom.com/wiki/Gamepasses_and_Dev_Products), [prices in Nov 2026](https://buffget.com/news/steal-a-brainrot-game-pass-prices-robux-2026), [Wikipedia](https://en.wikipedia.org/wiki/Steal_a_Brainrot)
+- Dress to Impress: [passes](https://www.sportskeeda.com/roblox-news/dress-impress-gamepasses-all-passes-price-details), [VIP](https://progameguides.com/roblox/is-vip-worth-it-in-dress-to-impress-vip-cost-benefits/), [pass count and prices](https://rowatcher.com/games/5203828273/dress-to-impress), [Wikipedia](https://en.wikipedia.org/wiki/Dress_to_Impress_(video_game))
+- Roblox: [what works and what to avoid](https://create.roblox.com/docs/production/monetization), [offers at the right moment](https://create.roblox.com/docs/production/game-design/contextual-purchases), [paid random items](https://create.roblox.com/docs/production/monetization/paid-random-items), [Roblox Plus](https://create.roblox.com/docs/production/monetization/roblox-plus), [Managed pricing](https://create.roblox.com/docs/production/monetization/managed-pricing), [prices per country and gifts](https://create.roblox.com/docs/production/monetization/regional-pricing), [ads](https://create.roblox.com/docs/production/monetization/immersive-ads)
+
+The fan wiki price list and some price pages were only read through search results, not opened in full.

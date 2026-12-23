@@ -20,7 +20,7 @@ local List: { Look } = {
 	{ Id = "Ocean", Kind = "City", Name = "Ocean City", Icon = "🌊", Colors = { hex("06406e"), hex("0a7fa8"), hex("22c4c4"), hex("b0fff0") }, Cost = 1_000_000 },
 	{ Id = "Morning", Kind = "City", Name = "Fresh Morning", Icon = "🌅", Colors = { hex("4aa8ff"), hex("8fd0ff"), hex("d8f0ff"), hex("fff3c0") }, From = "Finish the First Steps quests" },
 	{ Id = "Aurora", Kind = "City", Name = "Aurora Night", Icon = "🌌", Colors = { hex("0a0f3a"), hex("0f5a6e"), hex("2fd08f"), hex("8a5bff") }, From = "Season Pass, step 10" },
-	{ Id = "Golden", Kind = "City", Name = "Golden City", Icon = "🏆", Colors = { hex("6e2f0a"), hex("c4700f"), hex("ffb52e"), hex("fff0a0") }, From = "Roblox Premium" },
+	{ Id = "Golden", Kind = "City", Name = "Golden City", Icon = "🏆", Colors = { hex("6e2f0a"), hex("c4700f"), hex("ffb52e"), hex("fff0a0") }, From = "Roblox Plus" },
 	{ Id = "Friendship", Kind = "City", Name = "Friendship City", Icon = "💖", Colors = { hex("5a1fd0"), hex("ff4fa8"), hex("ff9ac8"), hex("9ff0ff") }, From = "Invite 3 new friends" },
 	{ Id = "Penthouse", Kind = "City", Name = "Sky Penthouse", Icon = "🏙️", Colors = { hex("5a2fd0"), hex("ff6fc0"), hex("ffb37a"), hex("ffe6a8") }, From = "Reach Rebirth 5", Rebirths = 5 },
 	{ Id = "MoonBase", Kind = "City", Name = "Moon Base", Icon = "🚀", Colors = { hex("03041a"), hex("0a0d38"), hex("1b1f66"), hex("3a2f8a") }, From = "Reach Rebirth 10", Rebirths = 10 },

@@ -53,12 +53,22 @@ end
 function Purchases.Start()
 	MarketplaceService.ProcessReceipt = onReceipt
 
-	Players.PlayerMembershipChanged:Connect(function(player: Player)
+	local function memberChanged(player: Player)
 		PlayerData.Change(player, function(data)
-			data.Premium = player.MembershipType == Enum.MembershipType.Premium
+			data.Premium = Passes.IsMember(player)
 			return true
 		end)
-	end)
+	end
+	local function watch(player: Player)
+		player:GetPropertyChangedSignal("HasRobloxSubscription"):Connect(function()
+			memberChanged(player)
+		end)
+	end
+	Players.PlayerMembershipChanged:Connect(memberChanged)
+	Players.PlayerAdded:Connect(watch)
+	for _, player in Players:GetPlayers() do
+		watch(player)
+	end
 
 	-- A cheater can fake this event, so Roblox is always asked if the pass is really owned.
 	MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(player: Player, passId: number, bought: boolean)

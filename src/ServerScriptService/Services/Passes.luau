@@ -1,5 +1,5 @@
 --!strict
--- Game passes and Roblox Premium: asks Roblox what the player owns and gives the contents. Never random.
+-- Game passes and Roblox Plus: asks Roblox what the player owns and gives the contents. Never random.
 local MarketplaceService = game:GetService("MarketplaceService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -24,9 +24,14 @@ function Passes.Give(data: Profile.Data, pass: Products.Pass)
 	end
 end
 
+-- Roblox Plus, or the older Roblox Premium: both get the same perks.
+function Passes.IsMember(player: Player): boolean
+	return player.HasRobloxSubscription or player.MembershipType == Enum.MembershipType.Premium
+end
+
 -- Waits for Roblox. If Roblox can't answer, the last known answer stays.
 function Passes.Refresh(player: Player, data: Profile.Data)
-	data.Premium = player.MembershipType == Enum.MembershipType.Premium
+	data.Premium = Passes.IsMember(player)
 	for _, pass in Products.Passes do
 		if pass.Id == 0 then
 			data.Passes[pass.Key] = nil

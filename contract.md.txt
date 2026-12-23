@@ -181,7 +181,7 @@ StartTime and EndTime use `workspace:GetServerTimeNow()`. Compare them with that
 | StartupName | `""` | The startup name the player typed. Always send it through the text filter before anyone sees it |
 | Title | `""` | Id of the title the player wears (goals of kind `Title`), or `""` |
 | CodesUsed, Secrets | {} | Each pays once |
-| Premium, Passes | false, {} | Checked with Roblox on every join |
+| Premium, Passes | false, {} | Checked with Roblox on every join. `Premium` is true with Roblox Plus (`HasRobloxSubscription`) or the older Roblox Premium |
 | PassGifts | {} | One-time pass contents already given |
 | ProcessedReceipts | {} | Last 100 purchase ids, so nothing is delivered twice |
 
@@ -255,7 +255,7 @@ Roblox does not copy StarterGui without a character, so `Main` copies everything
 | Services > RebirthShop | `Rebirth(player)`, `BuyPerk(player, perkId)` |
 | Services > Desks | `Assign(player)`, `Release(player)`, `ShowRebirths(player, rebirths)`, `ShowTier(player, tier)` |
 | Services > Extras | The rules of everything free in Phase 2. Pure functions on the data, checked by Tests. |
-| Services > Passes, Purchases | Pass ownership, Premium, receipts |
+| Services > Passes, Purchases | Pass ownership, Roblox Plus and Premium, receipts |
 | Services > Leaders | Leaderboards (`OrderedDataStore`, off in Studio) |
 | Services > UpgradeShop | `Buy(player, upgradeId)` |
 | Services > RateLimiter | `AddPlayer`, `RemovePlayer`, `Allow(player, remoteName)` |
@@ -313,7 +313,7 @@ Played while an app builds, in `TycoonHUD > BugPanel` (`StarterPlayerScripts > B
 - The catch: half the time to earn it, and the mini-game is just as fast.
 
 ## Welcome back
-- While a player is away, their apps earn 25% of App Income, for up to 4 hours (8 with Roblox Premium). Breaks under 5 minutes don't count. All numbers are drafts.
+- While a player is away, their apps earn 25% of App Income, for up to 4 hours (8 with Roblox Plus or the Longer Offline pass). Breaks under 5 minutes don't count. All numbers are drafts.
 - The server works it out when the save loads and keeps it in `OfflineCoins`. TycoonClient opens `WelcomeBackWindow` on join if any are waiting.
 - Closing the window in any way claims the coins. Unclaimed coins stay in the save for next time.
 - There is no `WelcomeBack` remote: everything the window needs is in `Data`.

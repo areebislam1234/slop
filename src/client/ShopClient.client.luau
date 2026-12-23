@@ -233,12 +233,12 @@ highlightRow(passTip, "Good")
 do
 	local row = Kit.Row(passList, 0, {
 		Icon = "👑",
-		Title = "Roblox Premium",
+		Title = "Roblox Plus",
 		Sub = "Builds pay 15% more and finish 15% faster, 8 hours of offline coins, and the Golden City",
 		Tint = UITheme.Button("Reward"),
 		Button = function()
-			if player.MembershipType ~= Enum.MembershipType.Premium then
-				MarketplaceService:PromptPremiumPurchase(player)
+			if not Kit.Data().Premium then
+				MarketplaceService:PromptRobloxSubscriptionPurchase(player)
 			end
 		end,
 	})

@@ -758,8 +758,7 @@ end
 
 local function showWelcomeBack(coins: number, seconds: number)
 	local card = (welcomeWindow :: any).Body.OfflineCard
-	local premium = Players.LocalPlayer.MembershipType == Enum.MembershipType.Premium
-	local cap = if premium then GameConfig.OfflineCapPremiumSeconds else GameConfig.OfflineCapSeconds
+	local cap = if playerData.Premium or playerData.Passes.Offline then GameConfig.OfflineCapPremiumSeconds else GameConfig.OfflineCapSeconds
 	card.DurationLabel.Text = string.format("Your apps worked for %s (up to %s each time)", formatAway(seconds), formatAway(cap))
 	card.AmountLabel.Text = "+" .. formatNumber(coins) .. " VibeCoin"
 	openWindow = "WelcomeBack"
