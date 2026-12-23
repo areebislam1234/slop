@@ -4,6 +4,8 @@
 - **Current Step:** `design/p1.md` — Step 1 (Core Loop complete in Studio; ready for final save/unlock QA) → preparing Step 2 (Upgrades & Rebirth) content & UI brief.
 - **No Background Loops:** Never create cron jobs, recurring schedules, or background Git polling timers. Execute tasks once and finish cleanly.
 
+- **Your UI jobs:** `design/gemini-briefs.md.txt` (do them in order) and `design/ui-style.md.txt` (how everything must look). Read both before any UI work. Claude reviews and polishes the result.
+
 ## Strict Studio Boundaries
 - **Allowed Paths:** `StarterGui`, `StarterPlayer > StarterPlayerScripts`, `SoundService` (plus `ReplicatedStorage > Modules > CardConfig` ONLY when specified in a brief or missing).
 - **Forbidden Paths:** NEVER create, edit, or delete anything inside `ServerScriptService` or `Workspace`.

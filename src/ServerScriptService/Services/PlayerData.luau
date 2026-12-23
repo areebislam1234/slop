@@ -17,6 +17,8 @@ export type Data = {
 	UnlockedCards: { [string]: boolean }, -- cards the player bought; free cards are not listed
 	AppSlots: number,
 	RebirthTokens: number,
+	BuildsDone: number, -- finished builds ever; never reset by a rebirth
+	AppsShipped: { [string]: boolean }, -- cards finished at least once; each one earns App Income
 }
 
 local PlayerData = {}
@@ -34,6 +36,8 @@ function PlayerData.Load(player: Player)
 		UnlockedCards = {},
 		AppSlots = GameConfig.StartingAppSlots,
 		RebirthTokens = 0,
+		BuildsDone = 0,
+		AppsShipped = {},
 	}
 end
 
@@ -44,6 +48,17 @@ end
 -- Nil before the player has loaded and after they leave.
 function PlayerData.Get(player: Player): Data?
 	return dataByPlayer[player]
+end
+
+-- Counts one finished build and returns the new total. AddVibeCoin runs right after and tells the client.
+function PlayerData.CountBuild(player: Player, cardId: string): number
+	local data = dataByPlayer[player]
+	if not data then
+		return 0
+	end
+	data.BuildsDone += 1
+	data.AppsShipped[cardId] = true
+	return data.BuildsDone
 end
 
 function PlayerData.AddVibeCoin(player: Player, amount: number)

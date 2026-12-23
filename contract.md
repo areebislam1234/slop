@@ -16,7 +16,7 @@ The server decides everything. The client only sends a card Id and shows what co
 
 - When a build ends, `DataChanged` fires first, then `BuildCompleted`. `DataChanged` fires even if the payout is 0.
 - `DataChanged` also fires when a card is unlocked.
-- `OfferChanged` fires on join and after every successful `RequestBuild`. Only cards in the current offer can be built.
+- `OfferChanged` fires on join, after every successful `RequestBuild`, and when a payout makes a missing unlock affordable. Only cards in the current offer can be built.
 - Call `GetState` once on join. If it returns nil, wait 1 second and try again.
 - Rate limit, per player and per remote: 10 calls at once, then 5 per second.
 
@@ -38,7 +38,7 @@ UnlockResult = { Ok: boolean, Reason: string? }
     "UnknownCard", "NotReady", "TooFast"  same as above
 
 Build       = { BuildId: number, CardId: string, StartTime: number, EndTime: number }
-Offer       = { cardId, ... }   4 different card Ids in display order, at least 1 usable now
+Offer       = { cardId, ... }   4 different card Ids in display order, at least 1 usable now, and always the cheapest unlock the player can afford
 State       = { Data: Data, ActiveBuilds: {Build}, Offer: Offer }
 BuildResult = { BuildId: number, CardId: string, Payout: number, Review: Review }
 ```
@@ -48,7 +48,9 @@ StartTime and EndTime use `workspace:GetServerTimeNow()`. Compare them with that
 
 | Module | Returns |
 |---|---|
-| GameConfig | `{ StartingVibeCoin = 0, StartingAppSlots = 1, OfferSize = 4 }` |
+| GameConfig | `{ StartingVibeCoin = 0, StartingAppSlots = 1, OfferSize = 4, WelcomeLuck = { 1, 0.5, 0.5 }, AppIncomeShare = 1/500, AppIncomeEverySeconds = 5, FirstRebirthCost = 10,000,000 }` |
+| | `WelcomeLuck`: a new player's first builds pay at least this share of the tier's MaxPayout. `FirstRebirthCost` is only shown so far; rebirth is Step 2 |
+| AppIncome | `PerSecond(appsShipped)`: VibeCoin per second from shipped apps. The server pays with it and the HUD shows it. |
 | Tiers | Dictionary by tier name: `{ Order, MinPayout, MaxPayout, ZeroChance, BuildSeconds }`. All 11 tiers. |
 | Cards | List: `{ Id, Name, Prompt, Description, Tier, UnlockCost }`. The 6 starter cards. `Prompt` is the text the player picks. |
 | Reviews | List: `{ Id, CardId, Author, Stars, Text }`. 3 per card, 18 total. |
@@ -74,6 +76,8 @@ StartTime and EndTime use `workspace:GetServerTimeNow()`. Compare them with that
 | UnlockedCards | empty | Step 1 |
 | AppSlots | 1 | Step 2 (the slot limit is already enforced) |
 | RebirthTokens | 0 | Step 2 |
+| AppsShipped | `{}` | Step 1. `{ [cardId]: true }`: apps finished at least once. Each one earns App Income. |
+| BuildsDone | 0 | Step 1. Finished builds ever. Never reset by a rebirth. |
 
 - `Upgrades` is a nested table because Phase 2 saves one key called `Upgrades`. design/p1.md lists its three fields separately.
 - Phase 2 keys that do not exist yet: StreakDay, StreakBadges, LastLoginTime, LastClaimTime, PityEpic, PityMythical, PityLegendary, ReviewsSeen, ProcessedReceipts, SeasonProgress.
@@ -88,16 +92,24 @@ StartTime and EndTime use `workspace:GetServerTimeNow()`. Compare them with that
 | Workspace > Office > Desks > Desk01 to Desk12 | One desk per player |
 
 - Desk attribute `OwnerUserId` (number): the owner's UserId, or 0 if free. Set by the server.
-- There is no character: `Players.CharacterAutoLoads` is off and a full-screen desktop covers the 3D view. Desks are kept for later steps. `BuildPrompt` was removed.
+- There is no character: `Players.CharacterAutoLoads` is off. The camera sits at the player's own desk, facing `DeskXX > Screen`, and the HUD is drawn on that screen.
+- `DeskXX > Decor` (lamp, mug, plant, duck, notes) is only for looks. `BuildPrompt` was removed.
 - If all 12 desks are taken, extra players get no desk but can still build.
 
 ## HUD (StarterGui, never read by the server)
 
-Roblox does not copy StarterGui without a character, so `Main` copies each ScreenGui into PlayerGui on join.
+Roblox does not copy StarterGui without a character, so `Main` copies everything in StarterGui into PlayerGui on join.
 
 | Path | What it is |
 |---|---|
-| DesktopBackground | Wallpaper behind everything |
+| TycoonHUD (SurfaceGui) | Drawn on the monitor. Fixed 1280 x 720 canvas on every device. TycoonClient sets `Adornee`. |
+| TycoonHUD > Wallpaper | Desktop background |
+| TycoonHUD > RebirthPanel | Rebirth count and progress to the next rebirth |
+| TycoonHUD > VibeCoinBadge | Top right. The count and goal bars climb as each flying coin lands. |
+| TycoonHUD > CoinsLayer | Holds the flying coins (made by HudJuice) |
+| TycoonHUD > SideLeft | ShopButton, PassesButton |
+| TycoonHUD > SideRight > IncomePanel | App Income per second. Hidden at 0. Not a button. |
+| TycoonHUD > GoalPanel | Cheapest locked app and progress to its price. Hidden when everything is unlocked. |
 | TycoonHUD > Taskbar, TopBar | VibeCoin and Slots, always visible |
 | TycoonHUD > CardPickerFrame > CardsGrid > Starter01 to Starter06 | One button per card. Only offered cards are visible, ordered by LayoutOrder. `FooterStrip` (unlock price) shows only while locked. |
 | TycoonHUD > BuildProgressFrame | Progress bar |
@@ -111,14 +123,18 @@ Roblox does not copy StarterGui without a character, so `Main` copies each Scree
 | Path | Job |
 |---|---|
 | Main (Script) | Player join and leave, answers the remotes |
-| Services > PlayerData | `Load`, `Unload`, `Get`, `AddVibeCoin`, `BuyCard` |
+| Services > PlayerData | `Load`, `Unload`, `Get`, `AddVibeCoin`, `CountBuild`, `BuyCard` |
 | Services > Builds | `Request`, `GetActive`, `AddPlayer`, `RemovePlayer` |
-| Services > Offers | `Deal(player)`, `Get(player)`, `RemovePlayer(player)` |
+| Services > Offers | `Deal(player)`, `ShowAffordableUnlock(player)`, `Get(player)`, `RemovePlayer(player)` |
 | Services > Unlocks | `IsUnlocked(data, card)`, `Request(player, cardId)` |
-| Services > Payout | `Roll(tier, rng)` |
+| Services > Payout | `Roll(tier, rng, minShare?)` |
 | Services > Catalog | `GetCard(cardId)`, `PickReview(cardId, rng)`, content checks |
 | Services > Desks | `Assign(player)`, `Release(player)` |
 | Services > RateLimiter | `AddPlayer`, `RemovePlayer`, `Allow(player, remoteName)` |
 
+## App Income (passive, works while AFK)
+Each app shipped at least once earns 1/500 of its tier's MaxPayout per second (draft): Common 1/s, Rare 4/s. The server pays it every 5 seconds through `DataChanged`, only while the player is in the game.
+
 ## Payout rule
-On completion, the server first checks `ZeroChance` (Common 10%, all others 0%). Otherwise it rolls a whole number from the tier's MinPayout (at least 1) to MaxPayout.
+Builds 1 to 3 of a new player use `WelcomeLuck`: 100%, then at least 50%, then at least 50% of MaxPayout, never 0. That always covers the first Rare unlock.
+After that, the server first checks `ZeroChance` (Common 10%, all others 0%). Otherwise it rolls a whole number from the tier's MinPayout (at least 1) to MaxPayout.

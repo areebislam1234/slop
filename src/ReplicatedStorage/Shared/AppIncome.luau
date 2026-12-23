@@ -1,0 +1,20 @@
+--!strict
+-- Passive income: how much VibeCoin a player's shipped apps earn per second.
+-- The server pays it; the HUD uses the same function to show the rate.
+local Cards = require(script.Parent.Cards)
+local GameConfig = require(script.Parent.GameConfig)
+local Tiers = require(script.Parent.Tiers)
+
+local AppIncome = {}
+
+function AppIncome.PerSecond(appsShipped: { [string]: boolean }): number
+	local total = 0
+	for _, card in Cards do
+		if appsShipped[card.Id] then
+			total += math.floor(Tiers[card.Tier].MaxPayout * GameConfig.AppIncomeShare + 0.5)
+		end
+	end
+	return total
+end
+
+return AppIncome

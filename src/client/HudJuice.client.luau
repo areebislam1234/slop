@@ -1,16 +1,24 @@
 --!strict
--- Motion only: hover, press and pop-in effects for TycoonHUD. No game logic here.
--- It reacts to Visible and Text changing, so the HUD controllers never need to call it.
+-- Motion only: hover, press, pop-in, and flying-coin effects for TycoonHUD. No game logic here.
+local Debris = game:GetService("Debris")
 local GuiService = game:GetService("GuiService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
+
+local UITheme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UITheme"))
 
 local hud = script.Parent
 local picker = hud:WaitForChild("CardPickerFrame")
 local toast = hud:WaitForChild("ReviewToastFrame")
-local coinBadge = hud:WaitForChild("TopBar"):WaitForChild("VibeCoinBadge")
+local coinBadge = hud:FindFirstChild("VibeCoinBadge") or hud:WaitForChild("TopBar"):WaitForChild("VibeCoinBadge")
+local coinIcon = coinBadge:WaitForChild("CoinIcon") :: Frame
+local payoutBadge = toast:WaitForChild("Header"):WaitForChild("PayoutBadge") :: Frame
+local coinsLayer = hud:WaitForChild("CoinsLayer") :: Frame
 
 local QUICK = TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 local BOUNCY = TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+local coinRng = Random.new()
 
 local function getScale(gui: GuiObject): UIScale
 	local scale = gui:FindFirstChildOfClass("UIScale")
@@ -63,13 +71,143 @@ end
 local openButton = hud:WaitForChild("OpenPickerButton")
 react(openButton, openButton:WaitForChild("Label"))
 
+local sideLeft = hud:FindFirstChild("SideLeft")
+if sideLeft then
+	for _, btn in sideLeft:GetChildren() do
+		if btn:IsA("GuiButton") then
+			local icon = btn:FindFirstChild("Icon")
+			react(btn, if icon and icon:IsA("GuiObject") then icon else btn)
+		end
+	end
+end
+
+for _, winName in { "ShopWindow", "PassesWindow" } do
+	local win = hud:FindFirstChild(winName)
+	if win and win:IsA("GuiObject") then
+		popWhenShown(win, 0.85)
+		local header = win:FindFirstChild("Header")
+		local closeBtn = if header then header:FindFirstChild("CloseButton") else nil
+		if closeBtn and closeBtn:IsA("GuiButton") then
+			local glyph = closeBtn:FindFirstChild("Glyph")
+			react(closeBtn, if glyph and glyph:IsA("GuiObject") then glyph else closeBtn)
+		end
+	end
+end
+
 popWhenShown(picker, 0.85)
 popWhenShown(openButton, 0.8)
 popWhenShown(hud:WaitForChild("BuildProgressFrame"), 0.85)
 popWhenShown(toast, 0.7)
 
 -- The coin hops whenever the VibeCoin number changes.
-local coinIcon = coinBadge:WaitForChild("CoinIcon")
 coinBadge:WaitForChild("VibeCoinLabel"):GetPropertyChangedSignal("Text"):Connect(function()
-	popFrom(coinIcon, 1.35)
+	popFrom(coinIcon, 1.32)
+end)
+
+-- The income panel bounces when a newly shipped app raises the rate.
+local incomePanel = hud:WaitForChild("SideRight"):WaitForChild("IncomePanel") :: Frame
+incomePanel:WaitForChild("RateLabel"):GetPropertyChangedSignal("Text"):Connect(function()
+	popFrom(incomePanel, 1.2)
+end)
+
+-- BindableEvent fired by TycoonClient on positive payouts; coins always destroy on arrival.
+local coinBurst = script:FindFirstChild("CoinBurst") :: BindableEvent?
+if not coinBurst then
+	local ev = Instance.new("BindableEvent")
+	ev.Name = "CoinBurst"
+	ev.Parent = script
+	coinBurst = ev
+end
+
+local function makeFlyingCoin(sizePx: number): Frame
+	local coin = Instance.new("Frame")
+	coin.Name = "FlyingCoin"
+	coin.AnchorPoint = Vector2.new(0.5, 0.5)
+	coin.Size = UDim2.fromOffset(sizePx, sizePx)
+	coin.BackgroundColor3 = Color3.new(1, 1, 1)
+	coin.BorderSizePixel = 0
+	coin.ZIndex = 25
+
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(1, 0)
+	corner.Parent = coin
+
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = UITheme.Ink
+	stroke.Thickness = 3
+	stroke.Parent = coin
+
+	local grad = Instance.new("UIGradient")
+	grad.Rotation = 90
+	grad.Color = UITheme.Button("Reward")
+	grad.Parent = coin
+
+	local glyph = Instance.new("TextLabel")
+	glyph.BackgroundTransparency = 1
+	glyph.Size = UDim2.fromScale(1, 1)
+	glyph.Text = "V"
+	glyph.TextScaled = true
+	glyph.FontFace = UITheme.Font
+	glyph.TextColor3 = UITheme.Ink
+	glyph.ZIndex = 26
+	glyph.Parent = coin
+
+	return coin
+end
+
+local function centerInLayer(obj: GuiObject): Vector2
+	return (obj.AbsolutePosition + obj.AbsoluteSize * 0.5) - coinsLayer.AbsolutePosition
+end
+
+local function launchCoin(startPos: Vector2, endPos: Vector2, delaySec: number, flightSec: number)
+	task.delay(delaySec, function()
+		if not coinsLayer.Parent then
+			return
+		end
+		local coin = makeFlyingCoin(34)
+		local scale = getScale(coin)
+		scale.Scale = 0.4
+		coin.Position = UDim2.fromOffset(startPos.X, startPos.Y)
+		coin.Parent = coinsLayer
+		Debris:AddItem(coin, flightSec + 1.0)
+
+		-- Fan sideways slightly and arc upward so multiple coins read as a lively burst.
+		local mid = (startPos + endPos) * 0.5
+		local control = mid + Vector2.new(coinRng:NextNumber(-140, 140), coinRng:NextNumber(-150, -50))
+		local startClock = os.clock()
+		local conn: RBXScriptConnection? = nil
+		conn = RunService.Heartbeat:Connect(function()
+			if not coin.Parent then
+				if conn then conn:Disconnect() end
+				return
+			end
+			local t = math.clamp((os.clock() - startClock) / flightSec, 0, 1)
+			local eased = 1 - (1 - t) * (1 - t) -- slight ease-out arc
+			local u = 1 - eased
+			local pos = u * u * startPos + 2 * u * eased * control + eased * eased * endPos
+			coin.Position = UDim2.fromOffset(pos.X, pos.Y)
+			coin.Rotation = eased * 360 * (if control.X > mid.X then 1 else -1)
+			scale.Scale = if t < 0.2 then 0.4 + (t / 0.2) * 0.7 else 1.1 - ((t - 0.2) / 0.8) * 0.35
+
+			if t >= 1 then
+				if conn then conn:Disconnect() end
+				coin:Destroy()
+				popFrom(coinIcon, 1.35)
+			end
+		end)
+	end)
+end
+
+(coinBurst :: BindableEvent).Event:Connect(function(coinCount: number, staggerSec: number, flightSec: number)
+	if GuiService.ReducedMotionEnabled then
+		return
+	end
+	local count = math.clamp(math.floor(coinCount or 5), 1, 12)
+	local stagger = tonumber(staggerSec) or 0.045
+	local flight = tonumber(flightSec) or 0.55
+	local startPos = if toast.Visible and payoutBadge.Visible then centerInLayer(payoutBadge) else coinsLayer.AbsoluteSize * 0.5
+	local endPos = centerInLayer(coinIcon)
+	for i = 1, count do
+		launchCoin(startPos, endPos, stagger * (i - 1), flight)
+	end
 end)

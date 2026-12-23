@@ -4,13 +4,19 @@ Read design/ui-style.md (look and feel) and contract.md (names and events) first
 Every brief: Luau only, built-in APIs only, server decides money, SFX only (no music), kid-friendly.
 Claude reviews and polishes after each one. Do them in order. Delete a brief when it is done and playtested.
 
-The HUD in Studio changed on 2026-12-23 (computer screen, no character, prompts instead of BUILD). Start from what is in Studio now, not from src/client/TycoonHUD.manifest.md, and export that manifest again when you finish. Before editing a script, read it again: more than one AI works in this place.
+**What changed on 2026-12-23:** the player now sits at a 3D desk and the HUD is on the monitor. `TycoonHUD` is a SurfaceGui with a fixed 1280 x 720 canvas, not a ScreenGui. "Screen" below means the monitor screen. Start from what is in Studio now, not from src/client/TycoonHUD.manifest.md, and export that manifest again when you finish. Before editing a script, read it again: more than one AI works in this place.
 
-## Brief 1: Coins fly into your account
+**Answers to src/client/Step2UIBrief.md:**
+1. `BuyUpgrade`, `RequestRebirth` and `SpendRebirthToken` are good names. They do not exist yet: Claude adds them with the Step 2 server code, then lists them in contract.md. Do not wire them before that.
+2. `Prompt` is in `Shared > Cards` and `OfferChanged` is in contract.md.
+3. Costs, caps and max slots come from the server in a shared module. Do not type them into UI scripts.
+4. The rebirth line already exists (`RebirthPanel`). Turn that into the Rebirth button instead of adding a second one.
+
+## Brief 1: Coins fly into your account (DONE, reviewed by Claude)
 **Task:** When a build pays out, coins fly from the review into the VibeCoin number with little "cha-ching" sounds, and the number counts up as they land.
 
 **Where:**
-- StarterGui > TycoonHUD > TopBar > VibeCoinBadge: move it to the top right of the screen. Keep the names. Slots can stay in the taskbar.
+- StarterGui > TycoonHUD > TopBar > VibeCoinBadge: move it to the top right of the monitor screen, and make room for it beside the title strip. Keep the names. Slots, RebirthPanel and GoalPanel stay in the taskbar.
 - StarterPlayer > StarterPlayerScripts > TycoonClient: count the number up instead of jumping.
 - StarterGui > TycoonHUD > HudJuice: the flying coins and the badge hop.
 
@@ -30,7 +36,7 @@ The HUD in Studio changed on 2026-12-23 (computer screen, no character, prompts 
 
 **Done when:** 10 builds in a row each end with the number equal to `GetState().Data.VibeCoin`, a 0 payout is silent, and no coin images are left in TycoonHUD.
 
-## Brief 2: Side buttons for Shop and Passes (layout only)
+## Brief 2: Side buttons for Shop and Passes (layout only) (DONE, reviewed by Claude)
 **Task:** Add big, chunky icon buttons down the sides of the screen, like the UI kit the owner shared, that open a matching window.
 
 **Where:** StarterGui > TycoonHUD
@@ -46,6 +52,34 @@ The HUD in Studio changed on 2026-12-23 (computer screen, no character, prompts 
 - Keep them calmer than the prompts. The prompts must still win the squint test.
 - Windows use the charcoal panel, a bright title strip and a red X that really closes the window. Inside, show "Coming soon!" and no prices.
 - Opening a window hides the prompts. Closing it brings them back. A build that is running keeps going.
-- Touch targets are at least 44 pixels on a phone.
+- Buttons are at least 100 x 100 on the canvas, so they are big enough on a phone.
 
 **Done when:** on desktop and on an iPhone 7 in the emulator, both windows open and close with the X, the prompts come back, and nothing overlaps.
+
+## Brief 3: Show everything the player is working toward
+**Task:** Give every reward in the game its own spot on the monitor, so there is always something close to earning.
+
+**Where:** StarterGui > TycoonHUD, plus the side bars from Brief 2.
+
+**Already working (keep, and match this look):** VibeCoin, Slots, RebirthPanel (rebirths and progress to 10M), GoalPanel (next app and progress to its price).
+
+**Connects to:** `GetState` and `DataChanged`. Each item below needs server data that arrives with its own step. Design it now with `Visible = false`, and show it only when its data key is in contract.md.
+
+| Item | Spot | Data | Step |
+|---|---|---|---|
+| Coin multiplier ("x1") | next to VibeCoin | `Rebirths`, `Upgrades.CoinMultLevel` | Phase 1, Step 2 |
+| Rebirth Tokens | on RebirthPanel | `RebirthTokens` | Phase 1, Step 2 |
+| Upgrades button, with a dot when one is affordable | SideLeft | `Upgrades` | Phase 1, Step 2 |
+| Streak day and tomorrow's reward | SideRight | `StreakDay` | Phase 2, Step 2 |
+| Next claim timer (real, from the server) | SideRight | `LastClaimTime` | Phase 2, Step 2 |
+| Pity ("Epic pity: 42/150") | prompt window title strip | `PityEpic` | Phase 2, Step 3 |
+| Review Wall count | SideRight | `ReviewsSeen` | Phase 2, Step 4 |
+| Quests with progress bars | SideRight | not named yet | Phase 2, Step 6 |
+
+**Details:**
+- Never show made-up numbers or a button that does nothing.
+- Small and calm by default. When something is ready to claim, it turns green, bounces once and shows a dot. Only ready things may be bright.
+- Use the same bar as GoalPanel for every progress bar.
+- Everyone starts here, so a brand-new player sees only: prompts, VibeCoin, Slots, rebirth line, next goal. The rest appears when it first matters.
+
+**Done when:** with every item switched on for a test, nothing overlaps on desktop or iPhone 7, and the prompts still win the squint test.

@@ -11,6 +11,8 @@ local Offers = require(Services.Offers)
 local PlayerData = require(Services.PlayerData)
 local RateLimiter = require(Services.RateLimiter)
 local Unlocks = require(Services.Unlocks)
+local AppIncome = require(ReplicatedStorage.Shared.AppIncome)
+local GameConfig = require(ReplicatedStorage.Shared.GameConfig)
 
 local Remotes = ReplicatedStorage.Remotes
 
@@ -44,6 +46,20 @@ end)
 for _, player in Players:GetPlayers() do
 	task.spawn(addPlayer, player)
 end
+
+-- App Income: shipped apps keep earning while the player is in the game, even if they are AFK.
+task.spawn(function()
+	while true do
+		task.wait(GameConfig.AppIncomeEverySeconds)
+		for _, player in Players:GetPlayers() do
+			local data = PlayerData.Get(player)
+			local earned = if data then AppIncome.PerSecond(data.AppsShipped) * GameConfig.AppIncomeEverySeconds else 0
+			if earned > 0 then
+				PlayerData.AddVibeCoin(player, earned)
+			end
+		end
+	end
+end)
 
 Remotes.RequestBuild.OnServerInvoke = function(player: Player, cardId: unknown)
 	if not RateLimiter.Allow(player, "RequestBuild") then

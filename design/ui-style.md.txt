@@ -4,12 +4,13 @@ For Gemini and any other AI that builds UI. Claude reviews and polishes the resu
 Rules for every task: Luau only, built-in APIs only, server decides money, SFX only (no music), kid-friendly.
 
 ## The idea
-The player is sitting at a computer. There is no character and no walking around.
+The player is sitting at a desk, facing a computer. There is no character and no walking around.
+The HUD is drawn on the monitor in the 3D world. The desk, lamp, mug and duck around it stay visible.
 Four random prompts are already on the screen. Pick one, watch it build, read the review, and the next four appear on their own.
 
 - Never make the player press a button just to reach the prompts.
 - One thing on screen at a time: prompts, then progress, then review.
-- The taskbar at the bottom is always there. It holds VibeCoin and Slots.
+- The taskbar at the bottom is always there. It holds the rebirth line, Slots and the next goal. VibeCoin is at the top right.
 
 ## Color tells the player where to look
 Keep most of the screen quiet so the one bright thing wins. Each color has one job.
@@ -43,6 +44,8 @@ Quick test: squint at a screenshot. The first thing you notice must be the next 
   - `UITheme.Header("Choose" | "Working" | "Reward")`: UIGradient, Rotation 0
 - A frame with a UIGradient needs a white BackgroundColor3, or the colors turn dark.
 - A UIGradient on a TextButton also tints its text. Put the text in a child TextLabel.
+- `TycoonHUD` is a SurfaceGui with a fixed 1280 x 720 canvas, so the layout is the same on every device. A phone shows it at less than half size: keep text at 24 or bigger and buttons at least 100 tall.
+- Never add a full-screen ScreenGui on top. It breaks the feeling of sitting at a desk.
 - Size with Scale, and cap it with UISizeConstraint and UITextSizeConstraint.
 - Keep existing object names. Scripts find them by name (see contract.md).
 - Motion lives in `TycoonHUD > HudJuice`: pop in when shown, squish when pressed. Turn it off when `GuiService.ReducedMotionEnabled` is true.

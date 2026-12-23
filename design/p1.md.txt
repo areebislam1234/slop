@@ -3,7 +3,9 @@ Step 1: Core Loop
 6 starter cards (Common, Rare). Pick one, 3s build (Common), fake review, payout.
 Payout rolls server-side within the card's range on completion.
 Builds cost no VibeCoin.
+App Income: every app shipped at least once keeps earning 1/500 of its tier's top payout per second (draft), even while AFK in the game.
 Only Common can pay 0 (10%). Other tiers always pay.
+First 3 builds never pay 0: 500, then 250–500 twice (draft), so the first Rare is always affordable after 3 builds.
 
 Step 2: Upgrades & Rebirth
 Upgrades: Build Speed, Coin Multiplier, 3 Desk Tiers. Costs scale with payouts. Caps TBD.

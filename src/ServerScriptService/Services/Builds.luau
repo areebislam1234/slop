@@ -2,6 +2,8 @@
 -- Runs builds: check the request, hold an app slot, wait, then roll the payout and pick a review.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local GameConfig = require(ReplicatedStorage.Shared.GameConfig)
+
 local Services = script.Parent
 local Catalog = require(Services.Catalog)
 local Offers = require(Services.Offers)
@@ -38,8 +40,10 @@ local function finish(player: Player, build: Build)
 	table.remove(active, index)
 
 	local card = Catalog.GetCard(build.CardId) :: any
-	local payout = Payout.Roll(Tiers[card.Tier], rng)
+	local luck = GameConfig.WelcomeLuck[PlayerData.CountBuild(player, card.Id)]
+	local payout = Payout.Roll(Tiers[card.Tier], rng, luck)
 	PlayerData.AddVibeCoin(player, payout)
+	Offers.ShowAffordableUnlock(player)
 	BuildCompleted:FireClient(player, {
 		BuildId = build.BuildId,
 		CardId = build.CardId,

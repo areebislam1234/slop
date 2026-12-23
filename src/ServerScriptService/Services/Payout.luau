@@ -5,7 +5,11 @@ local Tiers = require(ReplicatedStorage.Shared.Tiers)
 
 local Payout = {}
 
-function Payout.Roll(tier: Tiers.Tier, rng: Random): number
+-- minShare guarantees at least that share (0-1) of MaxPayout. Used for a new player's first builds.
+function Payout.Roll(tier: Tiers.Tier, rng: Random, minShare: number?): number
+	if minShare then
+		return rng:NextInteger(math.max(tier.MinPayout, math.ceil(tier.MaxPayout * minShare)), tier.MaxPayout)
+	end
 	if rng:NextNumber() < tier.ZeroChance then
 		return 0
 	end
