@@ -53,7 +53,7 @@ Exported from Studio place `speedyo565's Place` (placeId `847972087`, universeId
     - UIGradient [UIGradient]
     - UIPadding [UIPadding]
     - Header [Frame] (Visible=true, Size={1, 0}, {0.150000006, 0}, Pos={0, 0}, {0, 0}, Anchor=0, 0)
-      - TitleLabel [TextLabel] (Visible=true, Size={0.660000026, 0}, {0.74000001, 0}, Pos={0.0149999997, 0}, {0.5, 0}, Anchor=0, 0.5)
+      - TitleLabel [TextLabel] (Visible=true, Size={0.560000002, 0}, {0.74000001, 0}, Pos={0.0149999997, 0}, {0.5, 0}, Anchor=0, 0.5)
         - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=67)
         - UIStroke [UIStroke]
       - SubtitleLabel [TextLabel] (Visible=true, Size={0.200000003, 0}, {0.419999987, 0}, Pos={0.980000019, 0}, {0.5, 0}, Anchor=1, 0.5)
@@ -65,6 +65,12 @@ Exported from Studio place `speedyo565's Place` (placeId `847972087`, universeId
       - Gloss [Frame] (Visible=true, Size={1, 0}, {1, 0}, Pos={0, 0}, {0, 0}, Anchor=0, 0)
         - UICorner [UICorner]
         - UIGradient [UIGradient]
+      - PityLabel [Frame] (Visible=false, Size={0.194999993, 0}, {0.540000021, 0}, Pos={0.774999976, 0}, {0.5, 0}, Anchor=1, 0.5)
+        - UICorner [UICorner]
+        - UIStroke [UIStroke]
+        - Text [TextLabel] (Visible=true, Size={0.899999976, 0}, {0.819999993, 0}, Pos={0.5, 0}, {0.5, 0}, Anchor=0.5, 0.5)
+          - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=18)
+          - UIStroke [UIStroke]
     - Divider [Frame] (Visible=false, Size={1, 0}, {0.00600000005, 0}, Pos={0, 0}, {0.155000001, 0}, Anchor=0, 0)
     - CardsGrid [Frame] (Visible=true, Size={0.985000014, 0}, {0.814999998, 0}, Pos={0.5, 0}, {1, 0}, Anchor=0.5, 1)
       - UIGridLayout [UIGridLayout]
@@ -425,6 +431,13 @@ Exported from Studio place `speedyo565's Place` (placeId `847972087`, universeId
       - Amount [TextLabel] (Visible=true, Size={1, 0}, {0.860000014, 0}, Pos={0, 0}, {0.0700000003, 0}, Anchor=0, 0)
         - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=24)
         - UIStroke [UIStroke]
+    - RebirthTokensBadge [Frame] (Visible=false, Size={0.419999987, 0}, {0.430000007, 0}, Pos={1, 0}, {0, 0}, Anchor=1, 0)
+      - UICorner [UICorner]
+      - UIStroke [UIStroke]
+      - UIGradient [UIGradient]
+      - TokensLabel [TextLabel] (Visible=true, Size={0.860000014, 0}, {0.850000024, 0}, Pos={0.5, 0}, {0.5, 0}, Anchor=0.5, 0.5)
+        - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=20)
+        - UIStroke [UIStroke]
   - GoalPanel [Frame] (Visible=true, Size={0.294999987, 0}, {0.100000001, 0}, Pos={0.985000014, 0}, {0.99000001, 0}, Anchor=1, 1)
     - Title [TextLabel] (Visible=true, Size={1, 0}, {0.439999998, 0}, Pos={0, 0}, {0, 0}, Anchor=0, 0)
       - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=26)
@@ -439,9 +452,9 @@ Exported from Studio place `speedyo565's Place` (placeId `847972087`, universeId
         - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=24)
         - UIStroke [UIStroke]
   - CoinsLayer [Frame] (Visible=true, Size={1, 0}, {1, 0}, Pos={0, 0}, {0, 0}, Anchor=0, 0)
-  - SideLeft [Frame] (Visible=true, Size={0.104999997, 0}, {0.419999987, 0}, Pos={0.0149999997, 0}, {0.479999989, 0}, Anchor=0, 0.5)
+  - SideLeft [Frame] (Visible=true, Size={0.104999997, 0}, {0.620000005, 0}, Pos={0.0149999997, 0}, {0.479999989, 0}, Anchor=0, 0.5)
     - UIListLayout [UIListLayout]
-    - ShopButton [TextButton] (Visible=true, Size={1, 0}, {0.460000008, 0}, Pos={0, 0}, {0, 0}, Anchor=0, 0)
+    - ShopButton [TextButton] (Visible=true, Size={1, 0}, {0.300000012, 0}, Pos={0, 0}, {0, 0}, Anchor=0, 0)
       - UIAspectRatioConstraint [UIAspectRatioConstraint] (AspectRatio=1.00, DominantAxis=Width)
       - UICorner [UICorner]
       - UIStroke [UIStroke]
@@ -451,7 +464,7 @@ Exported from Studio place `speedyo565's Place` (placeId `847972087`, universeId
       - Label [TextLabel] (Visible=true, Size={0.879999995, 0}, {0.280000001, 0}, Pos={0.5, 0}, {0.860000014, 0}, Anchor=0.5, 1)
         - UITextSizeConstraint [UITextSizeConstraint] (Min=10, Max=26)
         - UIStroke [UIStroke]
-    - PassesButton [TextButton] (Visible=true, Size={1, 0}, {0.460000008, 0}, Pos={0, 0}, {0, 0}, Anchor=0, 0)
+    - PassesButton [TextButton] (Visible=true, Size={1, 0}, {0.300000012, 0}, Pos={0, 0}, {0, 0}, Anchor=0, 0)
       - UIAspectRatioConstraint [UIAspectRatioConstraint] (AspectRatio=1.00, DominantAxis=Width)
       - UICorner [UICorner]
       - UIStroke [UIStroke]
@@ -461,9 +474,24 @@ Exported from Studio place `speedyo565's Place` (placeId `847972087`, universeId
       - Label [TextLabel] (Visible=true, Size={0.879999995, 0}, {0.280000001, 0}, Pos={0.5, 0}, {0.860000014, 0}, Anchor=0.5, 1)
         - UITextSizeConstraint [UITextSizeConstraint] (Min=10, Max=26)
         - UIStroke [UIStroke]
-  - SideRight [Frame] (Visible=true, Size={0.104999997, 0}, {0.419999987, 0}, Pos={0.985000014, 0}, {0.479999989, 0}, Anchor=1, 0.5)
+    - UpgradesButton [TextButton] (Visible=false, Size={1, 0}, {0.300000012, 0}, Pos={0, 0}, {0, 0}, Anchor=0, 0)
+      - UIAspectRatioConstraint [UIAspectRatioConstraint] (AspectRatio=1.00, DominantAxis=Width)
+      - UICorner [UICorner]
+      - UIStroke [UIStroke]
+      - UIGradient [UIGradient]
+      - Icon [TextLabel] (Visible=true, Size={0.560000002, 0}, {0.5, 0}, Pos={0.5, 0}, {0.370000005, 0}, Anchor=0.5, 0.5)
+        - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=52)
+        - UIStroke [UIStroke]
+      - Label [TextLabel] (Visible=true, Size={0.899999976, 0}, {0.25, 0}, Pos={0.5, 0}, {0.860000014, 0}, Anchor=0.5, 1)
+        - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=22)
+        - UIStroke [UIStroke]
+      - ReadyDot [Frame] (Visible=false, Size={0.219999999, 0}, {0.219999999, 0}, Pos={0.939999998, 0}, {0.0799999982, 0}, Anchor=0.5, 0.5)
+        - UIAspectRatioConstraint [UIAspectRatioConstraint] (AspectRatio=1.00, DominantAxis=Width)
+        - UICorner [UICorner]
+        - UIStroke [UIStroke]
+  - SideRight [Frame] (Visible=true, Size={0.108000003, 0}, {0.745000005, 0}, Pos={0.985000014, 0}, {0.115000002, 0}, Anchor=1, 0)
     - UIListLayout [UIListLayout]
-    - IncomePanel [Frame] (Visible=false, Size={1, 0}, {0.460000008, 0}, Pos={0, 0}, {0, 0}, Anchor=0, 0)
+    - IncomePanel [Frame] (Visible=false, Size={1, 0}, {0.174999997, 0}, Pos={0, 0}, {0, 0}, Anchor=0, 0)
       - UICorner [UICorner]
       - UIStroke [UIStroke]
       - Title [TextLabel] (Visible=true, Size={0.899999976, 0}, {0.239999995, 0}, Pos={0.5, 0}, {0.200000003, 0}, Anchor=0.5, 0.5)
@@ -472,7 +500,7 @@ Exported from Studio place `speedyo565's Place` (placeId `847972087`, universeId
         - UITextSizeConstraint [UITextSizeConstraint] (Min=1, Max=42)
       - Hint [TextLabel] (Visible=true, Size={0.899999976, 0}, {0.219999999, 0}, Pos={0.5, 0}, {0.829999983, 0}, Anchor=0.5, 0.5)
         - UITextSizeConstraint [UITextSizeConstraint] (Min=1, Max=24)
-    - PetsButton [TextButton] (Visible=true, Size={1, 0}, {0.460000008, 0}, Pos={0, 0}, {0, 0}, Anchor=0, 0)
+    - PetsButton [TextButton] (Visible=true, Size={1, 0}, {0.209999993, 0}, Pos={0, 0}, {0, 0}, Anchor=0, 0)
       - UIAspectRatioConstraint [UIAspectRatioConstraint] (AspectRatio=1.00, DominantAxis=Width)
       - UICorner [UICorner]
       - UIStroke [UIStroke]
@@ -481,6 +509,64 @@ Exported from Studio place `speedyo565's Place` (placeId `847972087`, universeId
         - UITextSizeConstraint [UITextSizeConstraint] (Min=12, Max=54)
       - Label [TextLabel] (Visible=true, Size={0.879999995, 0}, {0.280000001, 0}, Pos={0.5, 0}, {0.860000014, 0}, Anchor=0.5, 1)
         - UITextSizeConstraint [UITextSizeConstraint] (Min=10, Max=26)
+        - UIStroke [UIStroke]
+    - StreakPanel [Frame] (Visible=false, Size={1, 0}, {0.125, 0}, Pos={0, 0}, {0, 0}, Anchor=0, 0)
+      - UICorner [UICorner]
+      - UIStroke [UIStroke]
+      - UIGradient [UIGradient]
+      - TitleLabel [TextLabel] (Visible=true, Size={0.879999995, 0}, {0.419999987, 0}, Pos={0.5, 0}, {0.340000004, 0}, Anchor=0.5, 0.5)
+        - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=24)
+        - UIStroke [UIStroke]
+      - RewardLabel [TextLabel] (Visible=true, Size={0.879999995, 0}, {0.319999993, 0}, Pos={0.5, 0}, {0.720000029, 0}, Anchor=0.5, 0.5)
+        - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=16)
+        - UIStroke [UIStroke]
+      - ReadyDot [Frame] (Visible=false, Size={0.219999999, 0}, {0.219999999, 0}, Pos={0.939999998, 0}, {0.0799999982, 0}, Anchor=0.5, 0.5)
+        - UIAspectRatioConstraint [UIAspectRatioConstraint] (AspectRatio=1.00, DominantAxis=Width)
+        - UICorner [UICorner]
+        - UIStroke [UIStroke]
+    - ClaimPanel [Frame] (Visible=false, Size={1, 0}, {0.125, 0}, Pos={0, 0}, {0, 0}, Anchor=0, 0)
+      - UICorner [UICorner]
+      - UIStroke [UIStroke]
+      - UIGradient [UIGradient]
+      - TitleLabel [TextLabel] (Visible=true, Size={0.879999995, 0}, {0.419999987, 0}, Pos={0.5, 0}, {0.340000004, 0}, Anchor=0.5, 0.5)
+        - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=24)
+        - UIStroke [UIStroke]
+      - TimerLabel [TextLabel] (Visible=true, Size={0.879999995, 0}, {0.340000004, 0}, Pos={0.5, 0}, {0.720000029, 0}, Anchor=0.5, 0.5)
+        - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=18)
+        - UIStroke [UIStroke]
+      - ReadyDot [Frame] (Visible=false, Size={0.219999999, 0}, {0.219999999, 0}, Pos={0.939999998, 0}, {0.0799999982, 0}, Anchor=0.5, 0.5)
+        - UIAspectRatioConstraint [UIAspectRatioConstraint] (AspectRatio=1.00, DominantAxis=Width)
+        - UICorner [UICorner]
+        - UIStroke [UIStroke]
+    - ReviewWallPanel [Frame] (Visible=false, Size={1, 0}, {0.115000002, 0}, Pos={0, 0}, {0, 0}, Anchor=0, 0)
+      - UICorner [UICorner]
+      - UIStroke [UIStroke]
+      - UIGradient [UIGradient]
+      - TitleLabel [TextLabel] (Visible=true, Size={0.879999995, 0}, {0.400000006, 0}, Pos={0.5, 0}, {0.340000004, 0}, Anchor=0.5, 0.5)
+        - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=22)
+        - UIStroke [UIStroke]
+      - CountLabel [TextLabel] (Visible=true, Size={0.879999995, 0}, {0.360000014, 0}, Pos={0.5, 0}, {0.730000019, 0}, Anchor=0.5, 0.5)
+        - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=18)
+        - UIStroke [UIStroke]
+    - QuestsPanel [Frame] (Visible=false, Size={1, 0}, {0.174999997, 0}, Pos={0, 0}, {0, 0}, Anchor=0, 0)
+      - UICorner [UICorner]
+      - UIStroke [UIStroke]
+      - UIGradient [UIGradient]
+      - TitleLabel [TextLabel] (Visible=true, Size={0.879999995, 0}, {0.300000012, 0}, Pos={0.5, 0}, {0.25999999, 0}, Anchor=0.5, 0.5)
+        - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=20)
+        - UIStroke [UIStroke]
+      - Bar [Frame] (Visible=true, Size={0.860000014, 0}, {0.340000004, 0}, Pos={0.5, 0}, {0.839999974, 0}, Anchor=0.5, 1)
+        - UICorner [UICorner]
+        - UIStroke [UIStroke]
+        - Fill [Frame] (Visible=true, Size={0, 0}, {1, 0}, Pos={0, 0}, {0, 0}, Anchor=0, 0)
+          - UICorner [UICorner]
+          - UIGradient [UIGradient]
+        - Amount [TextLabel] (Visible=true, Size={0.920000017, 0}, {0.860000014, 0}, Pos={0.5, 0}, {0.5, 0}, Anchor=0.5, 0.5)
+          - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=16)
+          - UIStroke [UIStroke]
+      - ReadyDot [Frame] (Visible=false, Size={0.219999999, 0}, {0.219999999, 0}, Pos={0.939999998, 0}, {0.0799999982, 0}, Anchor=0.5, 0.5)
+        - UIAspectRatioConstraint [UIAspectRatioConstraint] (AspectRatio=1.00, DominantAxis=Width)
+        - UICorner [UICorner]
         - UIStroke [UIStroke]
   - ShopWindow [Frame] (Visible=false, Size={0.720000029, 0}, {0.745000005, 0}, Pos={0.5, 0}, {0.108000003, 0}, Anchor=0.5, 0)
     - UIAspectRatioConstraint [UIAspectRatioConstraint] (AspectRatio=1.72, DominantAxis=Height)
@@ -625,12 +711,20 @@ Exported from Studio place `speedyo565's Place` (placeId `847972087`, universeId
           - ActionLabel [TextLabel] (Visible=true, Size={0.920000017, 0}, {0.620000005, 0}, Pos={0.5, 0}, {0.439999998, 0}, Anchor=0.5, 0.5)
             - UITextSizeConstraint [UITextSizeConstraint] (Min=1, Max=30)
             - UIStroke [UIStroke]
+  - CoinMultBadge [Frame] (Visible=false, Size={0.0949999988, 0}, {0.0719999969, 0}, Pos={0.777999997, 0}, {0.0199999996, 0}, Anchor=1, 0)
+    - UICorner [UICorner]
+    - UIStroke [UIStroke]
+    - UIGradient [UIGradient]
+    - UISizeConstraint [UISizeConstraint] (Min=0, 0, Max=115, 52)
+    - ValueLabel [TextLabel] (Visible=true, Size={0.839999974, 0}, {0.779999971, 0}, Pos={0.5, 0}, {0.5, 0}, Anchor=0.5, 0.5)
+      - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=30)
+      - UIStroke [UIStroke]
 ```
 
 ## StarterPlayer > StarterPlayerScripts
 
 - `StarterPlayer.StarterPlayerScripts.TycoonClient` (`LocalScript`, 33707 bytes)
-- `StarterPlayer.StarterPlayerScripts.PetClient` (`LocalScript`, 5396 bytes)
+- `StarterPlayer.StarterPlayerScripts.PetClient` (`LocalScript`, 10040 bytes)
 
 ## SoundService > SFX
 
@@ -641,8 +735,10 @@ Exported from Studio place `speedyo565's Place` (placeId `847972087`, universeId
 | `CoinChaChing` | `rbxassetid://1169806635` | 0.65 | 1.00 | `false` |
 | `UnlockSuccess` | `rbxassetid://134959003375403` | 0.60 | 1.00 | `false` |
 | `LockedBump` | `rbxassetid://9125746460` | 0.45 | 0.78 | `false` |
+| `PetVoice` | `rbxasset://sounds/electronicpingshort.wav` | 0.24 | 1.00 | `false` |
+| `PetConfused` | `rbxasset://sounds/electronicpingshort.wav` | 0.18 | 0.85 | `false` |
 
-## ReplicatedStorage > Modules, Shared & Remotes
+## ReplicatedStorage > Modules, Shared, Pets & Remotes
 
 - `ReplicatedStorage.Modules.CardConfig` (`ModuleScript`)
 - `ReplicatedStorage.Shared.GameConfig` (`ModuleScript`)
@@ -652,6 +748,11 @@ Exported from Studio place `speedyo565's Place` (placeId `847972087`, universeId
 - `ReplicatedStorage.Shared.UITheme` (`ModuleScript`)
 - `ReplicatedStorage.Shared.AppIncome` (`ModuleScript`)
 - `ReplicatedStorage.Shared.Pets` (`ModuleScript`)
+- `ReplicatedStorage.Shared.PetLines` (`ModuleScript`)
+- `ReplicatedStorage.Pets.Byte` (`Model`)
+- `ReplicatedStorage.Pets.Zippy` (`Model`)
+- `ReplicatedStorage.Pets.Dozer` (`Model`)
+- `ReplicatedStorage.Pets.Nova` (`Model`)
 - `ReplicatedStorage.Remotes.OfferChanged` (`RemoteEvent`)
 - `ReplicatedStorage.Remotes.RequestBuild` (`RemoteFunction`)
 - `ReplicatedStorage.Remotes.GetState` (`RemoteFunction`)

@@ -262,3 +262,15 @@ end
 		launchCoin(startPos, endPos, stagger * (i - 1), flight)
 	end
 end)
+
+-- Bounce any Brief 3 panel once when its green ReadyDot turns visible.
+for _, desc in hud:GetDescendants() do
+	if desc.Name == "ReadyDot" and desc:IsA("GuiObject") and desc.Parent and desc.Parent:IsA("GuiObject") then
+		local parentGui = desc.Parent :: GuiObject
+		desc:GetPropertyChangedSignal("Visible"):Connect(function()
+			if desc.Visible then
+				popFrom(parentGui, 1.15)
+			end
+		end)
+	end
+end
