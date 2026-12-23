@@ -123,7 +123,7 @@ StartTime and EndTime use `workspace:GetServerTimeNow()`. Compare them with that
 - There is no character: `Players.CharacterAutoLoads` is off. The camera sits at the player's own desk, facing `DeskXX > Screen`, and the HUD is drawn on that screen.
 - `DeskXX > Decor` (lamp, mug, plant, duck, notes) is only for looks. `BuildPrompt` was removed.
 - The view out of the window is `ReplicatedStorage > CityView` (a model built around the monitor's screen, kept in Studio only). `StarterPlayerScripts > CityView` puts a copy behind the player's own desk, hides that desk's `Decor > BackWall`, and runs the clouds, cars, blimp, lights and fireworks. Rarer apps get bigger fireworks. All of it is still when reduced motion is on.
-- The game is for 12 players per server, one per desk. That limit is a setting on Roblox, not in the code.
+- One player per server for now (single player). That limit is a setting on Roblox, not in the code. Raise it in Phase 3, to 12 at most: one per desk.
 - If all 12 desks are taken, extra players get no desk but can still build.
 
 ## HUD (StarterGui, never read by the server)
