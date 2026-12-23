@@ -115,7 +115,7 @@ StartTime and EndTime use `workspace:GetServerTimeNow()`. Compare them with that
 | Fans | Replies, fix-its, customer stories, star boost and mastery numbers |
 | Looks | City and mug looks |
 | Products | Everything sold for Robux, and the badge ids. A product has `Coins` (VibeCoin pack) or `BoostSeconds` |
-| UIKit | Client only. Rows, buttons and sections for windows, `OnData`, `Ask`, `Celebrate`, `News`. For controllers: `OnController`, `ButtonIcon`, `Rumble` |
+| UIKit | Client only. Rows, buttons and sections for windows, `OnData`, `Ask`, `Celebrate`, `News`. `Springy(button, piece?, whole?)` gives a button its squish and spring: every new button must use it (`Kit.Button` already does). For controllers: `OnController`, `ButtonIcon`, `Rumble` |
 | UITheme | HUD colors, `Button(kind)` and `Header(kind)` gradients. See design/ui-style.md. |
 
 - `ReplicatedStorage > Modules > CardConfig` is the original content draft. The game reads `Shared > Cards` and `Shared > Reviews`, so edit those. Only its `DevReplies` (6 preset replies, for Phase 2) are not in Shared yet.

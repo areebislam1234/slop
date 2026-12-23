@@ -18,6 +18,7 @@ local SWAP_SECONDS = 6 -- between the rush and the week's event
 local lastRush = ""
 local toldLastDay = false
 
+Kit.Springy(pill)
 pill.Activated:Connect(function()
 	Kit.Play("ButtonClick")
 	hud.OpenWindow:Fire("Quests")

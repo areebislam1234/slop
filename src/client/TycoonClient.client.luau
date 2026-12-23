@@ -1112,9 +1112,13 @@ local function handleCardTap(cardId: string, button: TextButton)
 		return
 	end
 	inFlightByCard[cardId] = true
+	local tappedAt = os.clock()
 	local ok, result = pcall(function()
 		return requestBuildRemote:InvokeServer(cardId, hud:GetAttribute("SwarmOn") == true)
 	end)
+	if ok and not GuiService.ReducedMotionEnabled then
+		task.wait(math.max(0, 0.25 - (os.clock() - tappedAt))) -- the picked card gets to bounce before the cards go away
+	end
 	inFlightByCard[cardId] = nil
 
 	if not ok or typeof(result) ~= "table" then

@@ -6,7 +6,9 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
-local UITheme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UITheme"))
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Kit = require(Shared:WaitForChild("UIKit"))
+local UITheme = require(Shared:WaitForChild("UITheme"))
 
 local hud = script.Parent
 local picker = hud:WaitForChild("CardPickerFrame")
@@ -16,7 +18,6 @@ local coinIcon = coinBadge:WaitForChild("CoinIcon") :: Frame
 local payoutBadge = toast:WaitForChild("Header"):WaitForChild("PayoutBadge") :: Frame
 local coinsLayer = hud:WaitForChild("CoinsLayer") :: Frame
 
-local QUICK = TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 local BOUNCY = TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 local coinRng = Random.new()
 
@@ -46,26 +47,9 @@ local function popWhenShown(gui: GuiObject, startScale: number)
 	end)
 end
 
--- Grows `target` while `button` is hovered and squishes it while pressed (mouse, touch and gamepad).
-local function react(button: GuiButton, target: GuiObject)
-	local scale = getScale(target)
-	button:GetPropertyChangedSignal("GuiState"):Connect(function()
-		local goal = 1
-		if button.GuiState == Enum.GuiState.Press then
-			goal = 0.9
-		elseif button.GuiState == Enum.GuiState.Hover then
-			goal = 1.12
-		end
-		if GuiService.ReducedMotionEnabled then
-			goal = 1
-		end
-		TweenService:Create(scale, if goal == 0.9 then QUICK else BOUNCY, { Scale = goal }):Play()
-	end)
-end
-
 local function reactCard(card: Instance)
 	if card:IsA("GuiButton") then
-		react(card, card:WaitForChild("AppIcon") :: GuiObject)
+		Kit.Springy(card, card:WaitForChild("AppIcon") :: GuiObject)
 	end
 end
 local cardsGrid = picker:WaitForChild("CardsGrid")
@@ -74,13 +58,52 @@ for _, card in cardsGrid:GetChildren() do
 	reactCard(card)
 end
 local openButton = hud:WaitForChild("OpenPickerButton")
-react(openButton, openButton:WaitForChild("Label"))
+Kit.Springy(openButton, openButton:WaitForChild("Label"))
+Kit.Springy(picker:WaitForChild("Header"):WaitForChild("SwarmButton"))
+
+-- Stacks a side column by hand, just like its list did: in a list, a button that squishes would push its neighbors.
+local function stack(side: Instance)
+	local list = side:FindFirstChildOfClass("UIListLayout")
+	if not list then
+		return
+	end
+	local gap = list.Padding.Scale
+	list:Destroy()
+	local buttons: { GuiObject } = {}
+	for _, child in side:GetChildren() do
+		if child:IsA("GuiObject") then
+			table.insert(buttons, child)
+		end
+	end
+	table.sort(buttons, function(a, b)
+		return a.LayoutOrder < b.LayoutOrder
+	end)
+	local function place()
+		local total = -gap
+		for _, button in buttons do
+			total += if button.Visible then button.Size.Y.Scale + gap else 0
+		end
+		local y = 0.5 - total / 2
+		for _, button in buttons do
+			if button.Visible then
+				button.AnchorPoint = Vector2.new(0.5, 0.5)
+				button.Position = UDim2.fromScale(0.5, y + button.Size.Y.Scale / 2)
+				y += button.Size.Y.Scale + gap
+			end
+		end
+	end
+	for _, button in buttons do
+		button:GetPropertyChangedSignal("Visible"):Connect(place)
+	end
+	place()
+end
 
 for _, side in { hud:WaitForChild("SideLeft"), hud:WaitForChild("SideRight") } do
+	stack(side)
 	for _, btn in side:GetChildren() do
 		if btn:IsA("GuiButton") then
 			local icon = btn:FindFirstChild("Icon")
-			react(btn, if icon and icon:IsA("GuiObject") then icon else btn)
+			Kit.Springy(btn, if icon and icon:IsA("GuiObject") then icon else nil)
 		end
 	end
 end
@@ -88,12 +111,12 @@ end
 local rebirthPanel = hud:FindFirstChild("RebirthPanel")
 local rebirthOpen = if rebirthPanel then rebirthPanel:FindFirstChild("OpenButton") else nil
 if rebirthOpen and rebirthOpen:IsA("GuiButton") then
-	react(rebirthOpen, rebirthPanel :: GuiObject)
+	Kit.Springy(rebirthOpen, nil, rebirthPanel :: GuiObject)
 end
 
 for _, panelName in { "StreakPanel", "QuestsPanel", "ReviewWallPanel" } do
 	local panel = hud:WaitForChild("SideRight"):WaitForChild(panelName) :: Frame
-	react(panel:WaitForChild("OpenButton") :: GuiButton, panel:WaitForChild("TitleLabel") :: GuiObject)
+	Kit.Springy(panel:WaitForChild("OpenButton") :: GuiButton, panel:WaitForChild("TitleLabel") :: GuiObject, panel)
 end
 
 for _, win in hud:GetChildren() do
@@ -104,16 +127,14 @@ for _, win in hud:GetChildren() do
 		local closeBtn = if header then header:FindFirstChild("CloseButton") else nil
 		if closeBtn and closeBtn:IsA("GuiButton") then
 			local glyph = closeBtn:FindFirstChild("Glyph")
-			react(closeBtn, if glyph and glyph:IsA("GuiObject") then glyph else closeBtn)
+			Kit.Springy(closeBtn, if glyph and glyph:IsA("GuiObject") then glyph else nil)
 		end
-		if winName == "RebirthWindow" or winName == "UpgradesWindow" or winName == "WelcomeBackWindow" or winName == "StreakWindow" or winName == "ClaimWindow" or winName == "WheelWindow" or winName == "CoOpWindow" or winName == "SocialWindow" or winName == "ClansWindow" then
-			local body = win:FindFirstChild("Body")
-			if body then
-				for _, child in body:GetDescendants() do
-					if child:IsA("GuiButton") then
-						-- On cards only the price strip grows, so a card never covers its neighbor.
-						react(child, (child:FindFirstChild("ActionStrip") or child) :: GuiObject)
-					end
+		local body = win:FindFirstChild("Body")
+		if body then
+			for _, child in body:GetDescendants() do
+				if child:IsA("GuiButton") then
+					-- On cards only the price strip grows, so a card never covers its neighbor.
+					Kit.Springy(child, child:FindFirstChild("ActionStrip") :: GuiObject?)
 				end
 			end
 		end
@@ -126,7 +147,7 @@ popWhenShown(hud:WaitForChild("BuildProgressFrame"), 0.85)
 popWhenShown(toast, 0.7)
 popWhenShown(hud:WaitForChild("NewsBanner"), 0.6)
 popWhenShown(hud:WaitForChild("ComboToast"), 0.6)
-react(toast:WaitForChild("AnswerButton"), toast:WaitForChild("AnswerButton"))
+Kit.Springy(toast:WaitForChild("AnswerButton"))
 
 -- Gentle rocket wobble while a build runs (stops automatically when hidden).
 local progressFrame = hud:WaitForChild("BuildProgressFrame") :: Frame

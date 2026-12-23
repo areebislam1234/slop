@@ -25,6 +25,8 @@ export type Row = {
 local ROW_HEIGHT = 104
 local BUTTON_WIDTH = 210
 local QUICK = TweenInfo.new(0.12)
+local REST = TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+local SPRING = TweenInfo.new(0.55, Enum.EasingStyle.Elastic, Enum.EasingDirection.Out)
 local AWAY = TweenInfo.new(0.32, Enum.EasingStyle.Back, Enum.EasingDirection.In) -- swells a little, then shrinks
 
 local UIKit = {}
@@ -168,6 +170,81 @@ function UIKit.ShrinkAway(gui: GuiObject)
 	tween:Play()
 end
 
+-- True if `gui` can grow and shrink around its middle without pushing its neighbors. Moves the anchor there if needed.
+local function scalesFromMiddle(gui: GuiObject): boolean
+	local layout = gui.Parent and gui.Parent:FindFirstChildWhichIsA("UIGridStyleLayout")
+	if layout then
+		return layout:IsA("UIGridLayout") -- in a list the neighbors would move
+	end
+	local middle = Vector2.new(0.5, 0.5)
+	if gui.AnchorPoint ~= middle then
+		if gui:FindFirstChildWhichIsA("UIConstraint") or gui.AutomaticSize ~= Enum.AutomaticSize.None then
+			return false -- its real size isn't `Size`, so the new position would be wrong
+		end
+		local x, y = 0.5 - gui.AnchorPoint.X, 0.5 - gui.AnchorPoint.Y
+		local size = gui.Size
+		gui.Position += UDim2.new(size.X.Scale * x, size.X.Offset * x, size.Y.Scale * y, size.Y.Offset * y)
+		gui.AnchorPoint = middle
+	end
+	return true
+end
+
+-- Not an attribute: a cloned button would copy it, but not its connections.
+local springy: { [GuiButton]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+
+-- Makes a button feel springy: it squishes while pressed, and boings when clicked (mouse, touch and controller).
+-- piece: the part that also grows on hover, like the icon. Without one it is the whole button.
+-- whole: what the player sees as the button, when `button` is only an invisible cover.
+function UIKit.Springy(button: GuiButton, piece: GuiObject?, whole: GuiObject?)
+	if springy[button] then
+		return
+	end
+	springy[button] = true
+	local body: GuiObject = whole or button
+
+	local function look(): (UIScale, number, boolean)
+		local canScale = scalesFromMiddle(body)
+		local part = piece or (if canScale then body else body:FindFirstChildWhichIsA("TextLabel") or body)
+		local scale = part:FindFirstChildOfClass("UIScale") or Instance.new("UIScale")
+		scale.Parent = part
+		local rest = if button.GuiState ~= Enum.GuiState.Hover then 1 elseif part == body then 1.05 else 1.12
+		return scale, rest, canScale
+	end
+
+	button:GetPropertyChangedSignal("GuiState"):Connect(function()
+		if GuiService.ReducedMotionEnabled then
+			return
+		end
+		local scale, rest = look()
+		if button.GuiState == Enum.GuiState.Press then
+			TweenService:Create(scale, QUICK, { Scale = 0.86 }):Play()
+		else
+			TweenService:Create(scale, REST, { Scale = rest }):Play()
+		end
+	end)
+	button.Activated:Connect(function()
+		task.defer(function() -- after the press has ended, so this spring is the one that stays
+			if GuiService.ReducedMotionEnabled then
+				return
+			end
+			local scale, rest, canScale = look()
+			scale.Scale = 0.8
+			TweenService:Create(scale, SPRING, { Scale = rest }):Play()
+			if scale.Parent == body then
+				return
+			elseif canScale then
+				local bodyScale = body:FindFirstChildOfClass("UIScale") or Instance.new("UIScale")
+				bodyScale.Parent = body
+				bodyScale.Scale = 0.88
+				TweenService:Create(bodyScale, SPRING, { Scale = 1 }):Play()
+			else
+				body.Rotation = math.min(6, 700 / math.max(body.AbsoluteSize.X, 1)) -- wide ones tilt less
+				TweenService:Create(body, SPRING, { Rotation = 0 }):Play()
+			end
+		end)
+	end)
+end
+
 function UIKit.Clock(seconds: number): string
 	seconds = math.ceil(seconds)
 	if seconds >= 86400 then
@@ -233,15 +310,7 @@ function UIKit.Button(parent: Instance, text: string, kind: UITheme.ButtonKind, 
 	outline.Thickness = 2
 	outline.Color = UITheme.Ink
 	outline.Parent = label
-	local scale = Instance.new("UIScale")
-	scale.Parent = button
-	button:GetPropertyChangedSignal("GuiState"):Connect(function()
-		local goal = if GuiService.ReducedMotionEnabled then 1
-			elseif button.GuiState == Enum.GuiState.Press then 0.93
-			elseif button.GuiState == Enum.GuiState.Hover then 1.04
-			else 1
-		TweenService:Create(scale, QUICK, { Scale = goal }):Play()
-	end)
+	UIKit.Springy(button)
 	button.Activated:Connect(onTap)
 	button.Parent = parent
 	return button, label
