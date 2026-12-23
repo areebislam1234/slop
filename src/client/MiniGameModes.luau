@@ -4,7 +4,15 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BugGame = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("BugGame"))
+local Kit = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UIKit"))
 local UITheme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UITheme"))
+
+-- Controller buttons for 1, 2 and 3 lanes. Lane 1 is the top (or left) one.
+local LANE_BUTTONS = {
+	{ Enum.KeyCode.ButtonA },
+	{ Enum.KeyCode.ButtonY, Enum.KeyCode.ButtonA },
+	{ Enum.KeyCode.ButtonY, Enum.KeyCode.ButtonB, Enum.KeyCode.ButtonA },
+}
 
 export type ModeSpec = {
 	Id: string,
@@ -19,13 +27,13 @@ export type ModeHandle = {
 	Destroy: () -> (),
 }
 
-local MiniGameModes = {}
+local MiniGameModes = { LaneButtons = LANE_BUTTONS }
 
 MiniGameModes.List = {
-	{ Id = "bug_squash", Title = "SQUASH THE BUGS", Hint = "TAP IN THE RING!", SingleTap = false },
+	{ Id = "bug_squash", Title = "SQUASH THE BUGS", Hint = "HIT THEM IN THE RING!", SingleTap = false },
 	{ Id = "whack_glitch", Title = "GLITCH POP", Hint = "POP THE GLITCH!", SingleTap = true },
 	{ Id = "code_rain", Title = "CODE DROP", Hint = "CATCH THE CODE!", SingleTap = false },
-	{ Id = "radar_pulse", Title = "PULSE RING", Hint = "TAP ON THE RING!", SingleTap = true },
+	{ Id = "radar_pulse", Title = "PULSE RING", Hint = "HIT WHEN THE RINGS MEET!", SingleTap = true },
 	{ Id = "server_meter", Title = "BOOST METER", Hint = "STOP IN GOLD!", SingleTap = true },
 	{ Id = "rocket_fuel", Title = "TURBO LAUNCH", Hint = "HIT THE PEAK!", SingleTap = true },
 	{ Id = "typing_zap", Title = "KEY ZAP", Hint = "SMASH THE KEY!", SingleTap = false },
@@ -127,7 +135,6 @@ local function buildMode(spec: ModeSpec, stage: Frame, tierName: string, level: 
 		stage:ClearAllChildren()
 	end
 
-	local _ = corner
 	-- 2. WHACK-A-MOLE 3x2 CIRCUIT GRID
 	if spec.Id == "whack_glitch" then
 		local tiles: { { Frame: Frame, Stroke: UIStroke, Glyph: TextLabel, Halo: Frame } } = {}
@@ -193,7 +200,12 @@ local function buildMode(spec: ModeSpec, stage: Frame, tierName: string, level: 
 			shaft.ClipsDescendants = true
 			local catchBar = box(shaft, UDim2.fromScale(0.90, 0.16), UDim2.fromScale(0.5, 0.84), UITheme.Button("Off"), 0.25, UITheme.Neon)
 			catchStrokes[c] = catchBar:FindFirstChildOfClass("UIStroke") :: UIStroke
-			label(catchBar, if numCols > 1 then tostring(c) else "TAP", UDim2.fromScale(0.7, 0.7), UDim2.fromScale(0.5, 0.5), UITheme.Text, 28)
+			if Kit.OnController() then
+				local icon = Kit.ButtonIcon(catchBar, LANE_BUTTONS[numCols][c], 0)
+				icon.Position, icon.Size = UDim2.fromScale(0.5, 0.5), UDim2.fromScale(0.95, 0.95)
+			else
+				label(catchBar, if numCols > 1 then tostring(c) else "HIT", UDim2.fromScale(0.7, 0.7), UDim2.fromScale(0.5, 0.5), UITheme.Text, 28)
+			end
 			buttonOverlay(shaft, UDim2.fromScale(1, 1), UDim2.fromScale(0.5, 0.5), function()
 				onTap(c)
 			end)
@@ -276,7 +288,7 @@ local function buildMode(spec: ModeSpec, stage: Frame, tierName: string, level: 
 		local track = box(stage, UDim2.fromScale(0.86, 0.26), UDim2.fromScale(0.5, 0.52), UITheme.Glass, 0.35, UITheme.Edge)
 		local zone = box(track, UDim2.fromScale(0.18, 0.90), UDim2.fromScale(0.5, 0.5), UITheme.Button("Reward"), 0.3, UITheme.Gold)
 		local marker = box(track, UDim2.fromScale(0.055, 1.28), UDim2.fromScale(0.5, 0.5), UITheme.Button("Go"), 0.35, UITheme.Text)
-		local topPrompt = label(stage, "TAP IN GOLD!", UDim2.fromScale(0.6, 0.18), UDim2.fromScale(0.5, 0.20), UITheme.Gold, 36)
+		local topPrompt = label(stage, "STOP IN GOLD!", UDim2.fromScale(0.6, 0.18), UDim2.fromScale(0.5, 0.20), UITheme.Gold, 36)
 		local botGlyph = label(stage, "⚡", UDim2.fromScale(0.2, 0.2), UDim2.fromScale(0.5, 0.80), UITheme.Text, 44)
 		buttonOverlay(stage, UDim2.fromScale(1, 1), UDim2.fromScale(0.5, 0.5), function()
 			onTap(1)
@@ -290,7 +302,7 @@ local function buildMode(spec: ModeSpec, stage: Frame, tierName: string, level: 
 				local dir = if idx % 2 == 0 then -1 else 1
 				local x = math.clamp(0.5 + (p - 1) * 0.48 * dir, 0.04, 0.96)
 				marker.Position = UDim2.fromScale(x, 0.5)
-				topPrompt.Text = if b.Friend then "🤖 DON'T TAP!" else "TAP IN GOLD!"
+				topPrompt.Text = if b.Friend then "🤖 A FRIEND! WAIT!" else "STOP IN GOLD!"
 				topPrompt.TextColor3 = if b.Friend then UITheme.Bad else UITheme.Gold
 				botGlyph.Text = if b.Friend then "🤖" else "⚡"
 				zone.Visible = not b.Friend
@@ -349,7 +361,12 @@ local function buildMode(spec: ModeSpec, stage: Frame, tierName: string, level: 
 			local x = if numKeys == 1 then 0.5 else 0.2 + (k - 1) * (0.6 / (numKeys - 1))
 			local col = box(stage, UDim2.fromScale(0.24, 0.38), UDim2.fromScale(x, 0.72), UITheme.Button("Off"), 0.2, UITheme.Edge)
 			local st = col:FindFirstChildOfClass("UIStroke") :: UIStroke
-			label(col, KEY_LABELS[k] or tostring(k), UDim2.fromScale(0.45, 0.45), UDim2.fromScale(0.5, 0.28), UITheme.Muted, 24)
+			if Kit.OnController() then
+				local icon = Kit.ButtonIcon(col, LANE_BUTTONS[numKeys][k], 0)
+				icon.Position, icon.Size = UDim2.fromScale(0.5, 0.26), UDim2.fromScale(0.6, 0.46)
+			else
+				label(col, KEY_LABELS[k] or tostring(k), UDim2.fromScale(0.45, 0.45), UDim2.fromScale(0.5, 0.28), UITheme.Muted, 24)
+			end
 			local glyph = label(col, "", UDim2.fromScale(0.56, 0.48), UDim2.fromScale(0.5, 0.66), UITheme.Gold, 36)
 			local beam = box(stage, UDim2.fromScale(0.14, 0.10), UDim2.fromScale(x, 0.12), tierTag, 0.4, UITheme.Neon)
 			beam.Visible = false

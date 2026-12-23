@@ -3,10 +3,11 @@
 -- The server counts; the windows show. All numbers are drafts. Never rename an Id: claimed ones are saved.
 local Daily = require(script.Parent.Daily)
 local Events = require(script.Parent.Events)
+local Pets = require(script.Parent.Pets)
 local Rewards = require(script.Parent.Rewards)
 local Versions = require(script.Parent.Versions)
 
-export type Kind = "Daily" | "Weekly" | "Start" | "Reviews" | "Season" | "Event" | "Album"
+export type Kind = "Daily" | "Weekly" | "Start" | "Reviews" | "Season" | "Event" | "Album" | "Title"
 export type Goal = {
 	Id: string,
 	Kind: Kind,
@@ -17,6 +18,8 @@ export type Goal = {
 	Paid: boolean?, -- needs the Season Pass
 	Cards: { string }?, -- Album: the apps on this page
 	Special: boolean?, -- Album: only Shiny and Rainbow ones count
+	Title: string?, -- Title: the words the player can wear
+	Icon: string?,
 }
 type Counter = {
 	DayCounts: { [string]: number },
@@ -31,6 +34,7 @@ type Counter = {
 	AppsShipped: { [string]: boolean },
 	ShinyApps: { [string]: number },
 	RainbowApps: { [string]: number },
+	OwnedPets: { [string]: boolean },
 }
 
 local DAILY_SHOWN = 3
@@ -92,6 +96,33 @@ for i, page in Versions.Pages() do
 	table.insert(album, special)
 end
 
+-- Titles are earned once and worn for good. What they count is a number in the save, a TotalCounts event, or "Pets".
+local function title(id: string, icon: string, name: string, event: string, count: number, text: string, builds: number): Goal
+	local item = goal("Title", id, event, count, text, { Builds = builds })
+	item.Icon, item.Title = icon, name
+	return item
+end
+local titles = {
+	title("TI_Rookie", "🐣", "App Rookie", "BuildsDone", 10, "Ship 10 apps", 3),
+	title("TI_Machine", "⚙️", "App Machine", "BuildsDone", 250, "Ship 250 apps", 20),
+	title("TI_Legend", "🏆", "App Legend", "BuildsDone", 1_000, "Ship 1,000 apps", 50),
+	title("TI_Bugs", "🐞", "Bug Buster", "PerfectBugs", 25, "Get 25 great scores in the mini-games", 15),
+	title("TI_Star", "⭐", "Five-Star Chef", "FiveStar", 50, "Get 50 five-star reviews", 20),
+	title("TI_Kind", "💬", "Kind Replier", "Reply", 30, "Reply to 30 reviews", 10),
+	title("TI_Fix", "🔧", "Fix-It Hero", "Fix", 15, "Finish 15 fix-its", 15),
+	title("TI_Golden", "✨", "Golden Touch", "Golden", 20, "Build 20 golden prompts", 15),
+	title("TI_Fan", "📅", "Prompt Fan", "DailyPrompt", 10, "Build 10 Prompts of the Day", 15),
+	title("TI_Week", "🔥", "Week Winner", "StreakDay", 7, "Claim 7 daily rewards", 10),
+	title("TI_Month", "🌟", "Superstar Regular", "StreakDay", 30, "Claim 30 daily rewards", 40),
+	title("TI_Pets", "🐾", "Pet Parent", "Pets", #Pets.List, "Get every pet", 40),
+	title("TI_Million", "💰", "VibeCoin Millionaire", "CoinsEarned", 1_000_000, "Earn 1M VibeCoin in total", 10),
+	title("TI_Billion", "👑", "VibeCoin Billionaire", "CoinsEarned", 1_000_000_000, "Earn 1B VibeCoin in total", 50),
+	title("TI_Friend", "💖", "Great Friend", "InvitesPaid", 3, "Bring 3 new friends", 20),
+	title("TI_Fresh", "🌱", "Fresh Starter", "Rebirths", 1, "Rebirth for the first time", 10),
+	title("TI_Sky", "🏙️", "Sky Boss", "Rebirths", 5, "Reach Rebirth 5", 30),
+	title("TI_Moon", "🚀", "Moon Coder", "Rebirths", 10, "Reach Rebirth 10", 60),
+}
+
 local eventGoals: { [string]: { Goal } } = {}
 for _, theme in Events.Themes do
 	local list = {}
@@ -104,7 +135,7 @@ end
 local Goals = {
 	Season = 1, -- raise it to start a new season; progress and claims start over
 	SeasonName = "SEASON 1: CITY LIGHTS",
-	Lists = { Daily = daily, Weekly = weekly, Start = start, Reviews = reviews, Season = season, Album = album } :: { [string]: { Goal } },
+	Lists = { Daily = daily, Weekly = weekly, Start = start, Reviews = reviews, Season = season, Album = album, Title = titles } :: { [string]: { Goal } },
 }
 
 -- Everyone gets the same three daily quests on the same day.
@@ -132,6 +163,15 @@ function Goals.Progress(data: Counter, item: Goal): number
 			end
 		end
 		return have
+	elseif item.Kind == "Title" then
+		if item.Event == "Pets" then
+			local pets = 0
+			for _ in data.OwnedPets do
+				pets += 1
+			end
+			return pets
+		end
+		return (data :: any)[item.Event] or data.TotalCounts[item.Event] or 0
 	elseif item.Kind == "Season" then
 		return data.SeasonApps
 	elseif item.Kind == "Reviews" then
@@ -173,6 +213,16 @@ function Goals.Find(id: string, now: number): Goal?
 		end
 	end
 	return nil
+end
+
+-- The words of a title, or "" for none.
+function Goals.TitleName(id: string?): string
+	for _, item in titles do
+		if item.Id == id then
+			return item.Title :: string
+		end
+	end
+	return ""
 end
 
 return table.freeze(Goals)

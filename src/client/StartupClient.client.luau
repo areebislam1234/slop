@@ -12,6 +12,7 @@ local Daily = require(Shared:WaitForChild("Daily"))
 local Invite = require(Shared:WaitForChild("Invite"))
 local Looks = require(Shared:WaitForChild("Looks"))
 local Rewards = require(Shared:WaitForChild("Rewards"))
+local Goals = require(Shared:WaitForChild("Goals"))
 local Ideas = require(Shared:WaitForChild("Ideas"))
 local Kit = require(Shared:WaitForChild("UIKit"))
 local Startup = require(Shared:WaitForChild("Startup"))
@@ -74,7 +75,8 @@ local function fillTeam()
 	for i = 1, Startup.MaxMembers do
 		local seat, member = seats["Seat" .. i], state.Members[i]
 		local host = member and member.UserId == state.HostId
-		seat.RoleLabel.Text = if host then "HOST" elseif member then "TEAMMATE" else "OPEN"
+		local title = if member then Goals.TitleName(member.Title) else ""
+		seat.RoleLabel.Text = if title ~= "" then "★ " .. title:upper() elseif host then "HOST" elseif member then "TEAMMATE" else "OPEN"
 		seat.AvatarGlyph.Text = if host then "👑" elseif member then "😎" else "＋"
 		seat.PlayerLabel.Text = if not member then "Free seat" elseif member.UserId == player.UserId then "You" else member.Name
 		seat.UIGradient.Color = if member then UITheme.Button("Go") else UITheme.Button("Off")
@@ -245,12 +247,13 @@ RunService.RenderStepped:Connect(function()
 		mate.Tag.SizeOffset = Vector2.new(0, -1.35)
 
 		local info = mate.Info
-		local text, color = "Picking a prompt", UITheme.Muted
+		local title = Goals.TitleName(info.Title)
+		local text, color = if title ~= "" then "★ " .. title else "Picking a prompt", if title ~= "" then UITheme.Gold else UITheme.Muted
 		if info.ComboUntil > serverNow then
 			text, color = string.format("COMBO? %ds!", math.ceil(info.ComboUntil - serverNow)), UITheme.Gold
 		elseif info.Build and info.Build.EndTime > serverNow then
 			local idea = Ideas.Get(info.Build.IdeaId)
-			text = if idea then idea.Name else appNames[info.Build.CardId]
+			text, color = if idea then idea.Name else appNames[info.Build.CardId], UITheme.Muted
 		end
 		if mate.Status.Text ~= text then
 			mate.Status.Text, mate.Status.TextColor3 = text, color

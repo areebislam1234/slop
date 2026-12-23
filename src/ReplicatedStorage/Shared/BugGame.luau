@@ -16,7 +16,7 @@ export type Level = {
 	Crawl: number,
 	Lanes: number,
 	Hops: boolean, -- moves in jumps instead of crawling
-	Ghosts: boolean, -- fades out before the ring
+	Ghosts: boolean, -- fades on the way, and pops back at the ring
 	Friends: boolean, -- some of them are helper bots
 	Racers: boolean, -- some run much faster than others
 	Twins: boolean, -- some come in quick pairs
@@ -50,12 +50,12 @@ local TWISTS: { Twist } = {
 	{ Name = "SQUASH THE BUGS", Hint = "HIT THEM IN THE RING!", Lanes = 1 },
 	{ Name = "BUG HOP", Hint = "THEY JUMP!", Lanes = 1, Hops = true },
 	{ Name = "DOUBLE TROUBLE", Hint = "TWO LANES!", Lanes = 2 },
-	{ Name = "GHOST BUGS", Hint = "THEY FADE AWAY!", Lanes = 2, Ghosts = true },
+	{ Name = "GHOST BUGS", Hint = "HIT WHEN THEY POP BACK!", Lanes = 2, Ghosts = true },
 	{ Name = "SAVE THE BOTS", Hint = "DON'T HIT ROBOTS!", Lanes = 2, Friends = true },
 	{ Name = "TRIPLE HOP", Hint = "THREE LANES!", Lanes = 3, Hops = true },
 	{ Name = "BUG RACERS", Hint = "SOME ARE FAST!", Lanes = 3, Racers = true },
 	{ Name = "TWIN GLITCH", Hint = "THEY COME IN PAIRS!", Lanes = 3, Twins = true },
-	{ Name = "GHOST BOTS", Hint = "REMEMBER THE ROBOTS!", Lanes = 3, Ghosts = true, Friends = true },
+	{ Name = "GHOST BOTS", Hint = "DON'T HIT GHOST ROBOTS!", Lanes = 3, Ghosts = true, Friends = true },
 	{ Name = "HYPER RACE", Hint = "PAIRS, BOTS AND RACERS!", Lanes = 3, Friends = true, Racers = true, Twins = true },
 	{ Name = "TOTAL CHAOS", Hint = "EVERYTHING AT ONCE!", Lanes = 3, Hops = true, Ghosts = true, Friends = true, Racers = true, Twins = true },
 }

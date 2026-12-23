@@ -21,6 +21,7 @@ The server decides everything. The client only sends a card Id and shows what co
 | FixIt | RemoteFunction | client to server | `choice: string` (`Safe`, `Bold`, `Chaos`) | `Result` |
 | ClaimGoal | RemoteFunction | client to server | `goalId: string` | `Result` |
 | UseLook | RemoteFunction | client to server | `lookId: string`. Buys it if needed, then puts it on | `Result` |
+| UseTitle | RemoteFunction | client to server | `titleId: string`. Wears a claimed title; `""` takes it off | `Result` (`UnknownTitle`, `NotEarned`) |
 | UseCode | RemoteFunction | client to server | `code: string` | `Result` |
 | FindSecret | RemoteFunction | client to server | `name: string` (`Duck`, `Mug`, `Plant`) | `Result` |
 | GetLeaders | RemoteFunction | client to server | `board: string` (`CoinsEarned`, `BuildsDone`, `Rebirths`) | `{ { UserId, Name, Score } }`, or nil |
@@ -104,7 +105,7 @@ StartTime and EndTime use `workspace:GetServerTimeNow()`. Compare them with that
 | Versions | Shiny and Rainbow apps: `List` (chance, income), `Copies`, `IncomeMult`, `CanGive`, `IsUnfair`, `Pages` |
 | BugGame | Rules of the bug-squash mini-game: `Level(tierOrder)`, `Plan`, `New`, `Tap`, `Score`. The server scores with it; the client shows hits with it. |
 | Tiers | Dictionary by tier name: `{ Order, MinPayout, MaxPayout, ZeroChance, BuildSeconds }`. All 11 tiers. |
-| Cards | List: `{ Id, Name, Icon, Prompt, Description, Tier, UnlockCost }`. All 24 cards. `Prompt` is the text the player picks. |
+| Cards | List: `{ Id, Name, Icon, Prompt, Description, Tier, UnlockCost }`. All 28 cards. `Prompt` is the text the player picks. |
 | Ideas | 192 more prompts, 8 per card, with 2 reviews each: `For[cardId]`, `List`, `Get(ideaId)`, `Pick(cardId, last, rng)`. Add new ones only at the end of a card's list: their Ids (`Starter01_I1`) are saved. |
 | Reviews | List: `{ Id, CardId, Author, Stars, Text }`. The reviews of each card's own prompt, 3 per card. The others are in `Ideas`. |
 | Rewards | What a reward is: `{ Builds?, BoostBuilds?, BoostSeconds?, LookId?, Drop? }`. `Builds` = coins worth that many average builds. |
@@ -175,6 +176,7 @@ StartTime and EndTime use `workspace:GetServerTimeNow()`. Compare them with that
 | DayClaimed, WeekClaimed, GoalsClaimed | {} | `{ [goalId]: true }` |
 | Season, SeasonApps, SeasonClaimed | 0, 0, {} | Start over when `Goals.Season` goes up |
 | Looks, EquippedLooks | {}, `{ City, Mug }` | Owned and worn looks |
+| Title | `""` | Id of the title the player wears (goals of kind `Title`), or `""` |
 | CodesUsed, Secrets | {} | Each pays once |
 | Premium, Passes | false, {} | Checked with Roblox on every join |
 | PassGifts | {} | One-time pass contents already given |
@@ -261,6 +263,10 @@ Roblox does not copy StarterGui without a character, so `Main` copies everything
 | Zippy (bunny) | 4,000 | Builds take 20% less time |
 | Dozer (owl) | 8,000 | App Income x2 |
 | Nova (dragon) | 25,000 | Builds pay +25% |
+| Pebble (turtle) | 250,000 | App Income x3 |
+| Comet (hamster) | 1,000,000 | Builds take 30% less time |
+| Mochi (axolotl) | 4,000,000 | Builds pay +50% |
+| Astro (phoenix) | 25,000,000 | Builds pay +60% and take 25% less time |
 
 - `Shared > Pets`: the list and numbers. `ReplicatedStorage > Pets`: the models, named by Id (kept in Studio only).
 - RemoteFunction `BuyPet(petId)` returns `{ Ok, Reason? }`. Reasons: `TooFast`, `NotReady`, `UnknownPet`, `AlreadyOwned`, `NotEnoughVibeCoin`. Buying also equips.
@@ -274,7 +280,7 @@ Roblox does not copy StarterGui without a character, so `Main` copies everything
 ## Squash the bugs (mini-game)
 Played while an app builds, in `TycoonHUD > BugPanel` (`StarterPlayerScripts > BugSquash`). Tap or click the lane as each bug reaches its ring. Keys: Space with one lane, 1 / 2 / 3 with more.
 - The bugs keep coming for the whole build, from about 0.9 s after it starts to 0.35 s before it ends.
-- Every tier plays differently (`TWISTS` in `BugGame`): Common one lane, Uncommon hopping bugs, Rare two lanes, Epic ghosts that fade, Mythical robots you must not tap, Legendary three lanes with hoppers, Exotic racers, Astronomical twins, Celestial ghosts and robots, Improbable and Transcendental mix them.
+- Every tier plays differently (`TWISTS` in `BugGame`): Common one lane, Uncommon hopping bugs, Rare two lanes, Epic ghosts that fade in the middle and turn solid again just before the ring (the ring turns gold while a hit counts), Mythical robots you must not tap, Legendary three lanes with hoppers, Exotic racers, Astronomical twins, Celestial ghosts and robots, Improbable and Transcendental mix them.
 - Rarer tiers also have less time between bugs, faster crawling and tighter timing (all draft, in `BugGame.Level`).
 - Each tap sends `BuildTap` with `workspace:GetServerTimeNow()`. The server refuses taps more than 1 second old and keeps the real score. Perfect = 1 point, good = 0.6, a tap with no bug = -0.3, tapping a robot = -0.5.
 - Score 0 to 1 gives up to +50% payout and lowers the chance of a 0 (a perfect game never pays 0). Not playing costs nothing.
@@ -287,6 +293,15 @@ Played while an app builds, in `TycoonHUD > BugPanel` (`StarterPlayerScripts > B
 - Resets: VibeCoin, all other unlocks, `Upgrades`.
 - Perks (draft): `StartingCoin` +50,000 VibeCoin after each rebirth (1 token, max 5), `StartingSpeed` builds 5% faster (1 token, max 5), `ExtraSlot` +1 app slot (3 tokens, max 2). Speed and slots work right away.
 - `RequestRebirth` reasons: `TooFast`, `NotReady`, `NotEnoughVibeCoin`. `SpendRebirthToken` reasons: `TooFast`, `NotReady`, `UnknownPerk`, `MaxLevel`, `NotEnoughTokens`.
+
+## Titles
+- 18 goals of kind `Title` in `Shared > Goals`, claimed with `ClaimGoal` like the others (saved in `GoalsClaimed`). Each pays once and can be worn with `UseTitle`.
+- `TycoonHUD > TitlesWindow` (`TitlesClient`), a tab next to TOP 10. The worn title is on a golden plaque under the monitor, and teammates see it: every member in the startup state has `Title`.
+- To give a Roblox badge with a title, put the badge id in `Shared.Products.Badges` under the title's Id. 0 = no badge.
+
+## Rebirth offices
+- Two looks of kind `City` with `Rebirths`: `Penthouse` (Rebirth 5) and `MoonBase` (Rebirth 10). Looks only, never for sale, nothing extra is saved: `Looks.Owns` checks `Data.Rebirths`.
+- `StarterPlayerScripts > OfficeViews` (ModuleScript) builds what is outside the window. `CityView` swaps it in.
 
 ## Agent swarm (from Rebirth 2)
 - The switch `CardPickerFrame > Header > SwarmButton` sets the attribute `SwarmOn` on `TycoonHUD`. `SwarmClient` runs the switch and the agents that fly around the monitor.
@@ -319,7 +334,7 @@ Played while an app builds, in `TycoonHUD > BugPanel` (`StarterPlayerScripts > B
 - If a save can't load, the player is kicked with a friendly message. They never start over by accident.
 - New data keys: add them to `Profile.New()`. Old saves get the start value. Never rename a key.
 - `ServerScriptService > Tests` checks saving and rebirth. How to run it is at the top of the script.
-- `studio-backup/*.rbxm` are copies of what lives only in Studio (screens, office, city, pets, sounds, remotes). To restore one, drag it into Studio.
+- `studio-backup/*.rbxm` are copies of what lives only in Studio (screens, office, city, pets, sounds, remotes). To restore one, drag it into Studio. For pets and remotes use `PetsRemotes.rbxm`; the ones in `OfficePetsSounds.rbxm` are older.
 
 ## Upgrades
 Bought with VibeCoin, one level at a time. All numbers are drafts.
@@ -332,7 +347,7 @@ Bought with VibeCoin, one level at a time. All numbers are drafts.
 - `BuyUpgrade` reasons: `TooFast`, `NotReady`, `UnknownUpgrade`, `MaxLevel`, `NotEnoughVibeCoin`.
 
 ## Cards and offers
-- 24 cards: 4 Common, then 2 per tier from Uncommon to Transcendental. `Icon` is the emoji on the card.
+- 28 cards: 4 Common, 6 Mythical, and 2 in every other tier from Uncommon to Transcendental. `Icon` is the emoji on the card.
 - Cards without a button in Studio get one from TycoonClient, painted with `UITheme.Tier(tierName)`.
 - `StarterPlayerScripts > RareCards` makes Rare and better cards glow, shine, hop and throw 3D sparkles, stronger per tier. Off with reduced motion.
 - Each offer: one of the player's two best cards, the next card to unlock, one more from their five best (or any they never built), and one from any app they own.

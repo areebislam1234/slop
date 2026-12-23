@@ -43,6 +43,38 @@ local PetLines: { [string]: Lines } = {
 		LowStars = { "Dragons never give up!", "They'll love the next one!", "I give it five flames!" },
 		Zero = { "Pfft! Just warming up!", "Even dragons sneeze!" },
 	},
+	Pebble = {
+		Hello = { "Hi there. No rush. Beep.", "Slow and steady ships apps!" },
+		Back = { "I carried all our coins!", "I waited right here. Cozy!" },
+		Streak = { "A gift! It fits my shell!", "Ooh. Worth the walk!" },
+		Good = { "Turtle-y awesome!", "I came out of my shell!", "Rock solid app!", "That made my leaf wiggle!" },
+		LowStars = { "One step at a time!", "Shells have bumps too!", "I like it. Slowly. A lot." },
+		Zero = { "Oops. I walked past it.", "We'll get there!" },
+	},
+	Comet = {
+		Hello = { "Comet to base: let's build!", "Three, two, one, SNACKS!" },
+		Back = { "I stuffed coins in my cheeks!", "Mission report: LOTS of coins!" },
+		Streak = { "Space snacks! Thank you!", "Daily cargo has landed!" },
+		Good = { "We have lift-off!", "Out of orbit, that good!", "One giant leap for apps!", "Houston, we have a HIT!" },
+		LowStars = { "Tiny meteor. No problem!", "Adjusting course! Squeak!", "My wheel still spins for it!" },
+		Zero = { "Oops, zero gravity coins!", "Relaunch in three, two..." },
+	},
+	Mochi = {
+		Hello = { "Blub! It's cloud time!", "Hi hi! I'm squishy!" },
+		Back = { "I floated over our coins!", "So many coins! Blub blub!" },
+		Streak = { "A gift! My gills tickle!", "Squishy happy dance!" },
+		Good = { "Soft, sweet and super!", "I'm on cloud nine!", "Blub-tastic!", "That app is a big hug!" },
+		LowStars = { "Need a squish? Here!", "Clouds pass. We float!", "I'd give it a big hug!" },
+		Zero = { "Poof! A cloud ate it!", "Blub? Again, again!" },
+	},
+	Astro = {
+		Hello = { "Astro's here! Feel the glow!", "Let's light up the city!" },
+		Back = { "I kept the coins warm!", "Look! A mountain of gold!" },
+		Streak = { "That gift is ON FIRE!", "Shiny! Matches my tail!" },
+		Good = { "Blazing brilliant!", "That app has wings!", "You're on fire! Nicely!", "Up, up and AMAZING!" },
+		LowStars = { "Phoenixes always rise!", "A spark is all we need!", "Warm-up lap! Here we go!" },
+		Zero = { "Just a little smoke!", "From ashes to apps!" },
+	},
 }
 
 return PetLines

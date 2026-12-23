@@ -33,6 +33,10 @@ local CHEERS: { [string]: { { number } } } = {
 	Zippy = { { 0, 0.06, 2.8, 3.2 }, { 0.08, 0.06, 2.9, 3.3 }, { 0.18, 0.26, 3.1, 4.5 } }, -- "yip-yip-YEEE!"
 	Dozer = { { 0, 0.16, 1.25, 1.5 }, { 0.20, 0.30, 1.5, 1.85 } }, -- bright rising "hoo-HOO!"
 	Nova = { { 0, 0.09, 1.5, 1.5 }, { 0.11, 0.09, 1.89, 1.89 }, { 0.22, 0.09, 2.25, 2.25 }, { 0.33, 0.34, 3.0, 3.3 } }, -- bright major chord
+	Pebble = { { 0, 0.14, 1.3, 1.2 }, { 0.18, 0.14, 1.45, 1.35 }, { 0.36, 0.32, 1.6, 2.3 } }, -- "bop... bop... BEEEP!"
+	Comet = { { 0, 0.05, 3.2, 3.5 }, { 0.07, 0.05, 3.2, 3.5 }, { 0.14, 0.05, 3.4, 3.7 }, { 0.22, 0.3, 2.4, 4.6 } }, -- "eek-eek-eek-WHEEE!"
+	Mochi = { { 0, 0.1, 2.0, 2.6 }, { 0.12, 0.1, 2.2, 2.8 }, { 0.26, 0.3, 2.9, 2.5 } }, -- "bloop-bloop-blooo"
+	Astro = { { 0, 0.08, 1.8, 2.4 }, { 0.1, 0.08, 2.2, 2.9 }, { 0.2, 0.42, 2.7, 4.0 } }, -- "ca-ca-CAWWW!"
 }
 local LOUDER: { [string]: number } = { Byte = 2 } -- the cat was too quiet; CoinChaChing must stay the loudest SFX
 local CONFUSED_NOTES: { { number } } = {

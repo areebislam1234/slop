@@ -62,6 +62,7 @@ local function describe(member: Player): { [string]: any }
 	return {
 		PetId = data.EquippedPet,
 		City = data.EquippedLooks.City, -- everyone sees the host's city
+		Title = data.Title,
 		Build = if build then { CardId = build.CardId, IdeaId = build.IdeaId, StartTime = build.StartTime, EndTime = build.EndTime } else nil,
 	}
 end
@@ -73,6 +74,14 @@ Startups.OnChange = function(players: { Player })
 		if PlayerData.Get(player) then
 			Remotes.StartupChanged:FireClient(player, startupState(player))
 		end
+	end
+end
+
+-- Does nothing for names that have no Roblox badge (yet).
+local function awardBadge(player: Player, name: string?)
+	local badgeId = if name then Products.Badges[name] or 0 else 0
+	if badgeId ~= 0 then
+		task.spawn(pcall, BadgeService.AwardBadgeAsync, BadgeService, player.UserId, badgeId)
 	end
 end
 
@@ -322,10 +331,7 @@ Remotes.ClaimDailyStreak.OnServerInvoke = function(player: Player)
 		Offers.Deal(player) -- the new card can show up right away
 	end
 	count(player, "Streak")
-	local badgeId = if reward.Badge then Products.Badges[reward.Badge] else 0
-	if badgeId ~= 0 then
-		task.spawn(pcall, BadgeService.AwardBadgeAsync, BadgeService, player.UserId, badgeId)
-	end
+	awardBadge(player, reward.Badge)
 	return { Ok = true, Reward = reward }
 end
 
@@ -350,6 +356,7 @@ local actions: { [string]: (PlayerData.Data, unknown) -> Extras.Result } = {
 		return Extras.ClaimGoal(data, goalId, os.time(), rng)
 	end,
 	UseLook = Extras.UseLook,
+	UseTitle = Extras.UseTitle,
 	UseCode = function(data, code)
 		return Extras.UseCode(data, code, rng)
 	end,
@@ -373,6 +380,11 @@ for name, action in actions do
 		end)
 		if result.Reward and result.Reward.Drop and result.Reward.Drop.CardId then
 			Offers.Deal(player) -- the new app can show up right away
+		end
+		if result.Ok and name == "ClaimGoal" then
+			awardBadge(player, value :: string)
+		elseif result.Ok and (name == "UseTitle" or name == "UseLook") and Startups.IsHere(player) then
+			Startups.OnChange(Startups.Members(player)) -- teammates see it
 		end
 		return result
 	end

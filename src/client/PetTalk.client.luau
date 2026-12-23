@@ -24,7 +24,7 @@ local talkSound = sfx:WaitForChild("PetTalk") :: Sound
 local LETTERS_PER_SECOND = 24
 local STAY_SECONDS = 2.5 -- after the last letter
 local CHEER_SECONDS = 0.8 -- the pet cheers first, then talks
-local TALK_PITCH: { [string]: number } = { Byte = 1.9, Zippy = 2.55, Dozer = 1.28, Nova = 1.58 }
+local TALK_PITCH: { [string]: number } = { Byte = 1.9, Zippy = 2.55, Dozer = 1.28, Nova = 1.58, Pebble = 1.15, Comet = 2.8, Mochi = 2.25, Astro = 1.75 }
 
 local LOUDER: { [string]: number } = { Byte = 2 } -- same as in PetClient
 

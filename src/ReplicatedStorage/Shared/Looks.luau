@@ -9,6 +9,7 @@ export type Look = {
 	Colors: { Color3 }, -- City: the sky from top to bottom. Mug: one color.
 	Cost: number?, -- in VibeCoin
 	From: string?, -- how to earn it, for looks that aren't sold
+	Rebirths: number?, -- a whole new office view (OfficeViews), free from this many rebirths on
 }
 
 local hex = Color3.fromHex
@@ -21,6 +22,8 @@ local List: { Look } = {
 	{ Id = "Aurora", Kind = "City", Name = "Aurora Night", Icon = "🌌", Colors = { hex("0a0f3a"), hex("0f5a6e"), hex("2fd08f"), hex("8a5bff") }, From = "Season Pass, step 10" },
 	{ Id = "Golden", Kind = "City", Name = "Golden City", Icon = "🏆", Colors = { hex("6e2f0a"), hex("c4700f"), hex("ffb52e"), hex("fff0a0") }, From = "Roblox Premium" },
 	{ Id = "Friendship", Kind = "City", Name = "Friendship City", Icon = "💖", Colors = { hex("5a1fd0"), hex("ff4fa8"), hex("ff9ac8"), hex("9ff0ff") }, From = "Invite 3 new friends" },
+	{ Id = "Penthouse", Kind = "City", Name = "Sky Penthouse", Icon = "🏙️", Colors = { hex("5a2fd0"), hex("ff6fc0"), hex("ffb37a"), hex("ffe6a8") }, From = "Reach Rebirth 5", Rebirths = 5 },
+	{ Id = "MoonBase", Kind = "City", Name = "Moon Base", Icon = "🚀", Colors = { hex("03041a"), hex("0a0d38"), hex("1b1f66"), hex("3a2f8a") }, From = "Reach Rebirth 10", Rebirths = 10 },
 	{ Id = "Coral", Kind = "Mug", Name = "Coral Mug", Icon = "☕", Colors = { hex("ff7a4d") }, Cost = 0 },
 	{ Id = "Lime", Kind = "Mug", Name = "Lime Mug", Icon = "🍏", Colors = { hex("7de04a") }, Cost = 5_000 },
 	{ Id = "Sky", Kind = "Mug", Name = "Sky Mug", Icon = "💙", Colors = { hex("4fc4ff") }, Cost = 40_000 },
@@ -49,8 +52,8 @@ function Looks.Get(id: string): Look
 	return byId[id]
 end
 
-function Looks.Owns(data: { Looks: { [string]: boolean }, Premium: boolean }, look: Look): boolean
-	return look.Cost == 0 or data.Looks[look.Id] == true or (look.Id == "Golden" and data.Premium)
+function Looks.Owns(data: { Looks: { [string]: boolean }, Premium: boolean, Rebirths: number }, look: Look): boolean
+	return look.Cost == 0 or data.Looks[look.Id] == true or (look.Id == "Golden" and data.Premium) or (look.Rebirths ~= nil and data.Rebirths >= look.Rebirths)
 end
 
 return table.freeze(Looks)

@@ -9,6 +9,7 @@ local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Kit = require(Shared:WaitForChild("UIKit"))
 local Looks = require(Shared:WaitForChild("Looks"))
+local OfficeViews = require(script.Parent:WaitForChild("OfficeViews"))
 local Tiers = require(Shared:WaitForChild("Tiers"))
 local BuildCompleted = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("BuildCompleted") :: RemoteEvent
 local desks = workspace:WaitForChild("Office"):WaitForChild("Desks")
@@ -43,6 +44,53 @@ for _, child in city:GetChildren() do
 		addMover(child :: Model, rng:NextNumber(0.5, 1.1), 0)
 	elseif child.Name == "Blimp" then
 		addMover(child :: Model, 1.8, 0.6)
+	end
+end
+
+-- The two rebirth offices swap the city for their own view. Only the sky, the wall and the ledge stay.
+local KEEP: { [string]: { [string]: boolean } } = { Penthouse = { Cloud = true, Blimp = true } }
+local cityParts: { Instance } = {}
+for _, child in city:GetChildren() do
+	if child:IsA("Model") or child:IsA("Folder") then
+		table.insert(cityParts, child)
+	end
+end
+local office: Model? = nil
+local shownOffice = ""
+local function showOffice(lookId: string)
+	if lookId == shownOffice then
+		return
+	end
+	shownOffice = lookId
+	if office then
+		for i = #movers, 1, -1 do
+			if movers[i].Model:IsDescendantOf(office) then
+				table.remove(movers, i)
+			end
+		end
+		office:Destroy()
+		office = nil
+	end
+	local special = OfficeViews.Has(lookId)
+	local keep = KEEP[lookId] or {}
+	for _, part in cityParts do
+		part.Parent = if special and not keep[part.Name] then nil else city
+	end
+	for _, item in (city :: any).Sky.SurfaceGui:GetChildren() do
+		if item.Name == "Sun" or item.Name == "Moon" then
+			item.Visible = lookId ~= "MoonBase" -- you are on it
+		end
+	end
+	if special then
+		local view = OfficeViews.Build(lookId, origin.CFrame)
+		for _, child in view:GetChildren() do
+			local speed = child:GetAttribute("Speed")
+			if speed then
+				addMover(child :: Model, speed, child:GetAttribute("Bob"))
+			end
+		end
+		view.Parent = city
+		office = view
 	end
 end
 
@@ -141,6 +189,7 @@ local hud = Players.LocalPlayer:WaitForChild("PlayerGui"):WaitForChild("TycoonHU
 local function paintLooks(data: any)
 	-- In someone's startup you sit in their office, so you see their city (set by StartupClient).
 	local cityLook = hud:GetAttribute("HostCity") or data.EquippedLooks.City
+	showOffice(cityLook)
 	local colors = Looks.Get(cityLook).Colors
 	skyGradient.Color = if cityLook == Looks.Start.City
 		then sunsetSky

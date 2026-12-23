@@ -63,6 +63,7 @@ export type Data = {
 	SeasonClaimed: { [string]: boolean },
 	Looks: { [string]: boolean },
 	EquippedLooks: { [string]: string }, -- one per kind
+	Title: string, -- the Id of the title in Shared.Goals the player wears, or ""
 	CodesUsed: { [string]: boolean },
 	ShinyApps: { [string]: number }, -- copies of each app; see Shared.Versions
 	RainbowApps: { [string]: number },
@@ -135,6 +136,7 @@ function Profile.New(): Data
 		SeasonClaimed = {},
 		Looks = {},
 		EquippedLooks = table.clone(Looks.Start) :: { [string]: string },
+		Title = "",
 		CodesUsed = {},
 		Secrets = {},
 		TutorialDone = false,

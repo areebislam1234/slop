@@ -9,6 +9,7 @@ local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Looks = require(Shared:WaitForChild("Looks"))
 local Rebirths = require(Shared:WaitForChild("Rebirths"))
 local Swarm = require(Shared:WaitForChild("Swarm"))
 local UITheme = require(Shared:WaitForChild("UITheme"))
@@ -54,6 +55,16 @@ local function tokens(count: number): string
 	return count .. (if count == 1 then " TOKEN" else " TOKENS")
 end
 
+-- The next whole office a rebirth opens, or nil when the player has them all.
+local function nextOffice(rebirths: number): Looks.Look?
+	for _, look in Looks.List do
+		if look.Rebirths and look.Rebirths > rebirths then
+			return look
+		end
+	end
+	return nil
+end
+
 local function refresh()
 	if not data then
 		return
@@ -68,6 +79,13 @@ local function refresh()
 		rewardLabel.Text ..= " + AGENT SWARM!"
 	elseif data.Rebirths < Swarm.RebirthsNeeded then
 		rewardLabel.Text ..= string.format(" (Rebirth %d: Agent Swarm!)", Swarm.RebirthsNeeded)
+	else
+		local office = nextOffice(data.Rebirths)
+		if office and office.Rebirths == data.Rebirths + 1 then
+			rewardLabel.Text ..= " + " .. office.Name:upper() .. "!"
+		elseif office then
+			rewardLabel.Text ..= string.format(" (Rebirth %d: %s!)", office.Rebirths :: number, office.Name)
+		end
 	end
 	rebirthText.Text = if confirming then "SURE? TAP AGAIN!" elseif ready then "REBIRTH NOW!" else if cost >= 1e9 then string.format("NEED %gB VIBECOIN", cost / 1e9) else string.format("NEED %gM VIBECOIN", cost / 1e6)
 	rebirthGradient.Color = UITheme.Button(if confirming then "Reward" elseif ready then "Go" else "Off")
@@ -127,7 +145,13 @@ rebirthButton.Activated:Connect(function()
 	end
 	confirmToken += 1
 	confirming = false
-	if ask("RequestRebirth") and not GuiService.ReducedMotionEnabled then
+	local office = nextOffice(data.Rebirths)
+	local before = data.Rebirths
+	local done = ask("RequestRebirth")
+	if done and office and office.Rebirths == before + 1 then
+		(hud:WaitForChild("News") :: BindableEvent):Fire(string.format("%s NEW OFFICE: %s! Move in at SHOP > LOOKS", office.Icon, office.Name:upper()))
+	end
+	if done and not GuiService.ReducedMotionEnabled then
 		flash.BackgroundTransparency = 0.25 -- soft, not a full white-out
 		TweenService:Create(flash, TweenInfo.new(0.9), { BackgroundTransparency = 1 }):Play()
 	end

@@ -13,6 +13,7 @@ local UserInputService = game:GetService("UserInputService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BugGame = require(Shared:WaitForChild("BugGame"))
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
+local Kit = require(Shared:WaitForChild("UIKit"))
 local Tiers = require(Shared:WaitForChild("Tiers"))
 local UITheme = require(Shared:WaitForChild("UITheme"))
 local MiniGameModes = require(script.Parent:WaitForChild("MiniGameModes"))
@@ -56,7 +57,9 @@ end
 
 local RING_X = ringTemplate.Position.X.Scale
 local RING_COLOR = (ringTemplate:WaitForChild("UIStroke") :: UIStroke).Color
+local RING_FILL, RING_CLEAR = ringTemplate.BackgroundColor3, ringTemplate.BackgroundTransparency
 local HOPS = 4
+local GHOST_FAINT = 0.72 -- how see-through a ghost gets on its way; never fully gone
 local LONE_LANE_HEIGHT = 0.8
 local HIT_TEXT = { Perfect = "PERFECT!", Good = "GOOD!", Miss = "OOPS!", Friend = "HEY, A FRIEND!" }
 local HIT_COLOR = { Perfect = UITheme.Gold, Good = UITheme.Good, Miss = UITheme.Muted, Friend = UITheme.Bad }
@@ -73,7 +76,7 @@ local LANE_KEYS: { [Enum.KeyCode]: number } = {
 }
 
 type Build = { BuildId: number, CardId: string, Tier: string, StartTime: number, EndTime: number, Bugs: { BugGame.Bug } }
-type Lane = { Frame: TextButton, Stroke: UIStroke, Scale: UIScale }
+type Lane = { Frame: TextButton, Ring: Frame, Stroke: UIStroke, Scale: UIScale }
 local build: Build? = nil
 local score: BugGame.Game? = nil
 local scores: { [number]: BugGame.Game } = {}
@@ -169,6 +172,7 @@ local function tap(requestedLane: number)
 		return
 	end
 	buildTap:FireServer(current.BuildId, now, laneNumber)
+	Kit.Rumble(if hit == "Miss" or hit == "Friend" then Enum.HapticEffectType.UINotification else Enum.HapticEffectType.UIClick)
 
 	hitLabel.Text = HIT_TEXT[hit] .. (if game.Combo >= 3 then " x" .. game.Combo else "")
 	hitLabel.TextColor3 = HIT_COLOR[hit]
@@ -236,13 +240,19 @@ end
 			local ring = frame:FindFirstChild("Ring") :: Frame
 			local key = ring:FindFirstChild("Key") :: TextLabel
 			key.Text = tostring(i)
-			key.Visible = level.Lanes > 1 and UserInputService.KeyboardEnabled
+			key.Visible = level.Lanes > 1 and UserInputService.KeyboardEnabled and not Kit.OnController()
+			if Kit.OnController() then
+				local icon = Kit.ButtonIcon(ring, MiniGameModes.LaneButtons[level.Lanes][i], 0)
+				icon.Position, icon.Size = UDim2.fromScale(0.5, 0.5), UDim2.fromScale(0.8, 0.8)
+				icon.ZIndex = 1 -- under the bugs
+			end
 			frame.MouseButton1Down:Connect(function()
 				tap(i)
 			end)
 			frame.Parent = laneHost
 			lanes[i] = {
 				Frame = frame,
+				Ring = ring,
 				Stroke = ring:FindFirstChildOfClass("UIStroke") :: UIStroke,
 				Scale = ring:FindFirstChildOfClass("UIScale") :: UIScale,
 			}
@@ -271,10 +281,19 @@ panel.MouseButton1Down:Connect(function()
 		tap(1)
 	end
 end)
-UserInputService.InputBegan:Connect(function(input, handled)
-	if handled or not activeMode then
+-- Roblox marks Space (jump) and A as "handled" even though nothing uses them here, so only typing and a chosen button count.
+UserInputService.InputBegan:Connect(function(input)
+	if not activeMode or not score or not panel.Visible or UserInputService:GetFocusedTextBox() or GuiService.MenuIsOpen then
 		return
-	elseif input.KeyCode == Enum.KeyCode.Space and (activeMode.SingleTap or #lanes == 1) then
+	end
+	if GuiService.SelectedObject == nil then
+		local lane = table.find(MiniGameModes.LaneButtons[score.Level.Lanes], input.KeyCode)
+		if lane or (activeMode.SingleTap and input.KeyCode == Enum.KeyCode.ButtonA) then
+			tap(lane or 1)
+			return
+		end
+	end
+	if input.KeyCode == Enum.KeyCode.Space and (activeMode.SingleTap or #lanes == 1) then
 		tap(1)
 	elseif LANE_KEYS[input.KeyCode] then
 		tap(LANE_KEYS[input.KeyCode])
@@ -309,7 +328,11 @@ RunService.RenderStepped:Connect(function()
 	end
 
 	local level = game.Level
+	local ready: { [number]: boolean } = {} -- lanes where hitting now counts
 	for i, bug in current.Bugs do
+		if not game.Done[i] and not bug.Friend and math.abs(bug.At - at) <= level.Window then
+			ready[bug.Lane] = true
+		end
 		local untilRing = (bug.At - at) / bug.Crawl
 		local gui = bugs[i]
 		if game.Done[i] or untilRing > 1 or untilRing < -0.35 then
@@ -330,8 +353,14 @@ RunService.RenderStepped:Connect(function()
 		gui.Position = UDim2.fromScale(RING_X + x * (1.08 - RING_X), 0.5 - (if calm then 0 else lift))
 		gui.Rotation = if calm or level.Hops then 0 else math.sin(at * 14 + i) * 10
 		if level.Ghosts then
-			gui.TextTransparency = math.clamp((0.6 - untilRing) / 0.3, 0, 1)
+			-- Fades on the way, then pops back just before the ring.
+			local back = math.clamp((0.24 - untilRing) / 0.1, 0, 1)
+			gui.TextTransparency = math.clamp((0.75 - untilRing) / 0.2, 0, 1) * GHOST_FAINT * (1 - back)
 		end
+	end
+	for i, lane in lanes do
+		lane.Ring.BackgroundColor3 = if ready[i] then UITheme.Gold else RING_FILL
+		lane.Ring.BackgroundTransparency = if ready[i] then 0.45 else RING_CLEAR
 	end
 end);
 

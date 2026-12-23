@@ -344,6 +344,18 @@ function Extras.UseLook(data: Data, lookId: unknown): Result
 	return { Ok = true }
 end
 
+-- Wears a title the player has claimed. "" takes it off.
+function Extras.UseTitle(data: Data, titleId: unknown): Result
+	if titleId ~= "" and (typeof(titleId) ~= "string" or Goals.TitleName(titleId) == "") then
+		return no("UnknownTitle")
+	end
+	if titleId ~= "" and not data.GoalsClaimed[titleId :: string] then
+		return no("NotEarned")
+	end
+	data.Title = titleId :: string
+	return { Ok = true }
+end
+
 function Extras.UseCode(data: Data, text: unknown, rng: Random): Result
 	if typeof(text) ~= "string" or #text > 30 then
 		return no("UnknownCode")

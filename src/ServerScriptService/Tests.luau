@@ -28,6 +28,7 @@ local Goals = require(ReplicatedStorage.Shared.Goals)
 local Ideas = require(ReplicatedStorage.Shared.Ideas)
 local Events = require(ReplicatedStorage.Shared.Events)
 local Looks = require(ReplicatedStorage.Shared.Looks)
+local Pets = require(ReplicatedStorage.Shared.Pets)
 local Startup = require(ReplicatedStorage.Shared.Startup)
 local Versions = require(ReplicatedStorage.Shared.Versions)
 local Invite = require(ReplicatedStorage.Shared.Invite)
@@ -369,6 +370,52 @@ tests["Nothing random is ever tied to Robux"] = function()
 	end
 	for _, gift in Daily.Gifts do
 		assert(not gift.Reward.Drop, gift.Id) -- the Auto-Collect pass opens these
+	end
+end
+
+tests["Titles: only earned ones can be worn, and each pays once"] = function()
+	local data = started()
+	for _, bad in { "TI_Rookie", "ST01", "Nope", 5, {}, 0 / 0 } :: { any } do
+		assert(not Extras.UseTitle(data, bad).Ok and data.Title == "")
+	end
+	assert(Extras.ClaimGoal(data, "TI_Rookie", 1_700_000_000, rng).Reason == "NotReady")
+	data.BuildsDone = 10
+	assert(Extras.ClaimGoal(data, "TI_Rookie", 1_700_000_000, rng).Ok and not Extras.ClaimGoal(data, "TI_Rookie", 1_700_000_000, rng).Ok)
+	assert(Extras.UseTitle(data, "TI_Rookie").Ok and data.Title == "TI_Rookie")
+	assert(Extras.UseTitle(data, "").Ok and data.Title == "")
+	for _, item in Goals.Lists.Title do
+		-- What it counts must be a real number in the save, or something the server counts.
+		local counted = item.Event == "Pets" or typeof((data :: any)[item.Event]) == "number"
+			or table.find({ "PerfectBugs", "FiveStar", "Reply", "Fix", "Golden", "DailyPrompt" }, item.Event) ~= nil
+		assert(counted and not Goals.IsReady(Profile.New(), item), item.Id)
+	end
+	for _, pet in Pets.List do
+		data.OwnedPets[pet.Id] = true
+	end
+	assert(Extras.ClaimGoal(data, "TI_Pets", 1_700_000_000, rng).Ok)
+end
+
+tests["Rebirth offices open at 5 and 10, and can't be bought"] = function()
+	local data = started()
+	data.VibeCoin = 1e12
+	data.Rebirths = 4
+	assert(Extras.UseLook(data, "Penthouse").Reason == "NotForSale")
+	data.Rebirths = 5
+	assert(Extras.UseLook(data, "Penthouse").Ok and data.EquippedLooks.City == "Penthouse" and data.VibeCoin == 1e12)
+	assert(not Extras.UseLook(data, "MoonBase").Ok)
+	data.Rebirths = 10
+	assert(Extras.UseLook(data, "MoonBase").Ok)
+	Extras.Start(data, 1_700_000_000) -- joining again keeps it
+	assert(data.EquippedLooks.City == "MoonBase")
+end
+
+tests["Pets: every one has a model, and a dearer one is never a worse deal of its kind"] = function()
+	for i, pet in Pets.List do
+		assert(ReplicatedStorage.Pets:FindFirstChild(pet.Id), pet.Id)
+		for j = 1, i - 1 do
+			local cheaper = Pets.List[j]
+			assert(pet.Cost > cheaper.Cost and (pet.CoinBonus > cheaper.CoinBonus or pet.TimeCut > cheaper.TimeCut or pet.IncomeMult > cheaper.IncomeMult), pet.Id)
+		end
 	end
 end
 

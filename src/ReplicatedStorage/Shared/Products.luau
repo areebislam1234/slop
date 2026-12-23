@@ -7,13 +7,13 @@ export type Product = { Key: string, Id: number, Price: number, Name: string, Ic
 
 local MINUTE, HOUR = 60, 3600
 local PRO_CARDS = { "Uncommon01", "Uncommon02", "Starter05", "Starter06", "Epic01", "Epic02" }
-local MAX_CARDS = { "Uncommon01", "Uncommon02", "Starter05", "Starter06", "Epic01", "Epic02", "Mythical01", "Mythical02", "Legendary01", "Legendary02" }
+local MAX_CARDS = { "Uncommon01", "Uncommon02", "Starter05", "Starter06", "Epic01", "Epic02", "Mythical01", "Mythical02", "Mythical03", "Mythical04", "Mythical05", "Mythical06", "Legendary01", "Legendary02" }
 
 return table.freeze({
 	Passes = {
 		{ Key = "Starter", Id = 0, Price = 20, Name = "Founder Starter", Icon = "🎒", Text = "Cloud Animal Spotter, a Sunshine Mug and 15 min of 2x coins", Cards = { "Starter05" }, LookId = "Sunshine", BoostSeconds = 15 * MINUTE },
 		{ Key = "Pro", Id = 0, Price = 20, Name = "Pro", Icon = "🥈", Text = "All 6 Uncommon, Rare and Epic apps, kept forever", Cards = PRO_CARDS },
-		{ Key = "Max", Id = 0, Price = 200, Name = "Max", Icon = "🥇", Text = "All 10 apps up to Legendary, kept forever", Cards = MAX_CARDS },
+		{ Key = "Max", Id = 0, Price = 200, Name = "Max", Icon = "🥇", Text = "All 14 apps up to Legendary, kept forever", Cards = MAX_CARDS },
 		{ Key = "Slot", Id = 0, Price = 99, Name = "+1 App Slot", Icon = "📱", Text = "Build one more app at the same time" },
 		{ Key = "Speed", Id = 0, Price = 75, Name = "2x Build Speed", Icon = "🚀", Text = "Every build takes half the time" },
 		{ Key = "Offline", Id = 0, Price = 50, Name = "Longer Offline", Icon = "🌙", Text = "Apps earn for 8 hours while away. Free: 4 hours" },
@@ -35,6 +35,6 @@ return table.freeze({
 		{ Key = "BoostMedium", Id = 0, Price = 140, Name = "2x Coins: 3h 30m", Icon = "🔌", Text = "Builds pay double", BoostSeconds = 3.5 * HOUR },
 		{ Key = "BoostLarge", Id = 0, Price = 195, Name = "2x Coins: 5h 30m", Icon = "🌟", Text = "Builds pay double", BoostSeconds = 5.5 * HOUR, Tag = "BEST VALUE" },
 	} :: { Product },
-	-- Roblox badges for the streak. 0 = not made yet.
-	Badges = { Day3 = 0, Day7 = 0 } :: { [string]: number },
+	-- Roblox badges: two for the streak, the rest for the titles in Shared.Goals with the same Id. 0 = not made yet.
+	Badges = { Day3 = 0, Day7 = 0, TI_Rookie = 0, TI_Bugs = 0, TI_Pets = 0, TI_Fresh = 0, TI_Sky = 0, TI_Moon = 0 } :: { [string]: number },
 })
