@@ -103,6 +103,14 @@ tests["Short outages are retried; long ones never look like a new player"] = fun
 	assert(none == nil and problem == "Failed")
 end
 
+tests["An unfinished agent swarm is paid back"] = function()
+	local data = rich()
+	assert(not Profile.PaySwarm(data, 101) and data.VibeCoin == 100)
+	assert(Profile.PaySwarm(data, 40) and data.VibeCoin == 60)
+	local again = Profile.FromSave(data)
+	assert(again.VibeCoin == 100 and again.SwarmPending == 0)
+end
+
 tests["Old saves get new keys and keep unknown ones"] = function()
 	local data: any = Profile.FromSave({ VibeCoin = 5, TokenPerks = { StartingCoin = 1 }, FromTheFuture = 9 })
 	assert(data.VibeCoin == 5 and data.TokenPerks.StartingCoin == 1 and data.TokenPerks.ExtraSlot == 0)

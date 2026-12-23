@@ -19,6 +19,7 @@ export type Data = {
 	AppsShipped: { [string]: boolean }, -- cards finished at least once; each one earns App Income
 	OwnedPets: { [string]: boolean },
 	EquippedPet: string, -- one pet at a time
+	SwarmPending: number, -- paid for agent swarms that are still building
 }
 
 local Profile = {}
@@ -36,6 +37,7 @@ function Profile.New(): Data
 		AppsShipped = {},
 		OwnedPets = { [Pets.Starter] = true },
 		EquippedPet = Pets.Starter,
+		SwarmPending = 0,
 	}
 end
 
@@ -54,6 +56,9 @@ end
 function Profile.FromSave(saved: any?): Data
 	local data = saved or {}
 	fillMissing(data, Profile.New())
+	-- Builds stop when the player leaves, so a swarm that didn't finish is paid back.
+	data.VibeCoin += data.SwarmPending
+	data.SwarmPending = 0
 	return data
 end
 
@@ -72,6 +77,16 @@ function Profile.Rebirth(data: Data, cost: number, startingVibeCoin: number, kep
 	data.Upgrades = Profile.New().Upgrades
 	data.Rebirths += 1
 	data.RebirthTokens += 1
+	return true
+end
+
+-- Takes the cost of an agent swarm. False if the player can't afford it.
+function Profile.PaySwarm(data: Data, cost: number): boolean
+	if data.VibeCoin < cost then
+		return false
+	end
+	data.VibeCoin -= cost
+	data.SwarmPending += cost
 	return true
 end
 

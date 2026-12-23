@@ -10,6 +10,7 @@ local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Rebirths = require(Shared:WaitForChild("Rebirths"))
+local Swarm = require(Shared:WaitForChild("Swarm"))
 local UITheme = require(Shared:WaitForChild("UITheme"))
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 
@@ -29,12 +30,12 @@ local successSfx = sfx:WaitForChild("UnlockSuccess") :: Sound
 local bumpSfx = sfx:WaitForChild("LockedBump") :: Sound
 
 local CONFIRM_SECONDS = 4 -- the second tap must come within this time
-local DOUBLE_TAP_SECONDS = 0.6 -- a second tap this soon is an accident, not a yes
+local DOUBLE_TAP_SECONDS = 0.6 -- a tap this soon after another is an accident, not a yes
 
 local rng = Random.new()
 local data: any = nil
 local confirming = false
-local confirmingSince = 0
+local lastTap = 0
 local confirmToken = 0
 local busy = false
 
@@ -63,6 +64,11 @@ local function refresh()
 	tokensLabel.Text = tokens(data.RebirthTokens)
 	multLabel.Text = string.format("ALL COINS x%d > x%d", Rebirths.CoinMult(data.Rebirths), Rebirths.CoinMult(data.Rebirths + 1))
 	rewardLabel.Text = string.format("+1 Rebirth Token and the %s monitor", Rebirths.MonitorSkin(data.Rebirths + 1).Name)
+	if data.Rebirths + 1 == Swarm.RebirthsNeeded then
+		rewardLabel.Text ..= " + AGENT SWARM!"
+	elseif data.Rebirths < Swarm.RebirthsNeeded then
+		rewardLabel.Text ..= string.format(" (Rebirth %d: Agent Swarm!)", Swarm.RebirthsNeeded)
+	end
 	rebirthText.Text = if confirming then "SURE? TAP AGAIN!" elseif ready then "REBIRTH NOW!" else if cost >= 1e9 then string.format("NEED %gB VIBECOIN", cost / 1e9) else string.format("NEED %gM VIBECOIN", cost / 1e6)
 	rebirthGradient.Color = UITheme.Button(if confirming then "Reward" elseif ready then "Go" else "Off")
 
@@ -103,7 +109,7 @@ rebirthButton.Activated:Connect(function()
 	if not confirming then
 		playSfx(clickSfx)
 		confirming = true
-		confirmingSince = os.clock()
+		lastTap = os.clock()
 		confirmToken += 1
 		local myToken = confirmToken
 		refresh()
@@ -115,7 +121,8 @@ rebirthButton.Activated:Connect(function()
 		end)
 		return
 	end
-	if os.clock() - confirmingSince < DOUBLE_TAP_SECONDS then
+	if os.clock() - lastTap < DOUBLE_TAP_SECONDS then
+		lastTap = os.clock() -- so tapping wildly never confirms
 		return
 	end
 	confirmToken += 1

@@ -7,7 +7,7 @@ The server decides everything. The client only sends a card Id and shows what co
 
 | Name | Class | Direction | Sends | Gets back |
 |---|---|---|---|---|
-| RequestBuild | RemoteFunction | client to server | `cardId: string` | `RequestResult` |
+| RequestBuild | RemoteFunction | client to server | `cardId: string, swarm: boolean?` | `RequestResult` |
 | UnlockCard | RemoteFunction | client to server | `cardId: string` | `UnlockResult` |
 | RequestRebirth | RemoteFunction | client to server | nothing | `{ Ok, Reason? }` |
 | SpendRebirthToken | RemoteFunction | client to server | `perkId: string` | `{ Ok, Reason? }` |
@@ -31,6 +31,8 @@ RequestResult = { Ok: boolean, Reason: string?, Build: Build? }
     "NoFreeSlot"   every app slot is already building
     "UnknownCard"  the card Id is not in Cards
     "CardLocked"   the player has not unlocked this card
+    "SwarmLocked"  agent swarms need Rebirth 2
+    "NotEnoughVibeCoin"  the player can't afford the swarm
     "NotOffered"   the card is not in the player's current offer
     "NotReady"     player data is not loaded yet
     "TooFast"      rate limited
@@ -41,7 +43,8 @@ UnlockResult = { Ok: boolean, Reason: string? }
     "AlreadyUnlocked"    already bought, or free from the start
     "UnknownCard", "NotReady", "TooFast"  same as above
 
-Build       = { BuildId: number, CardId: string, PetId: string, StartTime: number, EndTime: number, Bugs: {number} }
+Build       = { BuildId: number, CardId: string, PetId: string, StartTime: number, EndTime: number, SwarmCost: number, Bugs: {number} }
+              SwarmCost: paid for an agent swarm, 0 without one
               Bugs: when each bug reaches the ring, in seconds after StartTime
 Offer       = { cardId, ... }   4 different card Ids in display order, at least 1 usable now, and always the cheapest unlock the player can afford
 State       = { Data: Data, ActiveBuilds: {Build}, Offer: Offer }
@@ -60,6 +63,7 @@ StartTime and EndTime use `workspace:GetServerTimeNow()`. Compare them with that
 | Rebirths | `Cost(rebirths)`, `CoinMult(rebirths)`, `StartingVibeCoin(perks)`, `TimeCut(perks)`, `MonitorSkin(rebirths)`, `Perks`, `KeptUnlocks` |
 | Upgrades | `List`, `Cost(id, level)`, `TimeCut(levels)`, `CoinBonus(levels)`, `IncomeMult(levels)`, `DeskName(tier)`, `Effect(id, level)` |
 | BuildStats | `Seconds(data, tierName)`, `CoinMult(data, petId)`: every build bonus in one place. The server builds with it; the cards show it. |
+| Swarm | `RebirthsNeeded`, `TimeMult`, `IsUnlocked(rebirths)`, `Cost(data, tierName)`, `PaysBack(cost)` |
 | BugGame | Rules of the bug-squash mini-game: `Level(tierOrder)`, `Plan`, `New`, `Tap`, `Score`. The server scores with it; the client shows hits with it. |
 | Tiers | Dictionary by tier name: `{ Order, MinPayout, MaxPayout, ZeroChance, BuildSeconds }`. All 11 tiers. |
 | Cards | List: `{ Id, Name, Icon, Prompt, Description, Tier, UnlockCost }`. All 24 cards. `Prompt` is the text the player picks. |
@@ -90,6 +94,7 @@ StartTime and EndTime use `workspace:GetServerTimeNow()`. Compare them with that
 | AppsShipped | `{}` | Step 1. `{ [cardId]: true }`: apps finished at least once. Each one earns App Income. |
 | OwnedPets | `{ Byte = true }` | `{ [petId]: true }` |
 | EquippedPet | `"Byte"` | One pet at a time |
+| SwarmPending | 0 | Paid for swarms still building. Given back on the next join if the build never finished. |
 | BuildsDone | 0 | Step 1. Finished builds ever. Never reset by a rebirth. |
 
 - `Upgrades` is a nested table because it is saved as one key called `Upgrades`. design/p1.md lists its three fields separately.
@@ -182,6 +187,11 @@ Played while an app builds, in `TycoonHUD > BugPanel` (`StarterPlayerScripts > B
 - Resets: VibeCoin, all other unlocks, `Upgrades`.
 - Perks (draft): `StartingCoin` +50,000 VibeCoin after each rebirth (1 token, max 5), `StartingSpeed` builds 5% faster (1 token, max 5), `ExtraSlot` +1 app slot (3 tokens, max 2). Speed and slots work right away.
 - `RequestRebirth` reasons: `TooFast`, `NotReady`, `NotEnoughVibeCoin`. `SpendRebirthToken` reasons: `TooFast`, `NotReady`, `UnknownPerk`, `MaxLevel`, `NotEnoughTokens`.
+
+## Agent swarm (from Rebirth 2)
+- The switch `CardPickerFrame > Header > SwarmButton` sets the attribute `SwarmOn` on `TycoonHUD`. `SwarmClient` runs the switch and the agents that fly around the monitor.
+- Costs 25% of the build's average payout. The build takes half the time and pays double the cost back on top of its normal payout, so it can never lose coins. All numbers are drafts.
+- The catch: the same number of bugs in half the time.
 
 ## Saving
 - `Services > Profile` holds the data shape and the rules that change many keys at once. `Services > SaveStore` reads and writes. `Services > PlayerData` decides when.

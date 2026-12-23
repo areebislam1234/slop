@@ -12,6 +12,7 @@ local PlayerData = require(Services.PlayerData)
 local Unlocks = require(Services.Unlocks)
 local BugGame = require(ReplicatedStorage.Shared.BugGame)
 local BuildStats = require(ReplicatedStorage.Shared.BuildStats)
+local Swarm = require(ReplicatedStorage.Shared.Swarm)
 local Tiers = require(ReplicatedStorage.Shared.Tiers)
 
 local BuildCompleted = ReplicatedStorage.Remotes.BuildCompleted
@@ -22,6 +23,7 @@ export type Build = {
 	PetId: string, -- pet equipped at the start; it gives every bonus for this build
 	StartTime: number, -- workspace:GetServerTimeNow()
 	EndTime: number,
+	SwarmCost: number, -- paid for an agent swarm; 0 without one
 	Bugs: { number }, -- when each bug reaches the ring, in seconds after StartTime
 }
 export type RequestResult = {
@@ -52,7 +54,8 @@ local function finish(player: Player, build: Build)
 	local skillBonus = skill * GameConfig.SkillBonusMax
 	local data = PlayerData.Get(player) :: PlayerData.Data
 	local bonus = BuildStats.CoinMult(data, build.PetId) * (1 + skillBonus)
-	local payout = math.floor(Payout.Roll(Tiers[card.Tier], rng, luck, skill) * bonus)
+	local payout = math.floor(Payout.Roll(Tiers[card.Tier], rng, luck, skill) * bonus) + Swarm.PaysBack(build.SwarmCost)
+	PlayerData.FinishSwarm(player, build.SwarmCost)
 	PlayerData.AddVibeCoin(player, payout)
 	Offers.ShowAffordableUnlock(player)
 	BuildCompleted:FireClient(player, {
@@ -64,8 +67,8 @@ local function finish(player: Player, build: Build)
 	})
 end
 
--- cardId comes from the client, so it can be anything.
-function Builds.Request(player: Player, cardId: unknown): RequestResult
+-- cardId and swarm come from the client, so they can be anything.
+function Builds.Request(player: Player, cardId: unknown, swarm: unknown): RequestResult
 	local data = PlayerData.Get(player)
 	local active = activeByPlayer[player]
 	if not data or not active then
@@ -86,6 +89,17 @@ function Builds.Request(player: Player, cardId: unknown): RequestResult
 	end
 
 	local seconds = BuildStats.Seconds(data, card.Tier)
+	local swarmCost = 0
+	if swarm == true then
+		if not Swarm.IsUnlocked(data.Rebirths) then
+			return { Ok = false, Reason = "SwarmLocked" }
+		end
+		seconds *= Swarm.TimeMult
+		swarmCost = Swarm.Cost(data, card.Tier)
+		if not PlayerData.PaySwarm(player, swarmCost) then
+			return { Ok = false, Reason = "NotEnoughVibeCoin" }
+		end
+	end
 	local now = workspace:GetServerTimeNow()
 	nextBuildId += 1
 	local build: Build = {
@@ -94,6 +108,7 @@ function Builds.Request(player: Player, cardId: unknown): RequestResult
 		PetId = data.EquippedPet,
 		StartTime = now,
 		EndTime = now + seconds,
+		SwarmCost = swarmCost,
 		Bugs = BugGame.Plan(Tiers[card.Tier].Order, seconds, rng),
 	}
 	gameByBuild[build] = BugGame.New(Tiers[card.Tier].Order, build.Bugs)

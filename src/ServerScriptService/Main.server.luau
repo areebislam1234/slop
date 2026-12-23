@@ -76,11 +76,11 @@ task.spawn(function()
 	end
 end)
 
-Remotes.RequestBuild.OnServerInvoke = function(player: Player, cardId: unknown)
+Remotes.RequestBuild.OnServerInvoke = function(player: Player, cardId: unknown, swarm: unknown)
 	if not RateLimiter.Allow(player, "RequestBuild") then
 		return { Ok = false, Reason = "TooFast" }
 	end
-	return Builds.Request(player, cardId)
+	return Builds.Request(player, cardId, swarm)
 end
 
 Remotes.BuildTap.OnServerEvent:Connect(function(player: Player, buildId: unknown, tapTime: unknown)

@@ -183,6 +183,23 @@ function PlayerData.BuyUpgrade(player: Player, key: string, cost: number): boole
 	return true
 end
 
+function PlayerData.PaySwarm(player: Player, cost: number): boolean
+	local data = dataByPlayer[player]
+	if not data or not Profile.PaySwarm(data, cost) then
+		return false
+	end
+	DataChanged:FireClient(player, data)
+	return true
+end
+
+-- The swarm's build is done, so its cost won't be paid back anymore. AddVibeCoin runs right after and tells the client.
+function PlayerData.FinishSwarm(player: Player, cost: number)
+	local data = dataByPlayer[player]
+	if data then
+		data.SwarmPending -= cost
+	end
+end
+
 function PlayerData.EquipPet(player: Player, petId: string)
 	local data = dataByPlayer[player]
 	if data and data.OwnedPets[petId] then

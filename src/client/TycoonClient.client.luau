@@ -20,6 +20,7 @@ type BuildInfo = {
 	CardId: string,
 	StartTime: number,
 	EndTime: number,
+	SwarmCost: number,
 }
 
 type PlayerData = {
@@ -69,6 +70,7 @@ local UITheme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("U
 local Rebirths = require(ReplicatedStorage.Shared:WaitForChild("Rebirths"))
 local AppIncome = require(ReplicatedStorage.Shared:WaitForChild("AppIncome"))
 local BuildStats = require(ReplicatedStorage.Shared:WaitForChild("BuildStats"))
+local Swarm = require(ReplicatedStorage.Shared:WaitForChild("Swarm"))
 local Tiers = require(ReplicatedStorage.Shared:WaitForChild("Tiers"))
 local AFFORDABLE_GRADIENT = UITheme.Button("Reward")
 local ZERO_PAYOUT_GRADIENT = UITheme.Button("Off")
@@ -682,12 +684,22 @@ end
 local function refreshBuildNumbers(button: TextButton, tierName: string)
 	local tier = Tiers[tierName]
 	local mult = BuildStats.CoinMult(playerData, playerData.EquippedPet)
-	local text = formatPayout(math.floor(tier.MinPayout * mult)) .. "–" .. formatPayout(math.floor(tier.MaxPayout * mult))
-	if tier.ZeroChance > 0 then
+	local seconds = BuildStats.Seconds(playerData, tierName)
+	local swarmCost = 0
+	if hud:GetAttribute("SwarmOn") then -- set by SwarmClient
+		swarmCost = Swarm.Cost(playerData, tierName)
+		seconds *= Swarm.TimeMult
+	end
+	local extra = Swarm.PaysBack(swarmCost)
+	local text = formatPayout(math.floor(tier.MinPayout * mult) + extra) .. "–" .. formatPayout(math.floor(tier.MaxPayout * mult) + extra)
+	if swarmCost > 0 then
+		local color = if playerData.VibeCoin >= swarmCost then "#c3c9d8" else "#ff8a90"
+		text ..= string.format('\n<font color="%s">Swarm: -%s</font>', color, formatPayout(swarmCost))
+	elseif tier.ZeroChance > 0 then
 		text ..= string.format('\n<font color="#c3c9d8">%d%% pay 0</font>', tier.ZeroChance * 100 + 0.5)
 	end
 	(button:FindFirstChild("PayoutLabel") :: TextLabel).Text = text;
-	(button:FindFirstChild("BuildTimeLabel", true) :: TextLabel).Text = string.format("%gs", math.floor(BuildStats.Seconds(playerData, tierName) * 10 + 0.5) / 10)
+	(button:FindFirstChild("BuildTimeLabel", true) :: TextLabel).Text = string.format("%gs", math.floor(seconds * 10 + 0.5) / 10)
 end
 
 local function refreshCardStates()
@@ -754,7 +766,7 @@ local function startBuildProgress(build: BuildInfo)
 	local progress = elapsed / totalDuration
 	local remaining = math.max(0, build.EndTime - now)
 
-	activeAppLabel.Text = "Building: " .. getCardDisplayName(build.CardId)
+	activeAppLabel.Text = (if build.SwarmCost > 0 then "Swarming: " else "Building: ") .. getCardDisplayName(build.CardId)
 	timerLabel.Text = string.format("%.1fs / %.1fs", elapsed, totalDuration)
 	percentLabel.Text = string.format("%d%%", math.floor(progress * 100 + 0.5))
 	progressBarFill.Size = UDim2.new(progress, 0, 1, 0)
@@ -952,7 +964,7 @@ local function handleCardTap(cardId: string, button: TextButton)
 	end
 	inFlightByCard[cardId] = true
 	local ok, result = pcall(function()
-		return requestBuildRemote:InvokeServer(cardId)
+		return requestBuildRemote:InvokeServer(cardId, hud:GetAttribute("SwarmOn") == true)
 	end)
 	inFlightByCard[cardId] = nil
 
@@ -972,7 +984,7 @@ local function handleCardTap(cardId: string, button: TextButton)
 		refreshTopBar()
 		showOfferedCards()
 		startBuildProgress(build)
-	elseif result.Reason == "NoFreeSlot" or result.Reason == "CardLocked" or result.Reason == "NotOffered" then
+	elseif result.Reason == "NoFreeSlot" or result.Reason == "NotEnoughVibeCoin" or result.Reason == "CardLocked" or result.Reason == "NotOffered" then
 		playSfx(lockedBumpSfx)
 		flashCardStroke(button, FLASH_WARN_COLOR)
 	else
@@ -1031,6 +1043,8 @@ for _, child in ipairs(cardsGrid:GetChildren()) do
 		end)
 	end
 end
+
+hud:GetAttributeChangedSignal("SwarmOn"):Connect(refreshCardStates)
 
 openPickerButton.Activated:Connect(function()
 	playSfx(buttonClickSfx)
