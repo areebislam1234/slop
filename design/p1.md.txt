@@ -1,0 +1,40 @@
+design/p1.md: Phase 1 (Core Loop)
+Step 1: Core Loop
+6 starter cards (Common, Rare). Pick one, 3s build (Common), fake review, payout.
+Payout rolls server-side within the card's range on completion.
+Builds cost no VibeCoin.
+Only Common can pay 0 (10%). Other tiers always pay.
+
+Step 2: Upgrades & Rebirth
+Upgrades: Build Speed, Coin Multiplier, 3 Desk Tiers. Costs scale with payouts. Caps TBD.
+App slot: one build at a time. Start with 1. A press with no free slot is rejected.
+Rebirth: first at 10M VibeCoin (draft), cost rises each time.
+Each rebirth: +1 permanent multiplier (additive), +1 Rebirth Token (draft), one rebirth-exclusive cosmetic.
+Rebirth Tokens buy: starting VibeCoin bonus, starting build speed, extra starting slot.
+First 2 upgrades stay unlocked after rebirth.
+
+Step 3: Polish
+Guided arrow to first build. SFX. Mobile-friendly HUD.
+
+Tiers (Step 1 and 2)
+| Tier | Payout (draft) | Build time (draft) |
+|---|---|---|
+| Common | 0–500 (10% chance of 0) | 3s |
+| Uncommon | 500–1,000 | 5s |
+| Rare | 1,000–2,000 | 8s |
+| Epic | 2,000–4,000 | 12s |
+| Mythical | 4,000–8,000 | 15s |
+| Legendary | 8,000–16,000 | 20s |
+| Exotic | 16,000–32,000 | 25s |
+| Astronomical | 32,000–64,000 | 30s |
+| Celestial | 64,000–128,000 | 40s |
+| Improbable | 128,000–256,000 | 50s |
+| Transcendental | 256,000–512,000 | 60s |
+
+Higher tiers unlock with VibeCoin. Start with Common and Rare.
+
+Data
+VibeCoin, Rebirths, BuildSpeedLevel, CoinMultLevel, DeskTier, AppSlots, RebirthTokens (in-memory in Phase 1).
+
+Content
+Reviews: multiple funny sentences. No real names (parody names is fine), brands(parody brands are fine), insults toward players, or adult content.

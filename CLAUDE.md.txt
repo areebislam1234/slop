@@ -1,0 +1,40 @@
+CLAUDE.md: Roblox tycoon for kids and teens
+
+Current step: design/p1.md, Step 1 (Core Loop). Update when a step is done and playtested.
+
+Files
+design/p1.md: Phase 1 (Core Loop, Upgrades, Rebirth, Polish)
+design/p2.md: Phase 2 (Saves, Streak, Drops, Reviews, Shop, Social)
+design/p3.md: Phase 3 (Co-Op, Visiting, Races, LiveOps, Clans)
+contract.md: Shared remotes, modules, data keys (update on every change)
+
+Read other design/ files only to keep data keys compatible. Only build the current step.
+
+Roles
+Opus: planning, hard bugs, anything Sonnet got wrong twice.
+Sonnet: server code for money, rolls, purchases, saving, receipts, anti-cheat.
+Haiku: small jobs (renames, settings, one-line fixes, text edits).
+Other AIs: client UI (HUDs, card pickers, progress bars, guided arrows), SFX triggers, polish, and all creative content (starter cards, fake reviews, preset replies, fix-it quests). Claude writes a brief, never the code.
+Brief format (for other AIs)
+Task: one sentence
+Where: Studio path (e.g. StarterGui > TycoonHUD > CashLabel)
+Connects to: event names, module names, data keys, client or server
+Done when: one testable check
+
+Every brief must say: Luau only, built-in APIs only, server decides money, SFX only (no music), kid-friendly.
+
+Studio rules
+Inspect the DataModel with Roblox_Studio before creating or editing anything.
+Claude edits only ServerScriptService, Workspace, and ReplicatedStorage. Client paths (StarterGui, StarterPlayerScripts, SoundService) get a brief instead.
+Before changing any RemoteEvent, RemoteFunction, module key, or data key, list the exact change so the client brief stays in sync.
+Code rules
+Luau only, built-in APIs only.
+Server code in ServerScriptService, client code in StarterPlayerScripts / StarterGui, shared modules in ReplicatedStorage.
+Output code with exact Studio paths. Comment only tricky lines.
+Game rules
+Server controls money, rolls, slots, upgrades, purchases. Never trust the device.
+Random rewards are free play only, never tied to Robux.
+No loot boxes, paid random items, paid spins, betting, entry fees, or progress loss.
+Purchases are always optional. Nothing locked behind payment.
+SFX only, no music. Family-friendly. VibeCoin is fake points only.
+Numbers marked (draft) are placeholders until playtesting confirms them.

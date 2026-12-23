@@ -1,0 +1,27 @@
+# design/p3.md: Phase 3 (Multiplayer)
+
+Player saves stay per-player. Sessions, races, and clans live in server memory unless noted.
+
+## Step 1: v2 Co-Op Startups
+- 2–4 players share host's office, personal wallets. +15% VibeCoin per teammate.
+- 2x "Combo Build" if two players pick cards within 10s.
+- Host leaves: others warp back safely.
+
+## Step 2: v2 Visiting, Gifting & Races
+- Office visits in lobby. Free Common card gifts.
+- 1v1 "Vibe Off" 3m sprint: free entry, participation VibeCoin both, +20% speed buff for winner.
+
+## Step 3: v2 LiveOps
+- Weekly limited-card events. AI buddy skins and pets. 2 endgame offices (Skyscraper Penthouse, Moon Base). Mythic cards.
+
+## Step 4: v3 Clans & Endgame
+- 4–10 player co-op clans. 10m server-wide Hackathon (free entry, prizes for all, trophies for top 3).
+- Global 500-app 2x rush milestones. Grid decorating. Mastery titles.
+
+## Rules
+- Startup names: two preset dropdown words (Adjective + Noun). No free text.
+- Each player's app slots apply to their own builds in shared offices.
+- No entry fees, betting, or loss mechanics. All competition is additive.
+
+## Open
+- Clan membership and trophies: DataStore or server memory? TBD.

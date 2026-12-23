@@ -1,0 +1,82 @@
+# design/p2a.md: Phase 2, Steps 1–2 (Saves, Welcome-Back, Streak)
+
+## Step 1: Saves
+- `DataStoreService` with `pcall`, retries, `BindToClose`. Save on leave and every 60s. Per-player only.
+- Keys: `VibeCoin`, `Rebirths`, `Upgrades`, `UnlockedCards`, `AppSlots`, `RebirthTokens`, `StreakDay`, `StreakBadges`, `LastLoginTime`, `LastClaimTime`, `PityEpic`, `PityMythical`, `PityLegendary`, `ReviewsSeen`, `ProcessedReceipts`, `SeasonProgress`.
+- `ProcessReceipt`: idempotent via `ProcessedReceipts`. Grant before returning `PurchaseGranted`.
+- Premium perks: check `Player.MembershipType`, not a pass.
+
+## Step 2: Welcome-Back, Offline, Streak, Claims
+- Login shows: offline earnings, rebirth progress, next purchasable item.
+- Offline earnings: 4h free, 8–12h Premium.
+- 7-day calendar on login. Day 7 guarantees a Rare card (previewed).
+- Days 3 and 7 award badges. Missed day pauses streak.
+- 1 free wheel spin per day. Every slice wins.
+- Claim tiers: 15m, 30m, 1h, 6h. Manual claim only.
+# design/p2b.md: Phase 2, Steps 3–4 (Drops, Pity, Reviews)
+
+## Step 3: Drops & Pity (free play only, server-side)
+Wheel, claims, and builds can roll a drop.
+
+| Tier | Drop chance (draft) |
+|---|---|
+| Common | remainder (~70%) |
+| Uncommon | 20% |
+| Rare | 9% |
+| Epic | 1% |
+| Mythical | 0.1% |
+| Legendary | 0.01% |
+| Exotic | 0.001% |
+| Astronomical | 0.0001% |
+| Celestial | 0.00001% |
+| Improbable | 0.000001% |
+| Transcendental | 0.0000001% |
+
+- Legendary and above also unlock through VibeCoin, fixed-price Robux cards, rebirth milestones, or events.
+- Pity: counts drop rolls since last drop of that tier or higher. Resets on drop. Epic 150, Mythical 1,500, Legendary 15,000 (draft). Pity grants a random card of that tier. Show "Epic pity: 42/150." No pity above Legendary.
+- Easter eggs: hidden spots, prompt combos, funny choices, holiday events, rare reviews. Small rewards. Never affect pity or drops.
+
+## Step 4: Reviews & Fix-Its
+- Each build shows one fake review. Unique reviews go to Review Wall (`ReviewsSeen`).
+- Milestones: 10, 50, 100 unique reviews unlock cosmetic or small VibeCoin bonus (draft).
+- 5-star reviews: temporary payout boost (+10% for 10 builds, stacking to cap). Deterministic.
+- Review quests: "get 3 five-star reviews," "reply to 5 reviews." Rewards: VibeCoin, cosmetics.
+- Preset funny replies. Small reward per reply, capped daily. Share button for favorites.
+- Harsh review posts a fix-it quest with three choices, each shown with reward or penalty before picking:
+  - **Safe:** small steady VibeCoin bonus.
+  - **Bold:** larger bonus, longer build timer.
+  - **Chaos:** temporary penalty (slots paused 5m, build timers +50% for 10m, or -20% payout for 10 builds) plus small bonus.
+- Penalties are temporary. Never remove VibeCoin, cards, or progress. Choices are deterministic.
+# design/p2c.md: Phase 2, Steps 5–6 (Shop, Passes, Retention, Social)
+
+## Step 5: Shop & Passes (fixed prices, via Roblox prompts)
+- **Premium:** +15% VibeCoin and build speed, gold desk skin and tag, 1.5x streak/wheel rewards, free Pro perks, `PromptPremiumPurchase` upsell.
+- **Game Passes:**
+  - Pro: 20 R$, ~10 fixed cards
+  - Max: 200 R$, ~25 fixed cards incl. 3–5 Legendaries, early access
+  - Auto-Collect: 35 R$ (draft)
+  - 2x Build Speed: 75 R$ (draft)
+  - +1 App Slot: 99 R$ (draft)
+- **Dev Products:**
+  - Founder Starter: 20 R$ (draft): Rare card, desk skin, 15m 2x boost
+  - Server 2x VibeCoin Rush (15m, server-wide): 50 R$ (draft)
+  - Instant Build Finish: 10 R$ (draft)
+  - 30m 2x boost: 25 R$ (draft)
+- **Named cards:** fixed price per card (draft: Uncommon 50, Rare 100, Epic 150, higher scale up).
+- **Cosmetics:** desk skins 25/50/100 R$, tags 25 R$, buddy outfits 25/50/100 R$, office themes 50/100 R$. Some VibeCoin, some Robux-only.
+- **Bundles:** Desk Starter 50 R$; Cosmetic Mega Pack 200 R$.
+- **Limited cosmetic:** 1 per week, 75–100 R$, schedule announced in lobby. No fake timers.
+- **Season Pass:** 99 R$ (draft). Free and paid tracks shown up front, fixed rewards.
+- Locked cards show a lock icon.
+
+## Step 6: Retention & Social
+- Day 1–7 onboarding checklist. Completion unlocks a cosmetic.
+- Daily quests (3), weekly quests (5). Rewards: VibeCoin, cosmetics.
+- Friend referral: both rewarded at milestone (draft: 10 rebirths or 1 hour played).
+- Office showcase: visit and vote. Small rewards.
+- Launch event: one-week banner with exclusive cosmetic.
+- Leaderboards: Top VibeCoin, Apps Built, Top Rebirths. "Passed by" notifications.
+- +10% per friend in server. Friend panel, invite button.
+- Promo codes. Lobby countdown for announced events only.
+- Return reminders via `ExperienceNotificationService`, opt-in only.
+- Track: D1, D7 retention, session length, first-session drop-off, time to first rebirth.
