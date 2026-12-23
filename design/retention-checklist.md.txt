@@ -1,0 +1,82 @@
+# Retention checklist
+
+Written 2026-12-23. What popular games like ours do to bring players back, what we have, and what to add next.
+
+How sure this is: we can see what these games contain, but none of them publishes its retention numbers. So "this works" is a well-founded guess. Our own numbers (Creator Hub > Analytics > Retention) decide.
+
+## The games
+
+| Game | Why it matters to us | What brings players back |
+|---|---|---|
+| Grow a Garden | Biggest idle game on Roblox: about 22M players at once in 2025 | Crops grow while you are away, shop restocks, rare variants, updates every 5 to 7 days, trading |
+| Steal a Brainrot | About 25M at once in 2025 | Characters that earn on their own, rarities to collect, rebirths, stealing from others |
+| Steal An Egg | One of the most played now | Pets that earn, an index that pays for new finds, short world events every few minutes |
+| Pet Simulator 99 | Long-running collecting game | 2,000+ pets, Saturday updates, week-long clan battles |
+| Bee Swarm Simulator | Long-running | Quest characters with stories, 150+ badges, many leaderboards |
+| Adopt Me | Long-running | Login streak, pets that grow up, limited events, trading |
+| Restaurant Tycoon 3 | Top classic tycoon: 7,662 playing on 22 Dec | Themed updates, codes, special recipes |
+| War Tycoon, Zoo Builder, My Football Academy, Metro Tycoon | 5,000 to 8,400 playing on 22 Dec | Long building goals, seasonal versions, codes |
+| Theme Park Tycoon 2 | Roblox's Best Tycoon 2024 | Creative building, seasonal events |
+| My Coding Company, Game Company Tycoon | **Same theme as ours** | Hiring, office upgrades, a stock market; pets, daily rewards, leaderboards |
+
+The two games with our theme are small (about 4.6M visits for My Coding Company). The theme is open. What we have that they don't advertise: funny prompts, reviews, the bug game, and a computer you sit at.
+
+## Already in our game
+
+First day (Roblox: fun within 5 minutes)
+- [x] First build in seconds, with 4 prompts on screen
+- [x] Tutorial with a moving mouse, and a happy ending
+- [x] First Steps quests, and lucky first builds
+- [x] Next goal always on screen
+
+Coming back tomorrow
+- [x] Coins while away, with a welcome-back window
+- [x] 7-day streak that never punishes a missed day
+- [x] Daily spin, overnight build, daily quests, Prompt of the Day
+- [x] Free gifts at 15 minutes, 30 minutes, 1 hour and 6 hours
+
+Coming back next week and next month
+- [x] Weekly quests, and a season with a free row
+- [x] Rebirths, tokens, gem monitors, agent swarms
+- [x] 24 apps in 11 rarities, 485 reviews to collect, mastery stars, customer stories
+- [x] Lucky drops with a guaranteed one after enough builds, and Golden Prompts
+- [x] Pets, looks, secrets, codes, leaderboards
+
+Friends
+- [ ] Co-op teams and Combo Builds: built, being tested
+- [ ] Rewards for inviting friends: built, being tested
+
+## To add, best first
+
+1. [ ] **A new event every week.** Nearly every big game here updates weekly or close to it. Themes are ready in `Phase3ContentDraft` (Space Jam, Snack Attack...). Make them run on a schedule by themselves: Grow a Garden's team said weekly events were too hard to keep fresh by hand. (Phase 3 Step 3)
+2. [ ] **Server events every 10 to 15 minutes.** For example "Your apps went viral!": 60 seconds of 2x for everyone. Small, cheap, and a reason to stay a bit longer. (new)
+3. [ ] **App album with prizes.** Finish all apps of a rarity, get a reward. We have the collection, but no prize for completing a page. (new)
+4. [ ] **Special app versions.** A finished app is sometimes Gold or Rainbow and earns more forever. This is what mutations do in Grow a Garden. Free luck only. (new)
+5. [ ] **"Your overnight build is done!" notifications.** Players say yes first, and Roblox only sends them to ages 13 and up. (Phase 2 plan)
+6. [ ] **Visit offices, send a gift, Vibe Off races.** (Phase 3 Step 2)
+7. [ ] **Bigger goals after Rebirth 5:** Penthouse, Moon Base, more pets, Mythical apps. (Phase 3 Step 3)
+8. [ ] **Badges and titles** to show off. Bee Swarm has over 150 badges; we have 2, not created on Roblox yet. (Phase 3 Step 4)
+9. [ ] **Clans and a weekly server hackathon.** Strong for month-long play, but only worth it once there are enough players. (Phase 3 Step 4)
+10. [ ] **A Roblox group with a small joining gift,** and new codes with every update. (new)
+
+Before launch
+- [ ] Raise the server size from 1, or nobody can team up
+- [ ] Make the invite banner in the Creator Hub
+- [ ] Watch D1 and D7 after every update. D1 low = fix the first 5 minutes. D7 low = add goals and variety.
+
+## Popular, but not for us
+
+- **Stealing from other players.** Breaks our rule: nobody loses progress.
+- **Paid eggs, paid spins, paid luck.** Breaks our rule: random is always free.
+- **Trading.** It keeps people playing, but brings scams, and our players are kids. Gifts between friends give most of the good part.
+- **Fake timers and "last chance" pressure.** Events come back later instead.
+
+## Sources
+
+- Roblox docs: [retention](https://create.roblox.com/docs/production/analytics/retention), [onboarding](https://create.roblox.com/docs/production/game-design/onboarding), [friend referrals](https://create.roblox.com/docs/production/promotion/referral-system), [notifications](https://create.roblox.com/docs/production/promotion/experience-notifications)
+- Players now: [rblxdb tycoons, 22 Dec 2026](https://rblxdb.com/best-roblox-games/tycoon)
+- Grow a Garden: [player record](https://rolearn.dev/insights/grow-a-garden-ccu-record-analysis), [move away from weekly events](https://www.pcgamer.com/games/survival-crafting/robloxs-top-experience-grow-a-garden-is-shifting-into-a-new-era-and-promises-deeper-farming-after-a-series-of-disappointing-updates-i-hope-the-community-can-see-this-change-as-a-positive-attempt-to-keep-the-game-fresh-and-enjoyable-for-everyone)
+- [Steal a Brainrot](https://rolearn.dev/case-studies/brainrot-game-meme-culture-25m-ccu), [Steal An Egg fan wiki](https://stealanegg.net/), [Pet Simulator 99 clan battles](https://pet-simulator.fandom.com/wiki/Clan_Battles_(Pet_Simulator_99)), [Bee Swarm badges](https://bee-swarm-simulator.fandom.com/wiki/Badges), [Adopt Me streak](https://support.playadopt.me/support/solutions/articles/153000194015-daily-log-in-streak-faq), [Restaurant Tycoon 3](https://rt3.fandom.com/wiki/Update_History)
+- Same theme: [My Coding Company](https://www.roblox.com/games/109141895577255/Coding-Simulator-2), [Game Company Tycoon](https://www.roblox.com/games/3649684622/Game-Company-Tycoon)
+
+Not every popular game is here, and player counts change every day. Fan wikis can be wrong.
