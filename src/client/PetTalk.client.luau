@@ -127,6 +127,13 @@ welcomeBack:GetPropertyChangedSignal("Visible"):Connect(function()
 	end
 end)
 
+hud:GetAttributeChangedSignal("StreakClaimed"):Connect(function() -- set by StreakClient
+	local pet = workspace:FindFirstChild("DeskPet")
+	if pet then
+		say(pet, "Streak")
+	end
+end)
+
 -- Say hello on joining, and whenever a different pet is picked.
 workspace.ChildAdded:Connect(function(child)
 	if child.Name == "DeskPet" then

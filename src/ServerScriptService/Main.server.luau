@@ -142,6 +142,23 @@ Remotes.ClaimOffline.OnServerInvoke = function(player: Player)
 	return { Ok = true, Amount = coins }
 end
 
+Remotes.ClaimDailyStreak.OnServerInvoke = function(player: Player)
+	if not RateLimiter.Allow(player, "ClaimDailyStreak") then
+		return { Ok = false, Reason = "TooFast" }
+	end
+	if not PlayerData.Get(player) then
+		return { Ok = false, Reason = "NotReady" }
+	end
+	local reward = PlayerData.ClaimStreak(player)
+	if not reward then
+		return { Ok = false, Reason = "AlreadyClaimed" }
+	end
+	if reward.CardId then
+		Offers.Deal(player) -- the new card can show up right away
+	end
+	return { Ok = true, Reward = reward }
+end
+
 -- Returns nil if the player isn't ready yet or is calling too fast.
 Remotes.GetState.OnServerInvoke = function(player: Player)
 	local data = PlayerData.Get(player)

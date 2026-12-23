@@ -13,6 +13,7 @@ The server decides everything. The client only sends a card Id and shows what co
 | SpendRebirthToken | RemoteFunction | client to server | `perkId: string` | `{ Ok, Reason? }` |
 | BuyUpgrade | RemoteFunction | client to server | `upgradeId: string` (`BuildSpeed`, `CoinMult`, `DeskTier`) | `{ Ok, Reason? }` |
 | ClaimOffline | RemoteFunction | client to server | nothing | `{ Ok, Amount?, Reason? }` (`TooFast`, `NothingToClaim`) |
+| ClaimDailyStreak | RemoteFunction | client to server | nothing | `{ Ok, Reward?, Reason? }` (`TooFast`, `NotReady`, `AlreadyClaimed`). `Reward = { Day, Coins, BoostBuilds, CardId?, Badge? }` |
 | BuildTap | RemoteEvent | client to server | `buildId: number, tapTime: number` | |
 | GetState | RemoteFunction | client to server | nothing | `State`, or nil if not ready or called too fast |
 | DataChanged | RemoteEvent | server to client | `Data` (the full table) | |
@@ -44,7 +45,7 @@ UnlockResult = { Ok: boolean, Reason: string? }
     "AlreadyUnlocked"    already bought, or free from the start
     "UnknownCard", "NotReady", "TooFast"  same as above
 
-Build       = { BuildId: number, CardId: string, PetId: string, StartTime: number, EndTime: number, SwarmCost: number, Bugs: {number} }
+Build       = { BuildId: number, CardId: string, PetId: string, StartTime: number, EndTime: number, SwarmCost: number, Boosted: boolean, Bugs: {number} }
               SwarmCost: paid for an agent swarm, 0 without one
               Bugs: when each bug reaches the ring, in seconds after StartTime
 Offer       = { cardId, ... }   4 different card Ids in display order, at least 1 usable now, and always the cheapest unlock the player can afford
@@ -58,7 +59,7 @@ StartTime and EndTime use `workspace:GetServerTimeNow()`. Compare them with that
 
 | Module | Returns |
 |---|---|
-| GameConfig | `{ StartingVibeCoin = 0, StartingAppSlots = 1, OfferSize = 4, WelcomeLuck = { 1, 0.5, 0.5 }, SkillBonusMax = 0.5, AppIncomeShare = 1/500, AppIncomeEverySeconds = 5, OfflineShare = 0.25, OfflineCapSeconds = 4h, OfflineCapPremiumSeconds = 8h, OfflineMinSeconds = 5min }` |
+| GameConfig | `{ StartingVibeCoin = 0, StartingAppSlots = 1, OfferSize = 4, WelcomeLuck = { 1, 0.5, 0.5 }, BoostMult = 2, SkillBonusMax = 0.5, AppIncomeShare = 1/500, AppIncomeEverySeconds = 5, OfflineShare = 0.25, OfflineCapSeconds = 4h, OfflineCapPremiumSeconds = 8h, OfflineMinSeconds = 5min }` |
 | | `WelcomeLuck`: a new player's first builds pay at least this share of the tier's MaxPayout. |
 | AppIncome | `PerSecond(data)`: VibeCoin per second from shipped apps, with the pet, rebirth and desk bonuses. The server pays with it and the HUD shows it. |
 | Rebirths | `Cost(rebirths)`, `CoinMult(rebirths)`, `StartingVibeCoin(perks)`, `TimeCut(perks)`, `MonitorSkin(rebirths)`, `Perks`, `KeptUnlocks` |
@@ -99,10 +100,14 @@ StartTime and EndTime use `workspace:GetServerTimeNow()`. Compare them with that
 | LastSeenTime | 0 | `os.time()` of the last save. 0 for a new player. |
 | OfflineCoins | 0 | Earned while away, waiting to be claimed. |
 | OfflineSeconds | 0 | How long the apps worked for `OfflineCoins`. |
+| StreakDay | 0 | Daily rewards claimed ever. Day 8 is day 1 of the next week. |
+| StreakClaimDay | 0 | `Streak.Today()` of the last claim (days since 1970, UTC). |
+| StreakBadges | {} | `Day3`, `Day7` once earned. |
+| BoostBuilds | 0 | How many more builds pay `GameConfig.BoostMult` times as much. |
 | BuildsDone | 0 | Step 1. Finished builds ever. Never reset by a rebirth. |
 
 - `Upgrades` is a nested table because it is saved as one key called `Upgrades`. design/p1.md lists its three fields separately.
-- Phase 2 keys that do not exist yet: StreakDay, StreakBadges, LastLoginTime, LastClaimTime, PityEpic, PityMythical, PityLegendary, ReviewsSeen, ProcessedReceipts, SeasonProgress.
+- Phase 2 keys that do not exist yet: LastLoginTime, LastClaimTime, PityEpic, PityMythical, PityLegendary, ReviewsSeen, ProcessedReceipts, SeasonProgress.
 - `UnlockedCards` is `{ [cardId]: true }` and lists only bought cards. A card is usable if `UnlockCost == 0` or `UnlockedCards[cardId]` is true.
 
 ## Workspace
@@ -130,6 +135,7 @@ Roblox does not copy StarterGui without a character, so `Main` copies everything
 | TycoonHUD > RebirthPanel | Rebirth count and progress to the next rebirth. Tap it to open RebirthWindow. |
 | TycoonHUD > RebirthWindow | What a rebirth gives, keeps and resets, plus the token perks (`StarterPlayerScripts > RebirthClient`) |
 | TycoonHUD > UpgradesWindow | The three upgrades (`StarterPlayerScripts > UpgradeClient`). Opened by `SideLeft > UpgradesButton`; its ReadyDot shows when one is affordable. |
+| TycoonHUD > StreakWindow | The 7-day streak (`StarterPlayerScripts > StreakClient`). Opened by `SideRight > StreakPanel`, which appears after the first app. |
 | TycoonHUD > VibeCoinBadge | Top right. The count and goal bars climb as each flying coin lands. |
 | TycoonHUD > CoinsLayer | Holds the flying coins (made by HudJuice) |
 | TycoonHUD > SideLeft | ShopButton, PassesButton |
@@ -203,6 +209,17 @@ Played while an app builds, in `TycoonHUD > BugPanel` (`StarterPlayerScripts > B
 - Closing the window in any way claims the coins. Unclaimed coins stay in the save for next time.
 - There is no `WelcomeBack` remote: everything the window needs is in `Data`.
 - The pet says a `Back` line from `PetLines`.
+
+## Daily streak
+- `Shared.Streak` has the rules and rewards; the server gives them and the window shows them. All numbers are drafts.
+- One claim per day. A new day starts at midnight UTC. Missing days only pauses the streak. After day 7 it starts over.
+- Days 1, 3, 4 and 6 pay coins, counted in average builds of the player's best app (3, 5, 6, 12), so they grow with the player.
+- Days 2 and 5 give 5 and 10 boosted builds that pay 2x. A boost is used up when its build is done.
+- Day 7 unlocks the cheapest locked Rare app, or pays 20 builds of coins if there is none.
+- Days 3 and 7 set `StreakBadges`. Real Roblox badges are not made yet.
+- The window opens on join when a reward is ready (after Welcome back, if that shows), but not for a player without any apps.
+- `TycoonHUD > PayCoins` (BindableEvent): StreakClient fires it with the coins so TycoonClient flies them.
+- StreakClient sets the attribute `StreakClaimed` on `TycoonHUD`; the pet says a `Streak` line.
 
 ## Saving
 - `Services > Profile` holds the data shape and the rules that change many keys at once. `Services > SaveStore` reads and writes. `Services > PlayerData` decides when.

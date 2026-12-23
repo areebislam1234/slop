@@ -141,6 +141,36 @@ tests["Apps earn while away, up to the cap, and it is paid once"] = function()
 	assert(Profile.ClaimOffline(data) == 0 and data.VibeCoin == GameConfig.StartingVibeCoin + total)
 end
 
+tests["Daily streak: once a day, missed days only pause it, and it starts over after day 7"] = function()
+	local DAY = 86400
+	local data = Profile.New()
+	local now = 20_000 * DAY + 100
+	local first = Profile.ClaimStreak(data, now)
+	assert(first and first.Coins > 0 and data.VibeCoin == GameConfig.StartingVibeCoin + first.Coins)
+	assert(Profile.ClaimStreak(data, now + DAY - 101) == nil) -- one second before midnight
+	assert(Profile.ClaimStreak(data, now - DAY) == nil) -- another server's clock is behind
+	assert(Profile.ClaimStreak(data, now + DAY - 100)) -- midnight
+	assert(data.StreakDay == 2 and data.BoostBuilds == 5)
+	assert(Profile.ClaimStreak(data, now + 30 * DAY)) -- four weeks away
+	assert(data.StreakDay == 3 and data.StreakBadges.Day3)
+	for day = 31, 33 do
+		assert(Profile.ClaimStreak(data, now + day * DAY))
+	end
+	assert(data.BoostBuilds == 15 and next(data.UnlockedCards) == nil)
+	local last = Profile.ClaimStreak(data, now + 34 * DAY)
+	assert(last and last.CardId and data.UnlockedCards[last.CardId] and data.StreakBadges.Day7)
+	local again = Profile.ClaimStreak(data, now + 35 * DAY)
+	assert(again and again.Day == 1 and data.StreakDay == 8)
+end
+
+tests["Day 7 pays coins when every Rare is unlocked"] = function()
+	local data = Profile.New()
+	data.StreakDay = 6
+	data.UnlockedCards = { Starter05 = true, Starter06 = true }
+	local reward = Profile.ClaimStreak(data, 20_000 * 86400)
+	assert(reward and reward.CardId == nil and reward.Coins > 0 and reward.Badge == "Day7")
+end
+
 tests["Rebirth needs the full price"] = function()
 	local data = rich()
 	assert(not Profile.Rebirth(data, 101, 0, {}))

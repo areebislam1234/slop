@@ -21,6 +21,7 @@ type BuildInfo = {
 	StartTime: number,
 	EndTime: number,
 	SwarmCost: number,
+	Boosted: boolean,
 }
 
 type PlayerData = {
@@ -33,6 +34,8 @@ type PlayerData = {
 	RebirthTokens: number,
 	TokenPerks: { [string]: number },
 	Upgrades: { BuildSpeedLevel: number, CoinMultLevel: number, DeskTier: number },
+	BoostBuilds: number,
+	StreakClaimDay: number,
 }
 
 type ReviewPayload = {
@@ -71,6 +74,7 @@ local Rebirths = require(ReplicatedStorage.Shared:WaitForChild("Rebirths"))
 local AppIncome = require(ReplicatedStorage.Shared:WaitForChild("AppIncome"))
 local BuildStats = require(ReplicatedStorage.Shared:WaitForChild("BuildStats"))
 local GameConfig = require(ReplicatedStorage.Shared:WaitForChild("GameConfig"))
+local Streak = require(ReplicatedStorage.Shared:WaitForChild("Streak"))
 local Swarm = require(ReplicatedStorage.Shared:WaitForChild("Swarm"))
 local Tiers = require(ReplicatedStorage.Shared:WaitForChild("Tiers"))
 local AFFORDABLE_GRADIENT = UITheme.Button("Reward")
@@ -168,6 +172,7 @@ local rebirthWindow = hud:WaitForChild("RebirthWindow") :: Frame -- RebirthClien
 local upgradesWindow = hud:WaitForChild("UpgradesWindow") :: Frame -- UpgradeClient fills it in
 local goalPanel = hud:WaitForChild("GoalPanel") :: Frame
 local welcomeWindow = hud:WaitForChild("WelcomeBackWindow") :: Frame
+local streakWindow = hud:WaitForChild("StreakWindow") :: Frame -- StreakClient fills it in
 local buildShown = hud:WaitForChild("BuildShown") :: BindableEvent -- starts the bug-squash game (BugSquash)
 
 local sideLeft = hud:FindFirstChild("SideLeft") :: Frame?
@@ -359,6 +364,8 @@ local playerData: PlayerData = {
 	RebirthTokens = 0,
 	TokenPerks = { StartingCoin = 0, StartingSpeed = 0, ExtraSlot = 0 },
 	Upgrades = { BuildSpeedLevel = 0, CoinMultLevel = 0, DeskTier = 1 },
+	BoostBuilds = 0,
+	StreakClaimDay = math.huge, -- not ready until the save has loaded
 }
 local displayedVibeCoin = 0
 local coinAnimToken = 0
@@ -374,7 +381,7 @@ local offer: { string } = {} -- card ids the server dealt, in display order
 local reviewOpen = false
 local reviewCount = 0
 local firstBuildDone = false
-local openWindow: ("Shop" | "Passes" | "Pets" | "Rebirth" | "Upgrades" | "Welcome")? = nil
+local openWindow: ("Shop" | "Passes" | "Pets" | "Rebirth" | "Upgrades" | "Welcome" | "Streak")? = nil
 local claimOffline: () -> ()
 
 local activeDisplayBuildId: number? = nil
@@ -498,6 +505,7 @@ local function syncPanelVisibility()
 	rebirthWindow.Visible = openWindow == "Rebirth"
 	upgradesWindow.Visible = openWindow == "Upgrades"
 	welcomeWindow.Visible = openWindow == "Welcome"
+	streakWindow.Visible = openWindow == "Streak"
 
 	local modalOpen = openWindow ~= nil
 	local activeCount = countActiveBuilds()
@@ -554,11 +562,19 @@ local function syncPanelVisibility()
 	buildProgressFrame.Visible = not modalOpen and not reviewOpen and not showPicker and activeCount > 0
 end
 
-local function setOpenWindow(target: ("Shop" | "Passes" | "Pets" | "Rebirth" | "Upgrades" | "Welcome")?)
-	if openWindow == "Welcome" then
-		task.spawn(claimOffline) -- however it closes, the player gets their coins
-	end
+local function streakReady(): boolean
+	return Streak.IsReady(playerData :: any, workspace:GetServerTimeNow())
+end
+
+local function setOpenWindow(target: ("Shop" | "Passes" | "Pets" | "Rebirth" | "Upgrades" | "Welcome" | "Streak")?)
+	local wasWelcome = openWindow == "Welcome"
 	openWindow = if openWindow == target then nil else target
+	if wasWelcome then
+		task.spawn(claimOffline) -- however it closes, the player gets their coins
+		if not openWindow and streakReady() then
+			openWindow = "Streak"
+		end
+	end
 	syncPanelVisibility()
 end
 
@@ -730,10 +746,21 @@ local function formatPayout(amount: number): string
 	return formatShort(amount)
 end
 
--- The real numbers for this player: pet, upgrades and rebirths included. A good bug-squash game adds more on top.
+-- Boosted builds the player can still start. A running one is only used up when it's done.
+local function boostsLeft(): number
+	local left = playerData.BoostBuilds
+	for _, build in pairs(activeBuilds) do
+		if build.Boosted then
+			left -= 1
+		end
+	end
+	return left
+end
+
+-- The real numbers for this player: pet, upgrades, rebirths and a streak boost included. A good bug-squash game adds more on top.
 local function refreshBuildNumbers(button: TextButton, tierName: string)
 	local tier = Tiers[tierName]
-	local mult = BuildStats.CoinMult(playerData, playerData.EquippedPet)
+	local mult = BuildStats.CoinMult(playerData, playerData.EquippedPet) * (if boostsLeft() > 0 then GameConfig.BoostMult else 1)
 	local seconds = BuildStats.Seconds(playerData, tierName)
 	local swarmCost = 0
 	if hud:GetAttribute("SwarmOn") then -- set by SwarmClient
@@ -754,6 +781,10 @@ end
 
 local function refreshCardStates()
 	local balance = tonumber(playerData.VibeCoin) or 0
+	local boosts = boostsLeft();
+	(cardPickerFrame :: any).Header.TitleLabel.Text = if boosts > 0
+		then string.format("⚡ %dX COINS: %d LEFT", GameConfig.BoostMult, boosts)
+		else "WHAT SHOULD WE MAKE?"
 	for cardId, button in pairs(cardButtons) do
 		refreshBuildNumbers(button, cardMetaById[cardId].rarity)
 		local footer = button:FindFirstChild("FooterStrip")
@@ -816,7 +847,7 @@ local function startBuildProgress(build: BuildInfo)
 	local progress = elapsed / totalDuration
 	local remaining = math.max(0, build.EndTime - now)
 
-	activeAppLabel.Text = (if build.SwarmCost > 0 then "Swarming: " else "Building: ") .. getCardDisplayName(build.CardId)
+	activeAppLabel.Text = (if build.Boosted then "⚡ " else "") .. (if build.SwarmCost > 0 then "Swarming: " else "Building: ") .. getCardDisplayName(build.CardId)
 	timerLabel.Text = string.format("%.1fs / %.1fs", elapsed, totalDuration)
 	percentLabel.Text = string.format("%d%%", math.floor(progress * 100 + 0.5))
 	progressBarFill.Size = UDim2.new(progress, 0, 1, 0)
@@ -951,6 +982,8 @@ local function applyServerData(rawData: any, snapCoins: boolean?)
 		RebirthTokens = tonumber(rawData.RebirthTokens) or 0,
 		TokenPerks = rawData.TokenPerks,
 		Upgrades = rawData.Upgrades,
+		BoostBuilds = rawData.BoostBuilds,
+		StreakClaimDay = rawData.StreakClaimDay,
 	}
 
 	-- DataChanged arrives right before BuildCompleted on payouts; wait briefly so coins can count up.
@@ -1032,6 +1065,7 @@ local function handleCardTap(cardId: string, button: TextButton)
 		if firstBuildPointer then firstBuildPointer.Visible = false end
 		activeBuilds[build.BuildId] = build
 		refreshTopBar()
+		refreshCardStates() -- one boost fewer to show
 		showOfferedCards()
 		startBuildProgress(build)
 	elseif result.Reason == "NoFreeSlot" or result.Reason == "NotEnoughVibeCoin" or result.Reason == "CardLocked" or result.Reason == "NotOffered" then
@@ -1130,12 +1164,25 @@ end);
 	setOpenWindow("Upgrades")
 end)
 
+local streakOpenButton = hud:WaitForChild("SideRight"):WaitForChild("StreakPanel"):WaitForChild("OpenButton") :: TextButton
+streakOpenButton.Activated:Connect(function()
+	playSfx(buttonClickSfx)
+	setOpenWindow("Streak")
+end)
+
+-- StreakClient fires this when a daily reward pays coins.
+local payCoins = hud:WaitForChild("PayCoins") :: BindableEvent
+payCoins.Event:Connect(function(amount: number)
+	fallbackSyncToken += 1 -- the flying coins count up now
+	playPayoutCoins(amount)
+end)
+
 local claimButton = welcomeWindow:WaitForChild("Body"):WaitForChild("ClaimButton") :: TextButton
 claimButton.Activated:Connect(function()
 	setOpenWindow(nil)
 end)
 
-for _, win in { shopWindow, passesWindow, petsWindow, rebirthWindow, upgradesWindow, welcomeWindow } do
+for _, win in { shopWindow, passesWindow, petsWindow, rebirthWindow, upgradesWindow, welcomeWindow, streakWindow } do
 	if win then
 		local header = win:FindFirstChild("Header")
 		local closeBtn = if header then header:FindFirstChild("CloseButton") else nil
@@ -1188,6 +1235,7 @@ if buildCompletedRemote then
 		end
 		reviewOpen = true
 		refreshTopBar()
+		refreshCardStates()
 
 		if payload.BuildId == activeDisplayBuildId or activeDisplayBuildId == nil then
 			showNextActiveBuildOrHide()
@@ -1214,6 +1262,8 @@ if getStateRemote then
 					applyServerData(state.Data, true)
 					if state.Data.OfflineCoins > 0 and openWindow == nil then
 						showWelcomeBack(state.Data.OfflineCoins, state.Data.OfflineSeconds)
+					elseif openWindow == nil and streakReady() and next(playerData.AppsShipped) ~= nil then
+						setOpenWindow("Streak") -- not for a brand new player: they build something first
 					end
 				end
 				if typeof(state.ActiveBuilds) == "table" then

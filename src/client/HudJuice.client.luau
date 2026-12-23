@@ -91,6 +91,9 @@ if rebirthOpen and rebirthOpen:IsA("GuiButton") then
 	react(rebirthOpen, rebirthPanel :: GuiObject)
 end
 
+local streakPanel = hud:WaitForChild("SideRight"):WaitForChild("StreakPanel") :: Frame
+react(streakPanel:WaitForChild("OpenButton") :: GuiButton, streakPanel:WaitForChild("TitleLabel") :: GuiObject)
+
 for _, winName in { "ShopWindow", "PassesWindow", "PetsWindow", "RebirthWindow", "UpgradesWindow", "WelcomeBackWindow", "StreakWindow", "ClaimWindow", "WheelWindow" } do
 	local win = hud:FindFirstChild(winName)
 	if win and win:IsA("GuiObject") then

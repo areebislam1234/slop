@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local GameConfig = require(ReplicatedStorage.Shared.GameConfig)
+local Streak = require(ReplicatedStorage.Shared.Streak)
 local Profile = require(script.Parent.Profile)
 local SaveStore = require(script.Parent.SaveStore)
 local DataChanged = ReplicatedStorage.Remotes.DataChanged
@@ -213,6 +214,23 @@ function PlayerData.ClaimOffline(player: Player): number
 		DataChanged:FireClient(player, data)
 	end
 	return coins
+end
+
+function PlayerData.ClaimStreak(player: Player): Streak.Reward?
+	local data = dataByPlayer[player]
+	local reward = if data then Profile.ClaimStreak(data, os.time()) else nil
+	if reward then
+		DataChanged:FireClient(player, data)
+	end
+	return reward
+end
+
+-- A boosted build is done. AddVibeCoin runs right after and tells the client.
+function PlayerData.UseBoost(player: Player)
+	local data = dataByPlayer[player]
+	if data then
+		data.BoostBuilds -= 1
+	end
 end
 
 function PlayerData.EquipPet(player: Player, petId: string)

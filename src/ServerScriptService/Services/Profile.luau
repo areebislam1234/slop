@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local AppIncome = require(ReplicatedStorage.Shared.AppIncome)
 local GameConfig = require(ReplicatedStorage.Shared.GameConfig)
 local Pets = require(ReplicatedStorage.Shared.Pets)
+local Streak = require(ReplicatedStorage.Shared.Streak)
 local Upgrades = require(ReplicatedStorage.Shared.Upgrades)
 
 -- This whole table is saved. Never rename a key: old saves would lose it. New keys are fine.
@@ -24,6 +25,10 @@ export type Data = {
 	LastSeenTime: number, -- os.time() of the last save; 0 for a new player
 	OfflineCoins: number, -- earned while away, waiting to be claimed
 	OfflineSeconds: number, -- how long the apps worked for OfflineCoins
+	StreakDay: number, -- daily rewards claimed ever; day 8 is day 1 of the next week
+	StreakClaimDay: number, -- Streak.Today() of the last claim
+	StreakBadges: { [string]: boolean },
+	BoostBuilds: number, -- how many more builds pay extra
 }
 
 local Profile = {}
@@ -45,6 +50,10 @@ function Profile.New(): Data
 		LastSeenTime = 0,
 		OfflineCoins = 0,
 		OfflineSeconds = 0,
+		StreakDay = 0,
+		StreakClaimDay = 0,
+		StreakBadges = {},
+		BoostBuilds = 0,
 	}
 end
 
@@ -90,6 +99,25 @@ function Profile.ClaimOffline(data: Data): number
 	data.OfflineSeconds = 0
 	data.VibeCoin += coins
 	return coins
+end
+
+-- Gives today's streak reward. Nil if it was already claimed today. Missed days only pause the streak.
+function Profile.ClaimStreak(data: Data, now: number): Streak.Reward?
+	if not Streak.IsReady(data, now) then
+		return nil
+	end
+	local reward = Streak.Reward(data, Streak.NextDay(data))
+	data.VibeCoin += reward.Coins
+	data.BoostBuilds += reward.BoostBuilds
+	if reward.CardId then
+		data.UnlockedCards[reward.CardId] = true
+	end
+	if reward.Badge then
+		data.StreakBadges[reward.Badge] = true
+	end
+	data.StreakDay += 1
+	data.StreakClaimDay = Streak.Today(now)
+	return reward
 end
 
 -- Takes the cost and starts the player over with a bigger coin multiplier. False if they can't afford it.

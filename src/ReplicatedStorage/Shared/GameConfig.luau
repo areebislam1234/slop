@@ -17,5 +17,6 @@ return table.freeze({
 	OfflineCapSeconds = 4 * 60 * 60,
 	OfflineCapPremiumSeconds = 8 * 60 * 60, -- for players with Roblox Premium
 	OfflineMinSeconds = 5 * 60, -- shorter breaks don't count
+	BoostMult = 2, -- what a boosted build pays (from the daily streak)
 	SkillBonusMax = 0.5, -- a perfect bug-squash game makes that build pay 50% more (draft)
 })

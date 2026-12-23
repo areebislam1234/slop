@@ -24,6 +24,7 @@ export type Build = {
 	StartTime: number, -- workspace:GetServerTimeNow()
 	EndTime: number,
 	SwarmCost: number, -- paid for an agent swarm; 0 without one
+	Boosted: boolean, -- pays GameConfig.BoostMult times as much
 	Bugs: { number }, -- when each bug reaches the ring, in seconds after StartTime
 }
 export type RequestResult = {
@@ -54,6 +55,10 @@ local function finish(player: Player, build: Build)
 	local skillBonus = skill * GameConfig.SkillBonusMax
 	local data = PlayerData.Get(player) :: PlayerData.Data
 	local bonus = BuildStats.CoinMult(data, build.PetId) * (1 + skillBonus)
+	if build.Boosted then
+		bonus *= GameConfig.BoostMult
+		PlayerData.UseBoost(player)
+	end
 	local payout = math.floor(Payout.Roll(Tiers[card.Tier], rng, luck, skill) * bonus) + Swarm.PaysBack(build.SwarmCost)
 	PlayerData.FinishSwarm(player, build.SwarmCost)
 	PlayerData.AddVibeCoin(player, payout)
@@ -100,6 +105,13 @@ function Builds.Request(player: Player, cardId: unknown, swarm: unknown): Reques
 			return { Ok = false, Reason = "NotEnoughVibeCoin" }
 		end
 	end
+	local boosts = data.BoostBuilds
+	for _, other in active do
+		if other.Boosted then
+			boosts -= 1 -- used up when that build is done
+		end
+	end
+
 	local now = workspace:GetServerTimeNow()
 	nextBuildId += 1
 	local build: Build = {
@@ -109,6 +121,7 @@ function Builds.Request(player: Player, cardId: unknown, swarm: unknown): Reques
 		StartTime = now,
 		EndTime = now + seconds,
 		SwarmCost = swarmCost,
+		Boosted = boosts > 0,
 		Bugs = BugGame.Plan(Tiers[card.Tier].Order, seconds, rng),
 	}
 	gameByBuild[build] = BugGame.New(Tiers[card.Tier].Order, build.Bugs)
