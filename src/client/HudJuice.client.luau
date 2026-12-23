@@ -63,10 +63,15 @@ local function react(button: GuiButton, target: GuiObject)
 	end)
 end
 
-for _, card in picker:WaitForChild("CardsGrid"):GetChildren() do
+local function reactCard(card: Instance)
 	if card:IsA("GuiButton") then
 		react(card, card:WaitForChild("AppIcon") :: GuiObject)
 	end
+end
+local cardsGrid = picker:WaitForChild("CardsGrid")
+cardsGrid.ChildAdded:Connect(reactCard) -- TycoonClient adds the higher tiers
+for _, card in cardsGrid:GetChildren() do
+	reactCard(card)
 end
 local openButton = hud:WaitForChild("OpenPickerButton")
 react(openButton, openButton:WaitForChild("Label"))
@@ -86,7 +91,7 @@ if rebirthOpen and rebirthOpen:IsA("GuiButton") then
 	react(rebirthOpen, rebirthPanel :: GuiObject)
 end
 
-for _, winName in { "ShopWindow", "PassesWindow", "PetsWindow", "RebirthWindow", "WelcomeBackWindow", "StreakWindow", "ClaimWindow", "WheelWindow" } do
+for _, winName in { "ShopWindow", "PassesWindow", "PetsWindow", "RebirthWindow", "UpgradesWindow", "WelcomeBackWindow", "StreakWindow", "ClaimWindow", "WheelWindow" } do
 	local win = hud:FindFirstChild(winName)
 	if win and win:IsA("GuiObject") then
 		popWhenShown(win, 0.85)
@@ -96,12 +101,13 @@ for _, winName in { "ShopWindow", "PassesWindow", "PetsWindow", "RebirthWindow",
 			local glyph = closeBtn:FindFirstChild("Glyph")
 			react(closeBtn, if glyph and glyph:IsA("GuiObject") then glyph else closeBtn)
 		end
-		if winName == "RebirthWindow" or winName == "WelcomeBackWindow" or winName == "StreakWindow" or winName == "ClaimWindow" or winName == "WheelWindow" then
+		if winName == "RebirthWindow" or winName == "UpgradesWindow" or winName == "WelcomeBackWindow" or winName == "StreakWindow" or winName == "ClaimWindow" or winName == "WheelWindow" then
 			local body = win:FindFirstChild("Body")
 			if body then
 				for _, child in body:GetDescendants() do
 					if child:IsA("GuiButton") then
-						react(child, child)
+						-- On cards only the price strip grows, so a card never covers its neighbor.
+						react(child, (child:FindFirstChild("ActionStrip") or child) :: GuiObject)
 					end
 				end
 			end

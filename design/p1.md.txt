@@ -7,16 +7,16 @@ Squash the bugs: a mini-game while an app builds. Harder for rarer tiers. A perf
 Pets: 4 neon AI pets, one equipped at a time, each with its own bonus (list in contract.md).
 App Income: every app shipped at least once keeps earning 1/500 of its tier's top payout per second (draft), even while AFK in the game.
 Only Common can pay 0 (10%). Other tiers always pay.
-First 3 builds never pay 0: 500, then 250–500 twice (draft), so the first Rare is always affordable after 3 builds.
+First 3 builds never pay 0: 500, then 250–500 twice (draft), so the first unlock (Uncommon) is affordable after 1 build.
 
 Step 2: Upgrades & Rebirth
-Upgrades: Build Speed, Coin Multiplier, 3 Desk Tiers. Costs scale with payouts. Caps TBD.
+Upgrades: Build Speed, Coin Multiplier, 3 Desk Tiers. Numbers in contract.md (draft). A rebirth resets them.
 App slot: one build at a time. Start with 1. A press with no free slot is rejected.
 Rebirth: first at 10M VibeCoin (draft), cost rises each time.
 Each rebirth: +1 permanent multiplier (additive), +1 Rebirth Token (draft), one rebirth-exclusive cosmetic.
 Rebirth Tokens buy: starting VibeCoin bonus, starting build speed, extra starting slot.
 First 2 app unlocks stay after rebirth. Pets and App Income stay too.
-Status: rebirth, tokens and gemstone monitors are done. Upgrades (Build Speed, Coin Multiplier, Desk Tiers) and the 9 higher tiers are not.
+Status: done: rebirth, tokens, gemstone monitors, the 3 upgrades and all 11 tiers. First rebirth takes about 1 hour in a simulation (draft).
 
 Step 3: Polish
 Guided arrow to first build. SFX. Mobile-friendly HUD.

@@ -31,6 +31,8 @@ type PlayerData = {
 	AppsShipped: { [string]: boolean },
 	EquippedPet: string,
 	RebirthTokens: number,
+	TokenPerks: { [string]: number },
+	Upgrades: { BuildSpeedLevel: number, CoinMultLevel: number, DeskTier: number },
 }
 
 type ReviewPayload = {
@@ -67,6 +69,8 @@ type FooterStyle = {
 local UITheme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UITheme"))
 local Rebirths = require(ReplicatedStorage.Shared:WaitForChild("Rebirths"))
 local AppIncome = require(ReplicatedStorage.Shared:WaitForChild("AppIncome"))
+local BuildStats = require(ReplicatedStorage.Shared:WaitForChild("BuildStats"))
+local Tiers = require(ReplicatedStorage.Shared:WaitForChild("Tiers"))
 local AFFORDABLE_GRADIENT = UITheme.Button("Reward")
 local ZERO_PAYOUT_GRADIENT = UITheme.Button("Off")
 local FLASH_OK_COLOR = UITheme.Good
@@ -159,6 +163,7 @@ local rebirthPanel = hud:WaitForChild("RebirthPanel") :: Frame
 local tokensBadge = rebirthPanel:WaitForChild("RebirthTokensBadge") :: Frame
 local coinMultBadge = hud:WaitForChild("CoinMultBadge") :: Frame
 local rebirthWindow = hud:WaitForChild("RebirthWindow") :: Frame -- RebirthClient fills it in
+local upgradesWindow = hud:WaitForChild("UpgradesWindow") :: Frame -- UpgradeClient fills it in
 local goalPanel = hud:WaitForChild("GoalPanel") :: Frame
 local buildShown = hud:WaitForChild("BuildShown") :: BindableEvent -- starts the bug-squash game (BugSquash)
 
@@ -317,11 +322,14 @@ end
 
 if sharedCardsData then
 	for _, entry in ipairs(sharedCardsData) do
-		local meta = cardMetaById[entry.Id]
-		if meta then
-			meta.unlockCost = tonumber(entry.UnlockCost) or 0
-			meta.prompt = entry.Prompt or meta.name
-		end
+		cardMetaById[entry.Id] = {
+			id = entry.Id,
+			name = entry.Name,
+			rarity = entry.Tier,
+			buildTimeSeconds = Tiers[entry.Tier].BuildSeconds,
+			unlockCost = entry.UnlockCost,
+			prompt = entry.Prompt,
+		}
 	end
 end
 
@@ -346,6 +354,8 @@ local playerData: PlayerData = {
 	AppsShipped = {},
 	EquippedPet = "",
 	RebirthTokens = 0,
+	TokenPerks = { StartingCoin = 0, StartingSpeed = 0, ExtraSlot = 0 },
+	Upgrades = { BuildSpeedLevel = 0, CoinMultLevel = 0, DeskTier = 1 },
 }
 local displayedVibeCoin = 0
 local coinAnimToken = 0
@@ -361,7 +371,7 @@ local offer: { string } = {} -- card ids the server dealt, in display order
 local reviewOpen = false
 local reviewCount = 0
 local firstBuildDone = false
-local openWindow: ("Shop" | "Passes" | "Pets" | "Rebirth")? = nil
+local openWindow: ("Shop" | "Passes" | "Pets" | "Rebirth" | "Upgrades")? = nil
 
 local activeDisplayBuildId: number? = nil
 local progressTween: Tween? = nil
@@ -482,6 +492,7 @@ local function syncPanelVisibility()
 
 	petsWindow.Visible = openWindow == "Pets"
 	rebirthWindow.Visible = openWindow == "Rebirth"
+	upgradesWindow.Visible = openWindow == "Upgrades"
 
 	local modalOpen = openWindow ~= nil
 	local activeCount = countActiveBuilds()
@@ -538,7 +549,7 @@ local function syncPanelVisibility()
 	buildProgressFrame.Visible = not modalOpen and not reviewOpen and not showPicker and activeCount > 0
 end
 
-local function setOpenWindow(target: ("Shop" | "Passes" | "Pets" | "Rebirth")?)
+local function setOpenWindow(target: ("Shop" | "Passes" | "Pets" | "Rebirth" | "Upgrades")?)
 	openWindow = if openWindow == target then nil else target
 	syncPanelVisibility()
 end
@@ -588,8 +599,8 @@ local function refreshGoals()
 end
 
 local function refreshCoinLabel()
-	-- From 10 million on, the number needs the whole badge to stay readable on a phone.
-	vibeCoinLabel.Text = (if displayedVibeCoin < 10_000_000 then "VibeCoin: " else "") .. formatNumber(displayedVibeCoin)
+	-- From 1 million on, the number needs the whole badge to stay readable on a phone.
+	vibeCoinLabel.Text = (if displayedVibeCoin < 1_000_000 then "VibeCoin: " else "") .. formatNumber(displayedVibeCoin)
 	refreshGoals()
 end
 
@@ -598,7 +609,7 @@ local function refreshTopBar()
 	local freeSlots = math.max(0, maxSlots - countActiveBuilds())
 	refreshCoinLabel()
 	slotsLabel.Text = string.format("Slots: %d/%d", freeSlots, maxSlots)
-	local perSecond = AppIncome.PerSecond(playerData.AppsShipped, playerData.EquippedPet, playerData.Rebirths)
+	local perSecond = AppIncome.PerSecond(playerData)
 	incomePanel.Visible = perSecond > 0
 	incomeLabel.Text = "+" .. formatShort(perSecond) .. "/s"
 	coinMultBadge.Visible = playerData.Rebirths > 0;
@@ -661,9 +672,29 @@ local function playPayoutCoins(payout: number)
 	end
 end
 
+local function formatPayout(amount: number): string
+	if amount >= 10_000 and amount < 1_000_000 then
+		return string.format("%gK", math.floor(amount / 100) / 10)
+	end
+	return formatShort(amount)
+end
+
+-- The real numbers for this player: pet, upgrades and rebirths included. A good bug-squash game adds more on top.
+local function refreshBuildNumbers(button: TextButton, tierName: string)
+	local tier = Tiers[tierName]
+	local mult = BuildStats.CoinMult(playerData, playerData.EquippedPet)
+	local text = formatPayout(math.floor(tier.MinPayout * mult)) .. "–" .. formatPayout(math.floor(tier.MaxPayout * mult))
+	if tier.ZeroChance > 0 then
+		text ..= string.format('\n<font color="#c3c9d8">%d%% pay 0</font>', tier.ZeroChance * 100 + 0.5)
+	end
+	(button:FindFirstChild("PayoutLabel") :: TextLabel).Text = text;
+	(button:FindFirstChild("BuildTimeLabel", true) :: TextLabel).Text = string.format("%gs", math.floor(BuildStats.Seconds(playerData, tierName) * 10 + 0.5) / 10)
+end
+
 local function refreshCardStates()
 	local balance = tonumber(playerData.VibeCoin) or 0
 	for cardId, button in pairs(cardButtons) do
+		refreshBuildNumbers(button, cardMetaById[cardId].rarity)
 		local footer = button:FindFirstChild("FooterStrip")
 		if not footer or not footer:IsA("Frame") then
 			continue
@@ -691,12 +722,12 @@ local function refreshCardStates()
 					gradient = AFFORDABLE_GRADIENT,
 					textColor = Color3.fromRGB(255, 255, 255),
 				})
-				actionLabel.Text = "UNLOCK: " .. formatNumber(cost)
+				actionLabel.Text = "UNLOCK: " .. formatShort(cost)
 			else
 				if lockedStyle then
 					applyFooterStyle(button, lockedStyle)
 				end
-				actionLabel.Text = "UNLOCK: " .. formatNumber(cost)
+				actionLabel.Text = "UNLOCK: " .. formatShort(cost)
 			end
 		end
 	end
@@ -857,6 +888,8 @@ local function applyServerData(rawData: any, snapCoins: boolean?)
 		AppsShipped = if typeof(rawData.AppsShipped) == "table" then rawData.AppsShipped else {},
 		EquippedPet = tostring(rawData.EquippedPet),
 		RebirthTokens = tonumber(rawData.RebirthTokens) or 0,
+		TokenPerks = rawData.TokenPerks,
+		Upgrades = rawData.Upgrades,
 	}
 
 	-- DataChanged arrives right before BuildCompleted on payouts; wait briefly so coins can count up.
@@ -948,6 +981,29 @@ local function handleCardTap(cardId: string, button: TextButton)
 	end
 end
 
+-- Cards without a hand-made button in Studio get one here, copied from the Rare card and painted in their tier's colors.
+for _, card in sharedCardsData or {} do
+	if not cardsGrid:FindFirstChild(card.Id) then
+		local button = cardsGrid:WaitForChild("Starter05"):Clone()
+		button.Name = card.Id
+		button:SetAttribute("CardId", card.Id)
+		button:SetAttribute("Rarity", card.Tier)
+		button:SetAttribute("UnlockCost", card.UnlockCost)
+		local cardColor, tagColor = UITheme.Tier(card.Tier)
+		button.UIGradient.Color = cardColor
+		local tag = button.TopRow.RarityTag
+		tag.UIGradient.Color = tagColor
+		tag.RarityLabel.Text = card.Tier:upper()
+		if #card.Tier > 9 then -- long names need a wider tag to stay readable
+			tag.Size = UDim2.fromScale(0.285, tag.Size.Y.Scale)
+		end
+		button.AppIcon.UIGradient.Color = tagColor
+		button.AppIcon.Glyph.Text = card.Icon
+		button.Visible = false
+		button.Parent = cardsGrid
+	end
+end
+
 for _, child in ipairs(cardsGrid:GetChildren()) do
 	if child:IsA("TextButton") then
 		local attrCardId = child:GetAttribute("CardId")
@@ -1004,9 +1060,14 @@ end);
 (rebirthPanel:WaitForChild("OpenButton") :: TextButton).Activated:Connect(function()
 	playSfx(buttonClickSfx)
 	setOpenWindow("Rebirth")
+end);
+
+(hud:WaitForChild("SideLeft"):WaitForChild("UpgradesButton") :: TextButton).Activated:Connect(function()
+	playSfx(buttonClickSfx)
+	setOpenWindow("Upgrades")
 end)
 
-for _, win in { shopWindow, passesWindow, petsWindow, rebirthWindow } do
+for _, win in { shopWindow, passesWindow, petsWindow, rebirthWindow, upgradesWindow } do
 	if win then
 		local header = win:FindFirstChild("Header")
 		local closeBtn = if header then header:FindFirstChild("CloseButton") else nil

@@ -27,6 +27,21 @@ local HEADERS = {
 	Reward = { hex("ffe14a"), hex("ff9d1f") },
 }
 
+-- Card colors per tier (top, bottom), then the tier tag's. Green, gold and red stay free for go, coins and stop.
+local TIERS: { [string]: { Color3 } } = {
+	Common = { hex("4b5264"), hex("363b49"), hex("4fd0ff"), hex("2c7dff") },
+	Uncommon = { hex("1fa8a0"), hex("0f6470"), hex("5cf0dc"), hex("16a9a0") },
+	Rare = { hex("a35bff"), hex("5a25c9"), hex("ff7be5"), hex("d92fc0") },
+	Epic = { hex("f0479f"), hex("9b1b74"), hex("ff9bd0"), hex("e8418f") },
+	Mythical = { hex("4f74ff"), hex("2636b0"), hex("9ab4ff"), hex("4a63f0") },
+	Legendary = { hex("ff8a3d"), hex("b8420f"), hex("ffb87a"), hex("f0702a") },
+	Exotic = { hex("35b8ff"), hex("7a3df0"), hex("7fe0ff"), hex("8a5bff") },
+	Astronomical = { hex("3a3f9e"), hex("15163f"), hex("8f8bff"), hex("4b3fd0") },
+	Celestial = { hex("8fc7ff"), hex("4a6fd0"), hex("dff1ff"), hex("7fb2ff") },
+	Improbable = { hex("ff5ad1"), hex("4a22b8"), hex("ff9de6"), hex("a03df0") },
+	Transcendental = { hex("ff6ad5"), hex("22a7ff"), hex("ffb0ec"), hex("5a8bff") },
+}
+
 export type ButtonKind = "Go" | "Reward" | "Stop" | "Off"
 export type HeaderKind = "Choose" | "Working" | "Reward"
 
@@ -45,6 +60,12 @@ end
 function UITheme.Header(kind: HeaderKind): ColorSequence
 	local c = HEADERS[kind]
 	return ColorSequence.new(c[1], c[2])
+end
+
+-- For UIGradients with Rotation 90: the card, then its tier tag.
+function UITheme.Tier(tierName: string): (ColorSequence, ColorSequence)
+	local c = TIERS[tierName]
+	return ColorSequence.new(c[1], c[2]), ColorSequence.new(c[3], c[4])
 end
 
 return UITheme

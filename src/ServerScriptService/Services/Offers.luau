@@ -14,17 +14,33 @@ local Offers = {}
 local rng = Random.new()
 local offerByPlayer: { [Player]: { string } } = {}
 
--- The cheapest locked card this player can pay for right now, if any.
-local function affordableUnlock(data: PlayerData.Data): Cards.Card?
-	local best: Cards.Card? = nil
-	for _, card in Cards do
-		if not Unlocks.IsUnlocked(data, card) and card.UnlockCost <= data.VibeCoin then
-			if not best or card.UnlockCost < best.UnlockCost then
-				best = card
-			end
+local BEST_CARDS = 5 -- offers come from the player's best cards, so old Commons make room for better apps
+
+local cheapestFirst = table.clone(Cards)
+table.sort(cheapestFirst, function(a, b)
+	return a.UnlockCost < b.UnlockCost
+end)
+
+-- The next card to unlock, if any are left.
+local function nextUnlock(data: PlayerData.Data): Cards.Card?
+	for _, card in cheapestFirst do
+		if not Unlocks.IsUnlocked(data, card) then
+			return card
 		end
 	end
-	return best
+	return nil
+end
+
+local function addRandom(offer: { string }, from: { string })
+	local choices = {}
+	for _, cardId in from do
+		if not table.find(offer, cardId) then
+			table.insert(choices, cardId)
+		end
+	end
+	if #choices > 0 then
+		table.insert(offer, choices[rng:NextInteger(1, #choices)])
+	end
 end
 
 function Offers.Deal(player: Player)
@@ -32,37 +48,39 @@ function Offers.Deal(player: Player)
 	if not data then
 		return
 	end
-	local deck = table.clone(Cards)
-	rng:Shuffle(deck)
-
-	-- Slot 1: a card the player can build right now, so nobody gets stuck.
-	for i, card in deck do
+	local unlocked = {}
+	for _, card in cheapestFirst do
 		if Unlocks.IsUnlocked(data, card) then
-			deck[1], deck[i] = deck[i], deck[1]
-			break
+			table.insert(unlocked, card.Id)
 		end
 	end
-	-- Slot 2: a card the player can afford to unlock, so reaching the price always pays off.
-	local goal = affordableUnlock(data)
-	if goal then
-		local i = table.find(deck, goal) :: number
-		deck[2], deck[i] = deck[i], deck[2]
+	local pool = {}
+	for i, cardId in unlocked do
+		-- Unlocked cards that were never built stay in, or their App Income could be missed for good.
+		if i > #unlocked - BEST_CARDS or not data.AppsShipped[cardId] then
+			table.insert(pool, cardId)
+		end
 	end
 
 	local offer = {}
-	for i = 1, math.min(GameConfig.OfferSize, #deck) do
-		offer[i] = deck[i].Id
+	addRandom(offer, { unlocked[#unlocked], unlocked[#unlocked - 1] }) -- one of the two best, so luck never holds anyone back
+	local goal = nextUnlock(data)
+	if goal then
+		table.insert(offer, goal.Id) -- the next goal is always in sight
+	end
+	while #offer < math.min(GameConfig.OfferSize, #pool) do
+		addRandom(offer, pool)
 	end
 	rng:Shuffle(offer) -- so the guaranteed cards aren't always first
 	offerByPlayer[player] = offer
 	OfferChanged:FireClient(player, offer)
 end
 
--- The offer is dealt when a build starts, before its payout. Deal again if the payout just made an unlock affordable.
+-- After an unlock, the offer on screen has no goal in it. Deal again if a payout already made the next one affordable.
 function Offers.ShowAffordableUnlock(player: Player)
 	local data = PlayerData.Get(player)
-	local goal = data and affordableUnlock(data)
-	if goal and not table.find(Offers.Get(player), goal.Id) then
+	local goal = data and nextUnlock(data)
+	if data and goal and goal.UnlockCost <= data.VibeCoin and not table.find(Offers.Get(player), goal.Id) then
 		Offers.Deal(player)
 	end
 end

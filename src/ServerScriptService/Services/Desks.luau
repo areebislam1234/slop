@@ -3,10 +3,41 @@
 -- If every desk is taken the player gets none, but can still build from the HUD.
 local Desks = {}
 
+-- What each desk tier looks like: tabletop, legs and mouse pad. Tier 1 is how the desks are built in Studio.
+type Look = { Color: Color3, Material: Enum.Material }
+local LOOKS: { { [string]: Look } } = {
+	{
+		DeskTop = { Color = Color3.fromHex("9a6a43"), Material = Enum.Material.Wood },
+		LegLeft = { Color = Color3.fromHex("c49668"), Material = Enum.Material.Wood },
+		LegRight = { Color = Color3.fromHex("c49668"), Material = Enum.Material.Wood },
+		MousePad = { Color = Color3.fromHex("2a2d3a"), Material = Enum.Material.SmoothPlastic },
+	},
+	{
+		DeskTop = { Color = Color3.fromHex("e9edf7"), Material = Enum.Material.Marble },
+		LegLeft = { Color = Color3.fromHex("59607a"), Material = Enum.Material.Metal },
+		LegRight = { Color = Color3.fromHex("59607a"), Material = Enum.Material.Metal },
+		MousePad = { Color = Color3.fromHex("22c1ff"), Material = Enum.Material.SmoothPlastic },
+	},
+	{
+		DeskTop = { Color = Color3.fromHex("4a22b8"), Material = Enum.Material.Foil },
+		LegLeft = { Color = Color3.fromHex("22c1ff"), Material = Enum.Material.Neon },
+		LegRight = { Color = Color3.fromHex("22c1ff"), Material = Enum.Material.Neon },
+		MousePad = { Color = Color3.fromHex("ff5ad1"), Material = Enum.Material.Neon },
+	},
+}
+
 local desks = workspace.Office.Desks:GetChildren()
 table.sort(desks, function(a, b)
 	return a.Name < b.Name
 end)
+
+local function dress(desk: Instance, tier: number)
+	for partName, look in LOOKS[tier] do
+		local part = desk:FindFirstChild(partName, true) :: BasePart
+		part.Color = look.Color
+		part.Material = look.Material
+	end
+end
 
 function Desks.Assign(player: Player)
 	for _, desk in desks do
@@ -23,6 +54,7 @@ function Desks.Release(player: Player)
 		if desk:GetAttribute("OwnerUserId") == player.UserId then
 			desk:SetAttribute("OwnerUserId", 0)
 			desk:SetAttribute("Rebirths", 0)
+			dress(desk, 1)
 		end
 	end
 end
@@ -32,6 +64,14 @@ function Desks.ShowRebirths(player: Player, rebirths: number)
 	for _, desk in desks do
 		if desk:GetAttribute("OwnerUserId") == player.UserId then
 			desk:SetAttribute("Rebirths", rebirths)
+		end
+	end
+end
+
+function Desks.ShowTier(player: Player, tier: number)
+	for _, desk in desks do
+		if desk:GetAttribute("OwnerUserId") == player.UserId then
+			dress(desk, tier)
 		end
 	end
 end

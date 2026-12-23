@@ -1,6 +1,6 @@
 # contract.md: Shared remotes, modules, data keys
 
-Covers Phase 1, Step 1 (Core Loop) and the rebirth half of Step 2. Last updated 2026-12-23.
+Covers Phase 1, Step 1 (Core Loop) and Step 2 (Upgrades & Rebirth). Last updated 2026-12-23.
 The server decides everything. The client only sends a card Id and shows what comes back.
 
 ## Remotes (ReplicatedStorage > Remotes)
@@ -11,6 +11,7 @@ The server decides everything. The client only sends a card Id and shows what co
 | UnlockCard | RemoteFunction | client to server | `cardId: string` | `UnlockResult` |
 | RequestRebirth | RemoteFunction | client to server | nothing | `{ Ok, Reason? }` |
 | SpendRebirthToken | RemoteFunction | client to server | `perkId: string` | `{ Ok, Reason? }` |
+| BuyUpgrade | RemoteFunction | client to server | `upgradeId: string` (`BuildSpeed`, `CoinMult`, `DeskTier`) | `{ Ok, Reason? }` |
 | BuildTap | RemoteEvent | client to server | `buildId: number, tapTime: number` | |
 | GetState | RemoteFunction | client to server | nothing | `State`, or nil if not ready or called too fast |
 | DataChanged | RemoteEvent | server to client | `Data` (the full table) | |
@@ -55,11 +56,13 @@ StartTime and EndTime use `workspace:GetServerTimeNow()`. Compare them with that
 |---|---|
 | GameConfig | `{ StartingVibeCoin = 0, StartingAppSlots = 1, OfferSize = 4, WelcomeLuck = { 1, 0.5, 0.5 }, SkillBonusMax = 0.5, AppIncomeShare = 1/500, AppIncomeEverySeconds = 5 }` |
 | | `WelcomeLuck`: a new player's first builds pay at least this share of the tier's MaxPayout. |
-| AppIncome | `PerSecond(appsShipped, petId, rebirths)`: VibeCoin per second from shipped apps, with the pet's bonus and the rebirth multiplier. The server pays with it and the HUD shows it. |
+| AppIncome | `PerSecond(data)`: VibeCoin per second from shipped apps, with the pet, rebirth and desk bonuses. The server pays with it and the HUD shows it. |
 | Rebirths | `Cost(rebirths)`, `CoinMult(rebirths)`, `StartingVibeCoin(perks)`, `TimeCut(perks)`, `MonitorSkin(rebirths)`, `Perks`, `KeptUnlocks` |
+| Upgrades | `List`, `Cost(id, level)`, `TimeCut(levels)`, `CoinBonus(levels)`, `IncomeMult(levels)`, `DeskName(tier)`, `Effect(id, level)` |
+| BuildStats | `Seconds(data, tierName)`, `CoinMult(data, petId)`: every build bonus in one place. The server builds with it; the cards show it. |
 | BugGame | Rules of the bug-squash mini-game: `Level(tierOrder)`, `Plan`, `New`, `Tap`, `Score`. The server scores with it; the client shows hits with it. |
 | Tiers | Dictionary by tier name: `{ Order, MinPayout, MaxPayout, ZeroChance, BuildSeconds }`. All 11 tiers. |
-| Cards | List: `{ Id, Name, Prompt, Description, Tier, UnlockCost }`. The 6 starter cards. `Prompt` is the text the player picks. |
+| Cards | List: `{ Id, Name, Icon, Prompt, Description, Tier, UnlockCost }`. All 24 cards. `Prompt` is the text the player picks. |
 | Reviews | List: `{ Id, CardId, Author, Stars, Text }`. 3 per card, 18 total. |
 | UITheme | HUD colors, `Button(kind)` and `Header(kind)` gradients. See design/ui-style.md. |
 
@@ -77,9 +80,9 @@ StartTime and EndTime use `workspace:GetServerTimeNow()`. Compare them with that
 |---|---|---|
 | VibeCoin | 0 | Step 1 |
 | Rebirths | 0 | Rebirth |
-| Upgrades.BuildSpeedLevel | 0 | Step 2 |
-| Upgrades.CoinMultLevel | 0 | Step 2 |
-| Upgrades.DeskTier | 1 | Step 2 |
+| Upgrades.BuildSpeedLevel | 0 | `BuyUpgrade`, max 10. A rebirth resets it. |
+| Upgrades.CoinMultLevel | 0 | `BuyUpgrade`, max 10. A rebirth resets it. |
+| Upgrades.DeskTier | 1 | `BuyUpgrade`, max 3. A rebirth resets it. |
 | UnlockedCards | empty | Step 1 |
 | AppSlots | 1 | Rebirth perk `ExtraSlot` |
 | RebirthTokens | 0 | Rebirth |
@@ -117,6 +120,7 @@ Roblox does not copy StarterGui without a character, so `Main` copies everything
 | TycoonHUD > Wallpaper | Desktop background |
 | TycoonHUD > RebirthPanel | Rebirth count and progress to the next rebirth. Tap it to open RebirthWindow. |
 | TycoonHUD > RebirthWindow | What a rebirth gives, keeps and resets, plus the token perks (`StarterPlayerScripts > RebirthClient`) |
+| TycoonHUD > UpgradesWindow | The three upgrades (`StarterPlayerScripts > UpgradeClient`). Opened by `SideLeft > UpgradesButton`; its ReadyDot shows when one is affordable. |
 | TycoonHUD > VibeCoinBadge | Top right. The count and goal bars climb as each flying coin lands. |
 | TycoonHUD > CoinsLayer | Holds the flying coins (made by HudJuice) |
 | TycoonHUD > SideLeft | ShopButton, PassesButton |
@@ -143,7 +147,8 @@ Roblox does not copy StarterGui without a character, so `Main` copies everything
 | Services > Payout | `Roll(tier, rng, minShare?)` |
 | Services > Catalog | `GetCard(cardId)`, `PickReview(cardId, rng)`, content checks |
 | Services > RebirthShop | `Rebirth(player)`, `BuyPerk(player, perkId)` |
-| Services > Desks | `Assign(player)`, `Release(player)`, `ShowRebirths(player, rebirths)` |
+| Services > Desks | `Assign(player)`, `Release(player)`, `ShowRebirths(player, rebirths)`, `ShowTier(player, tier)` |
+| Services > UpgradeShop | `Buy(player, upgradeId)` |
 | Services > RateLimiter | `AddPlayer`, `RemovePlayer`, `Allow(player, remoteName)` |
 
 ## Pets
@@ -177,6 +182,22 @@ Played while an app builds, in `TycoonHUD > BugPanel` (`StarterPlayerScripts > B
 - Resets: VibeCoin, all other unlocks, `Upgrades`.
 - Perks (draft): `StartingCoin` +2,500 VibeCoin after each rebirth (1 token, max 5), `StartingSpeed` builds 5% faster (1 token, max 5), `ExtraSlot` +1 app slot (3 tokens, max 2). Speed and slots work right away.
 - `RequestRebirth` reasons: `TooFast`, `NotReady`, `NotEnoughVibeCoin`. `SpendRebirthToken` reasons: `TooFast`, `NotReady`, `UnknownPerk`, `MaxLevel`, `NotEnoughTokens`.
+
+## Upgrades
+Bought with VibeCoin, one level at a time. All numbers are drafts.
+| Id | Each level | Max | Price |
+|---|---|---|---|
+| BuildSpeed | Builds take 3% less time | 10 | 1,000, then doubles |
+| CoinMult | Builds pay +10% | 10 | 1,500, then doubles |
+| DeskTier | My Apps x1, x1.5, x2, and a new desk: wood, marble, galaxy | 3 | 25,000, then 500,000 |
+
+- `BuyUpgrade` reasons: `TooFast`, `NotReady`, `UnknownUpgrade`, `MaxLevel`, `NotEnoughVibeCoin`.
+
+## Cards and offers
+- 24 cards: 4 Common, then 2 per tier from Uncommon to Transcendental. `Icon` is the emoji on the card.
+- Cards without a button in Studio get one from TycoonClient, painted with `UITheme.Tier(tierName)`.
+- `StarterPlayerScripts > RareCards` makes Rare and better cards glow, shine, hop and throw 3D sparkles, stronger per tier. Off with reduced motion.
+- Each offer: one of the player's two best cards, the next card to unlock, and two more from their five best (or any they never built).
 
 ## App Income (passive, works while AFK)
 Each app shipped at least once earns 1/500 of its tier's MaxPayout per second (draft): Common 1/s, Rare 4/s. The server pays it every 5 seconds through `DataChanged`, only while the player is in the game.

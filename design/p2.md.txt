@@ -106,8 +106,8 @@ Wheel, claims, and builds can roll a drop.
 Every hook is free, and missing a day never costs anything. Items marked **[first]** get built first.
 
 **First 5 minutes (gets players to come back tomorrow)**
-- Done in Phase 1: lucky first 3 builds, first Rare unlock after 3 builds, and goal bars for the next unlock and rebirth.
-- Needed next: more apps to unlock. With only 6 cards a player runs out of goals in a few minutes. `src/shared/TierCatalogDraft.luau` has 18 more.
+- Done in Phase 1: lucky first 3 builds, first unlock after 1 build, and goal bars for the next unlock and rebirth.
+- Needed next: more apps to unlock. With only 6 cards a player runs out of goals in a few minutes. Done: 24 cards.
 
 **Every session (one more prompt)**
 - **[first]** Golden Prompt: about 1 in 20 prompts dealt is gold and pays 2x. Free, server-rolled, chance shown in the game.

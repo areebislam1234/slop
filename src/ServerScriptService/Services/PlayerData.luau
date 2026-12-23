@@ -136,6 +136,18 @@ function PlayerData.BuyTokenPerk(player: Player, perkId: string, cost: number): 
 	return true
 end
 
+-- Takes the cost and raises the upgrade by one level. False if the player can't afford it.
+function PlayerData.BuyUpgrade(player: Player, key: string, cost: number): boolean
+	local data = dataByPlayer[player]
+	if not data or data.VibeCoin < cost then
+		return false
+	end
+	data.VibeCoin -= cost;
+	(data.Upgrades :: any)[key] += 1
+	DataChanged:FireClient(player, data)
+	return true
+end
+
 function PlayerData.EquipPet(player: Player, petId: string)
 	local data = dataByPlayer[player]
 	if data and data.OwnedPets[petId] then

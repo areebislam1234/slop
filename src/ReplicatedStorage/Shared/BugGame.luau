@@ -38,12 +38,14 @@ end
 
 function BugGame.Plan(tierOrder: number, buildSeconds: number, rng: Random): { number }
 	local level = BugGame.Level(tierOrder)
-	local room = buildSeconds - FIRST_BUG - LAST_BUG
+	-- Upgraded Common builds get very short, so the quiet time at both ends shrinks with them.
+	local first = math.min(FIRST_BUG, buildSeconds / 3)
+	local room = buildSeconds - first - math.min(LAST_BUG, buildSeconds / 6)
 	local gap = math.min(level.Gap, room / level.Bugs)
 	local bugs = {}
 	for i = 1, level.Bugs do
 		-- Each bug lands somewhere in the first 40% of its own slot, so the rhythm can't be guessed.
-		bugs[i] = FIRST_BUG + (i - 1 + rng:NextNumber(0, 0.4)) * gap
+		bugs[i] = first + (i - 1 + rng:NextNumber(0, 0.4)) * gap
 	end
 	return bugs
 end
