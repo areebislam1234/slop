@@ -694,42 +694,45 @@ tests["Album: a page pays when every app on it is there"] = function()
 	end
 end
 
-tests["Trades: only fair swaps of spares, and nothing is made or lost"] = function()
-	local common, uncommon = {}, ""
+tests["Trades: any spares for any spares, and nothing is made or lost"] = function()
+	local common, best = Cards[1], Cards[1]
 	for _, card in Cards do
-		if card.Tier == "Common" then
-			table.insert(common, card.Id)
-		elseif card.Tier == "Uncommon" then
-			uncommon = card.Id
+		if Tiers[card.Tier].Order > Tiers[best.Tier].Order then
+			best = card
 		end
 	end
-	local x, y = common[1], common[2]
+	local x, y, z = "Shiny/" .. common.Id, "Shiny/" .. best.Id, "Rainbow/" .. common.Id
 	local a, b, c = { UserId = -1, DisplayName = "A" } :: any, { UserId = -2, DisplayName = "B" } :: any, { UserId = -3, DisplayName = "C" } :: any
 	local da, db, dc = Profile.New(), Profile.New(), Profile.New()
-	da.ShinyApps, db.ShinyApps = { [x] = 2 }, { [y] = 2, [uncommon] = 5 }
+	da.ShinyApps = { [common.Id] = 2 }
+	db.ShinyApps, db.RainbowApps = { [best.Id] = 2 }, { [common.Id] = 2 }
 	Trades.AddPlayer(a, da)
 	Trades.AddPlayer(b, db)
 	Trades.AddPlayer(c, dc)
 	local ok, problem = pcall(function()
-		for _, bad in { { -1, "Shiny", x, y }, { -9, "Shiny", x, y }, { -2, "Gold", x, y }, { -2, "Rainbow", x, y }, { -2, "Shiny", x, uncommon }, { -2, "Shiny", x, x }, { -2, "Shiny", y, x }, { {}, 0 / 0, {}, 5 } } :: { any } do
-			assert(not Trades.Offer(a, bad[1], bad[2], bad[3], bad[4], 0).Ok)
+		for _, bad in { {}, { y }, { x, x }, { x, x, x, x, x }, { "Gold/" .. common.Id }, { "Shiny/Nope" }, { "Shiny" }, { 5 }, { Shiny = 1 }, "x", 0 / 0 } :: { any } do
+			assert(not Trades.Offer(a, -2, bad, { y }, 0).Ok)
+			assert(not Trades.Offer(a, -2, { x }, if typeof(bad) == "table" and bad[1] == y then { x } else bad, 0).Ok)
 		end
-		local _, offer = Trades.Offer(a, -2, "Shiny", x, y, 0)
-		assert(offer and Trades.Offer(a, -2, "Shiny", x, y, 1).Reason == "OfferOpen")
+		assert(not Trades.Offer(a, -1, { x }, { x }, 0).Ok and not Trades.Offer(a, {}, { x }, { y }, 0).Ok)
+		local _, offer = Trades.Offer(a, -2, { x }, { y, z }, 0)
+		assert(offer and Trades.Offer(a, -2, { x }, { y }, 1).Reason == "OfferOpen")
 		assert(not Trades.Accept(c, offer.Id, 1).Ok and not Trades.Accept(a, offer.Id, 1).Ok) -- it isn't theirs
 		assert(not Trades.Accept(b, offer.Id, Versions.TradeSeconds).Ok) -- too late
-		db.ShinyApps[y] = 1
-		assert(not Trades.Accept(b, offer.Id, 1).Ok and da.ShinyApps[x] == 2) -- no spare anymore
-		db.ShinyApps[y] = 2
-		local _, again = Trades.Offer(a, -2, "Shiny", x, y, 2)
+		db.RainbowApps[common.Id] = 1
+		assert(not Trades.Accept(b, offer.Id, 1).Ok and da.ShinyApps[common.Id] == 2) -- no spare anymore, so nothing moves
+		db.RainbowApps[common.Id] = 2
+		local _, again = Trades.Offer(a, -2, { x }, { y, z }, 2)
 		assert(again and Trades.Accept(b, again.Id, 3).Ok and not Trades.Accept(b, again.Id, 3).Ok)
-		assert(da.ShinyApps[x] == 1 and da.ShinyApps[y] == 1 and db.ShinyApps[x] == 1 and db.ShinyApps[y] == 1)
-		assert(not Trades.Offer(a, -2, "Shiny", x, y, 4).Ok) -- the last copy always stays
+		assert(same(da.ShinyApps, { [common.Id] = 1, [best.Id] = 1 }) and same(da.RainbowApps, { [common.Id] = 1 }))
+		assert(same(db.ShinyApps, { [common.Id] = 1, [best.Id] = 1 }) and same(db.RainbowApps, { [common.Id] = 1 }))
+		assert(not Trades.Offer(a, -2, { x }, { y }, 4).Ok) -- the last copy always stays
 	end)
 	for _, player in { a, b, c } do
 		Trades.RemovePlayer(player)
 	end
 	assert(ok, problem)
+	assert(Versions.IsUnfair({ y }, { x }) and not Versions.IsUnfair({ x }, { y }) and not Versions.IsUnfair({ x }, { x }))
 end
 
 return function()

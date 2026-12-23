@@ -233,8 +233,8 @@ Remotes.StartupAction.OnServerInvoke = function(player: Player, action: unknown,
 	return { Ok = false, Reason = "UnknownAction" }
 end
 
--- action: "Get", "Offer" (userId, versionId, giveId, wantId) or "Accept" (offerId). All values come from the client.
-Remotes.TradeAction.OnServerInvoke = function(player: Player, action: unknown, a: unknown, b: unknown, c: unknown, d: unknown): any
+-- action: "Get", "Offer" (userId, give, want) or "Accept" (offerId). All values come from the client.
+Remotes.TradeAction.OnServerInvoke = function(player: Player, action: unknown, a: unknown, b: unknown, c: unknown): any
 	if not RateLimiter.Allow(player, "TradeAction") then
 		return { Ok = false, Reason = "TooFast" }
 	elseif not PlayerData.Get(player) then
@@ -244,16 +244,16 @@ Remotes.TradeAction.OnServerInvoke = function(player: Player, action: unknown, a
 	if action == "Get" then
 		return { Ok = true, State = Trades.StateFor(player, now) }
 	elseif action == "Offer" then
-		local result, offer = Trades.Offer(player, a, b, c, d, now)
+		local result, offer = Trades.Offer(player, a, b, c, now)
 		if offer then
-			Remotes.TradeNews:FireClient(offer.To, "Offer", player.DisplayName, offer.Version, offer.Give)
+			Remotes.TradeNews:FireClient(offer.To, "Offer", player.DisplayName, offer.Give)
 		end
 		return result
 	elseif action == "Accept" then
 		local result, offer = Trades.Accept(player, a, now)
 		if offer then
-			Remotes.TradeNews:FireClient(offer.From, "Done", player.DisplayName, offer.Version, offer.Want)
-			Remotes.TradeNews:FireClient(player, "Done", offer.From.DisplayName, offer.Version, offer.Give)
+			Remotes.TradeNews:FireClient(offer.From, "Done", player.DisplayName, offer.Want)
+			Remotes.TradeNews:FireClient(player, "Done", offer.From.DisplayName, offer.Give)
 			for _, trader in { offer.From, player } do
 				PlayerData.Change(trader, function()
 					return true

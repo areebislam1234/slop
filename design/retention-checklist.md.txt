@@ -52,7 +52,7 @@ Friends
 - [x] **A rush every 12 minutes**, for 90 seconds: 2x coins, 2x speed, or 5x shiny luck.
 - [x] **App album with prizes**, one page per rarity.
 - [x] **Shiny and Rainbow apps** that earn 3x or 10x forever. Free luck only.
-- [x] **Safe trading** of spare Shiny and Rainbow apps.
+- [x] **Open trading** of spare Shiny and Rainbow apps: any for any, with a warning when it is unfair.
 - [x] **Timers** on daily quests, weekly quests and events.
 
 ## To add, best first
@@ -73,7 +73,7 @@ Before launch
 
 - **Stealing from other players.** Breaks our rule: nobody loses progress.
 - **Paid eggs, paid spins, paid luck.** Breaks our rule: random is always free.
-- **Open trading, where anything goes.** It brings scams, and our players are kids. Ours only swaps spares of the same rarity.
+- **Trading without limits.** Ours is open (any app for any app), but the last copy always stays and unfair trades get a warning, because our players are kids.
 - **Fake timers, and timers on things that cost Robux.** Ours are real, only on free things, and events come back.
 
 ## Sources

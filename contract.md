@@ -28,8 +28,8 @@ The server decides everything. The client only sends a card Id and shows what co
 | StartupAction | RemoteFunction | client to server | `action: string, value: any?`: `Get`; `Invite` (UserId); `Join` (the host's UserId); `Leave`; `First` or `Last` (place in the word list, host only) | `{ Ok, Reason?, State: StartupState? }` (`State` for `Get`) |
 | StartupChanged | RemoteEvent | server to client | `StartupState?, combo: { With: string, Coins: number }?`. `Coins` is the rest of the double pay if that build was already done, else 0 | |
 | InviteNews | RemoteEvent | server to client | `kind: "Welcome" or "Friend" or "Inviter", reward: Reward` (as in `Result`) | |
-| TradeAction | RemoteFunction | client to server | `action: "Get"`, `"Offer", userId, versionId, giveId, wantId` or `"Accept", offerId` | `{ Ok, Reason?, State? }`. Reasons: `TooFast`, `NotReady`, `NotHere`, `OfferOpen`, `NotFair`, `OfferGone`, `UnknownAction` |
-| TradeNews | RemoteEvent | server to client | `kind: "Offer" or "Done", name: string, versionId: string, cardId: string` (the app you get) | |
+| TradeAction | RemoteFunction | client to server | `action: "Get"`, `"Offer", userId, give: {item}, want: {item}` or `"Accept", offerId` | `{ Ok, Reason?, State? }`. Reasons: `TooFast`, `NotReady`, `NotHere`, `OfferOpen`, `NoSpare`, `OfferGone`, `UnknownAction` |
+| TradeNews | RemoteEvent | server to client | `kind: "Offer" or "Done", name: string, items: {item}` (the apps you get) | |
 | BuildTap | RemoteEvent | client to server | `buildId: number, tapTime: number, lane: number` | |
 | GetState | RemoteFunction | client to server | nothing | `State`, or nil if not ready or called too fast |
 | DataChanged | RemoteEvent | server to client | `Data` (the full table) | |
@@ -82,7 +82,8 @@ Member      = { UserId, Name, PetId, City, ComboUntil: number, Build: { CardId, 
 Invite      = { HostId, Name, First, Last, EndsAt }
 Other       = { UserId, Name, Busy: boolean, InvitedUntil: number }
 TradeState  = { People: { { UserId, Name, ShinyApps, RainbowApps } }, OpenUntil: number,
-                Incoming: { { Id, Name, Version, Give, Want, EndsAt } } }   OpenUntil: when your own offer ends, 0 without one
+                Incoming: { { Id, Name, Give: {item}, Want: {item}, EndsAt } } }   OpenUntil: when your own offer ends, 0 without one
+item        = "<versionId>/<cardId>", for example "Shiny/Starter01"
 ```
 StartTime and EndTime use `workspace:GetServerTimeNow()`. Compare them with that, not `os.time()`.
 
@@ -100,7 +101,7 @@ StartTime and EndTime use `workspace:GetServerTimeNow()`. Compare them with that
 | Startup | Co-Op numbers (`MaxMembers`, `TeammateBonus`, `ComboSeconds`, `ComboMult`, `InviteSeconds`), the name words `FirstWords` and `LastWords`, `CoinMult(teammates)` |
 | Invite | Friend invite rewards: `BuildsNeeded`, `MaxFriends`, `Welcome`, `Reward`, `LookFriends`, `LookId` |
 | Events | `Rush(now)`: the rush, if it is running, and the seconds left. `Theme(now)`, `WeekLeft(now)`, and what each rush does |
-| Versions | Shiny and Rainbow apps: `List` (chance, income), `Copies`, `IncomeMult`, `CanSwap`, `Pages` |
+| Versions | Shiny and Rainbow apps: `List` (chance, income), `Copies`, `IncomeMult`, `CanGive`, `IsUnfair`, `Pages` |
 | BugGame | Rules of the bug-squash mini-game: `Level(tierOrder)`, `Plan`, `New`, `Tap`, `Score`. The server scores with it; the client shows hits with it. |
 | Tiers | Dictionary by tier name: `{ Order, MinPayout, MaxPayout, ZeroChance, BuildSeconds }`. All 11 tiers. |
 | Cards | List: `{ Id, Name, Icon, Prompt, Description, Tier, UnlockCost }`. All 24 cards. `Prompt` is the text the player picks. |
@@ -373,7 +374,8 @@ After that, the server first checks `ZeroChance` (Common 10%, all others 0%). Ot
 ## Shiny and Rainbow apps, album, trading
 - Every build of a normal app can come out Shiny (1 in 50, that app earns 3x App Income) or Rainbow (1 in 500, 10x). Free only, and the chances are shown in My Apps.
 - Album: one page per rarity. Ship every app on it, then own each as Shiny or Rainbow. These are goals of kind `Album`, claimed with `ClaimGoal`.
-- Trading (`Services > Trades`): one app for one app, same rarity and same version, and only spares (2 or more). So nobody can be tricked out of something rarer or lose their last copy.
+- Trading (`Services > Trades`): any Shiny or Rainbow apps for any others, 1 to 4 from each side. Only spares (2 or more), so nobody can lose their last copy. VibeCoin can't be traded.
+- When a player gives over 1.5 times what they get (counted in App Income), the window warns them and asks twice. It doesn't stop the trade.
 - One open offer per player, for 60 seconds. It can't be changed after sending, and the server checks everything again on accept. Offers are not saved; both players are saved right after a swap.
 
 ## Phase 2 extras

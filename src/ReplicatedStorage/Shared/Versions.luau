@@ -14,6 +14,8 @@ end
 
 local Versions = {
 	TradeSeconds = 60, -- how long an offer stays open
+	TradeItems = 4, -- the most apps on each side
+	UnfairAt = 1.5, -- warn when a player gives this many times more than they get
 }
 
 -- Best first. Key: where the data keeps how many copies the player has of each app.
@@ -45,16 +47,54 @@ function Versions.IncomeMult(data: Owner, cardId: string): number
 	return 1
 end
 
--- A fair swap: two different apps of the same rarity and version, and both players keep a copy of what they give.
--- giveId and wantId can be anything.
-function Versions.CanSwap(from: Owner, to: Owner, version: Version, giveId: unknown, wantId: unknown): boolean
-	if typeof(giveId) ~= "string" or typeof(wantId) ~= "string" or giveId == wantId then
+-- In trades an app is written as one text, for example "Shiny/Starter01".
+function Versions.Item(version: Version, cardId: string): string
+	return version.Id .. "/" .. cardId
+end
+
+-- Nil for anything that isn't a real app. item can be anything.
+function Versions.Read(item: unknown): (Version?, string?)
+	if typeof(item) ~= "string" or #item > 60 then
+		return nil, nil
+	end
+	local parts = item:split("/")
+	local version = Versions.Get(parts[1])
+	if #parts ~= 2 or not version or not tierOf[parts[2] ] then
+		return nil, nil
+	end
+	return version, parts[2]
+end
+
+-- One side of a trade: 1 to 4 different apps, all of them spares, so a copy always stays. list can be anything.
+function Versions.CanGive(data: Owner, list: unknown): boolean
+	if typeof(list) ~= "table" or #list < 1 or #list > Versions.TradeItems then
 		return false
 	end
-	return tierOf[giveId] ~= nil
-		and tierOf[giveId] == tierOf[wantId]
-		and Versions.Copies(from, version, giveId) >= 2
-		and Versions.Copies(to, version, wantId) >= 2
+	local seen = {}
+	for i = 1, #list do
+		local version, cardId = Versions.Read(list[i])
+		if not version or not cardId or seen[list[i] ] or Versions.Copies(data, version, cardId) < 2 then
+			return false
+		end
+		seen[list[i] ] = true
+	end
+	return true
+end
+
+-- How much these apps are worth, by what they earn. Only for the warning about unfair trades.
+function Versions.Worth(list: { string }): number
+	local worth = 0
+	for _, item in list do
+		local version, cardId = Versions.Read(item)
+		if version and cardId then
+			worth += Tiers[tierOf[cardId] ].MaxPayout * version.IncomeMult
+		end
+	end
+	return worth
+end
+
+function Versions.IsUnfair(give: { string }, get: { string }): boolean
+	return Versions.Worth(give) > Versions.Worth(get) * Versions.UnfairAt
 end
 
 -- Every rarity that has apps, from Common up, with how many.

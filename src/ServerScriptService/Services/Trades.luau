@@ -1,11 +1,11 @@
 --!strict
 -- Swapping spare Shiny and Rainbow apps with players on this server. Open offers are not saved.
--- An offer can't be changed after it is sent, and everything is checked again when it is accepted.
+-- Any spares for any spares. An offer can't be changed after it is sent, and everything is checked again when it is accepted.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Versions = require(ReplicatedStorage.Shared.Versions)
 
-export type Offer = { Id: number, From: Player, To: Player, Version: string, Give: string, Want: string, EndsAt: number }
+export type Offer = { Id: number, From: Player, To: Player, Give: { string }, Want: { string }, EndsAt: number }
 export type Result = { Ok: boolean, Reason: string? }
 
 local Trades = {}
@@ -32,48 +32,51 @@ function Trades.RemovePlayer(player: Player)
 end
 
 -- Everything after player comes from the client, so it can be anything.
-function Trades.Offer(player: Player, userId: unknown, versionId: unknown, giveId: unknown, wantId: unknown, now: number): (Result, Offer?)
+function Trades.Offer(player: Player, userId: unknown, give: unknown, want: unknown, now: number): (Result, Offer?)
 	local to: Player? = nil
 	for other in here do
 		if other.UserId == userId and other ~= player then
 			to = other
 		end
 	end
-	local version = Versions.Get(versionId)
 	if not here[player] or not to then
 		return no("NotHere")
 	elseif offers[player] and offers[player].EndsAt > now then
 		return no("OfferOpen")
-	elseif not version or not Versions.CanSwap(here[player], here[to], version, giveId, wantId) then
-		return no("NotFair")
+	elseif not Versions.CanGive(here[player], give) or not Versions.CanGive(here[to], want) then
+		return no("NoSpare")
 	end
 	nextId += 1
 	local offer: Offer = {
 		Id = nextId,
 		From = player,
 		To = to,
-		Version = version.Id,
-		Give = giveId :: string,
-		Want = wantId :: string,
+		Give = table.move(give :: any, 1, #(give :: any), 1, {}), -- only the checked part
+		Want = table.move(want :: any, 1, #(want :: any), 1, {}),
 		EndsAt = now + Versions.TradeSeconds,
 	}
 	offers[player] = offer
 	return { Ok = true }, offer
 end
 
+local function move(items: { string }, from: any, to: any)
+	for _, item in items do
+		local version, cardId = Versions.Read(item)
+		local key = (version :: Versions.Version).Key
+		from[key][cardId] -= 1
+		to[key][cardId] = (to[key][cardId] or 0) + 1
+	end
+end
+
 function Trades.Accept(player: Player, offerId: unknown, now: number): (Result, Offer?)
 	for from, offer in offers do
 		if offer.Id == offerId and offer.To == player and offer.EndsAt > now then
 			offers[from] = nil
-			local version = Versions.Get(offer.Version) :: Versions.Version
-			if not Versions.CanSwap(here[from], here[player], version, offer.Give, offer.Want) then
-				return no("NotFair") -- one of them has no spare anymore
+			if not Versions.CanGive(here[from], offer.Give) or not Versions.CanGive(here[player], offer.Want) then
+				return no("NoSpare") -- one of them has no spare anymore
 			end
-			local theirs, mine = (here[from] :: any)[version.Key], (here[player] :: any)[version.Key]
-			theirs[offer.Give] -= 1
-			mine[offer.Give] = (mine[offer.Give] or 0) + 1
-			mine[offer.Want] -= 1
-			theirs[offer.Want] = (theirs[offer.Want] or 0) + 1
+			move(offer.Give, here[from], here[player])
+			move(offer.Want, here[player], here[from])
 			return { Ok = true }, offer
 		end
 	end
@@ -89,7 +92,7 @@ function Trades.StateFor(player: Player, now: number): any
 	end
 	for from, offer in offers do
 		if offer.To == player and offer.EndsAt > now then
-			table.insert(incoming, { Id = offer.Id, Name = from.DisplayName, Version = offer.Version, Give = offer.Give, Want = offer.Want, EndsAt = offer.EndsAt })
+			table.insert(incoming, { Id = offer.Id, Name = from.DisplayName, Give = offer.Give, Want = offer.Want, EndsAt = offer.EndsAt })
 		end
 	end
 	local mine = offers[player]
