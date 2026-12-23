@@ -46,9 +46,10 @@ StartTime and EndTime use `workspace:GetServerTimeNow()`. Compare them with that
 |---|---|
 | GameConfig | `{ StartingVibeCoin = 0, StartingAppSlots = 1 }` |
 | Tiers | Dictionary by tier name: `{ Order, MinPayout, MaxPayout, ZeroChance, BuildSeconds }`. All 11 tiers. |
-| Cards | List in display order: `{ Id, Name, Description, Tier, UnlockCost }`. Placeholder content. |
-| Reviews | List: `{ Id, CardId, Author, Stars, Text }`. Placeholder content. |
+| Cards | List in display order: `{ Id, Name, Description, Tier, UnlockCost }`. The 6 starter cards. |
+| Reviews | List: `{ Id, CardId, Author, Stars, Text }`. 3 per card, 18 total. |
 
+- `ReplicatedStorage > Modules > CardConfig` is the original content draft. The game reads `Shared > Cards` and `Shared > Reviews`, so edit those. Only its `DevReplies` (6 preset replies, for Phase 2) are not in Shared yet.
 - Card Ids: `Starter01` to `Starter04` (Common), `Starter05` and `Starter06` (Rare).
 - UnlockCost (draft): 0 for Starter01 to Starter04, 1,000 for Starter05, 2,500 for Starter06. 0 means free from the start.
 - Review Ids: `<CardId>_R<number>`, for example `Starter01_R1`.
