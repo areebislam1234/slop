@@ -52,7 +52,7 @@ Friends
 - [x] **A rush every 12 minutes**, for 90 seconds: 2x coins, 2x speed, or 5x shiny luck.
 - [x] **App album with prizes**, one page per rarity.
 - [x] **Shiny and Rainbow apps** that earn 3x or 10x forever. Free luck only.
-- [x] **Open trading** of spare Shiny and Rainbow apps: any for any, with a warning when it is unfair.
+- [x] **Open trading** of spare Shiny and Rainbow apps: any for any, or as a gift, with a warning when it is unfair.
 - [x] **Timers** on daily quests, weekly quests and events.
 
 ## To add, best first

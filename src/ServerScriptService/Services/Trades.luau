@@ -1,6 +1,6 @@
 --!strict
 -- Swapping spare Shiny and Rainbow apps with players on this server. Open offers are not saved.
--- Any spares for any spares. An offer can't be changed after it is sent, and everything is checked again when it is accepted.
+-- Any spares for any spares, or for nothing: a gift. Nobody can ask for something without giving. An offer can't be changed after it is sent, and everything is checked again when it is accepted.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Versions = require(ReplicatedStorage.Shared.Versions)
@@ -31,6 +31,11 @@ function Trades.RemovePlayer(player: Player)
 	end
 end
 
+-- want can be empty: then it is a gift. It can be anything, like in CanGive.
+local function canGet(from: Versions.Owner, want: unknown): boolean
+	return (typeof(want) == "table" and next(want) == nil) or Versions.CanGive(from, want)
+end
+
 -- Everything after player comes from the client, so it can be anything.
 function Trades.Offer(player: Player, userId: unknown, give: unknown, want: unknown, now: number): (Result, Offer?)
 	local to: Player? = nil
@@ -43,7 +48,7 @@ function Trades.Offer(player: Player, userId: unknown, give: unknown, want: unkn
 		return no("NotHere")
 	elseif offers[player] and offers[player].EndsAt > now then
 		return no("OfferOpen")
-	elseif not Versions.CanGive(here[player], give) or not Versions.CanGive(here[to], want) then
+	elseif not Versions.CanGive(here[player], give) or not canGet(here[to], want) then
 		return no("NoSpare")
 	end
 	nextId += 1
@@ -72,7 +77,7 @@ function Trades.Accept(player: Player, offerId: unknown, now: number): (Result, 
 	for from, offer in offers do
 		if offer.Id == offerId and offer.To == player and offer.EndsAt > now then
 			offers[from] = nil
-			if not Versions.CanGive(here[from], offer.Give) or not Versions.CanGive(here[player], offer.Want) then
+			if not Versions.CanGive(here[from], offer.Give) or not canGet(here[player], offer.Want) then
 				return no("NoSpare") -- one of them has no spare anymore
 			end
 			move(offer.Give, here[from], here[player])

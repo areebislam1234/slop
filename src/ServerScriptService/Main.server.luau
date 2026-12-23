@@ -233,7 +233,7 @@ Remotes.StartupAction.OnServerInvoke = function(player: Player, action: unknown,
 	return { Ok = false, Reason = "UnknownAction" }
 end
 
--- action: "Get", "Offer" (userId, give, want) or "Accept" (offerId). All values come from the client.
+-- action: "Get", "Offer" (userId, give, want; an empty want is a gift) or "Accept" (offerId). All values come from the client.
 Remotes.TradeAction.OnServerInvoke = function(player: Player, action: unknown, a: unknown, b: unknown, c: unknown): any
 	if not RateLimiter.Allow(player, "TradeAction") then
 		return { Ok = false, Reason = "TooFast" }
@@ -246,7 +246,7 @@ Remotes.TradeAction.OnServerInvoke = function(player: Player, action: unknown, a
 	elseif action == "Offer" then
 		local result, offer = Trades.Offer(player, a, b, c, now)
 		if offer then
-			Remotes.TradeNews:FireClient(offer.To, "Offer", player.DisplayName, offer.Give)
+			Remotes.TradeNews:FireClient(offer.To, "Offer", player.DisplayName, offer.Give, #offer.Want == 0)
 		end
 		return result
 	elseif action == "Accept" then

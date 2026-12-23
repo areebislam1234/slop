@@ -1,5 +1,5 @@
 --!strict
--- The TRADE window. Page one: offers from others and the players here. Page two: pick your spares and theirs, then send the offer.
+-- The TRADE window. Page one: offers from others and the players here. Page two: pick your spares and theirs, then send the offer. Picking nothing of theirs makes it a gift.
 -- Show only: the server checks every trade again.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -117,13 +117,14 @@ local function openPage(person: any)
 	end
 	local function showOffer()
 		local give, get = chosen(mine), chosen(theirs)
-		local ready = #give > 0 and #get > 0
+		local ready = #give > 0
+		local gift = ready and #get == 0
 		local unfair = ready and Versions.IsUnfair(give, get)
 		sure = false
-		bar.Title.Text = if unfair then "⚠️ You give much more than you get!" else "Pick up to 4 from each side"
+		bar.Title.Text = if gift then "🎁 A gift: you get nothing back" elseif unfair then "⚠️ You give much more than you get!" else "Pick up to 4 from each side"
 		bar.Title.TextColor3 = if unfair then UITheme.Gold else UITheme.Text
 		bar.Sub.Text = string.format("You give: %s\nYou get: %s", if #give > 0 then itemNames(give) else "nothing yet", if #get > 0 then itemNames(get) else "nothing yet")
-		Kit.SetButton(bar, "OFFER", if not ready then "Off" elseif unfair then "Reward" else "Go")
+		Kit.SetButton(bar, if gift then "GIVE" else "OFFER", if not ready then "Off" elseif unfair then "Reward" else "Go")
 	end
 
 	bar = Kit.Row(body, 0, {
@@ -133,7 +134,7 @@ local function openPage(person: any)
 		Tint = UITheme.Button("Reward"),
 		Button = function()
 			local give, get = chosen(mine), chosen(theirs)
-			if #give == 0 or #get == 0 then
+			if #give == 0 then
 				Kit.Play("LockedBump")
 			elseif Versions.IsUnfair(give, get) and not sure then
 				sure = true
@@ -198,6 +199,8 @@ local function fill(state: any)
 	for _, person in state.People do
 		table.insert(key, person.UserId .. "=" .. #sparesOf(person))
 	end
+	local canTrade = #sparesOf(Kit.Data()) > 0 and not waiting
+	table.insert(key, tostring(canTrade))
 	local new = table.concat(key, "|")
 	if new == shown then
 		return
@@ -208,12 +211,13 @@ local function fill(state: any)
 
 	for i, offer in state.Incoming do
 		local unfair = Versions.IsUnfair(offer.Want, offer.Give)
+		local gift = #offer.Want == 0
 		local sure = false
 		local row: Kit.Row
 		row = Kit.Row(list, i, {
-			Icon = if unfair then "⚠️" else "🤝",
+			Icon = if gift then "🎁" elseif unfair then "⚠️" else "🤝",
 			Title = "",
-			Sub = string.format("You get: %s\nYou give: %s%s", itemNames(offer.Give), itemNames(offer.Want), if unfair then "\nCareful: you give much more than you get!" else ""),
+			Sub = string.format("You get: %s\nYou give: %s%s", itemNames(offer.Give), if gift then "nothing, it's free" else itemNames(offer.Want), if unfair then "\nCareful: you give much more than you get!" else ""),
 			Tint = UITheme.Button("Reward"),
 			Button = function()
 				if unfair and not sure then
@@ -228,8 +232,8 @@ local function fill(state: any)
 		})
 		row.Frame.Size = UDim2.new(1, 0, 0, OFFER_HEIGHT)
 		row.Sub.Size = UDim2.new(row.Sub.Size.X, UDim.new(0, OFFER_HEIGHT - 54))
-		Kit.SetButton(row, "SWAP!", if unfair then "Reward" else "Go")
-		table.insert(clocks, { Label = row.Title, Text = offer.Name .. " wants to trade", EndsAt = offer.EndsAt })
+		Kit.SetButton(row, if gift then "TAKE IT!" else "SWAP!", if unfair then "Reward" else "Go")
+		table.insert(clocks, { Label = row.Title, Text = offer.Name .. (if gift then " has a gift for you" else " wants to trade"), EndsAt = offer.EndsAt })
 	end
 	if waiting then
 		local row = Kit.Row(list, 50, { Icon = "📨", Title = "Your offer is on its way", Sub = "" })
@@ -248,13 +252,13 @@ local function fill(state: any)
 				openPage(person)
 			end,
 		})
-		Kit.SetButton(row, "TRADE", if spares > 0 and not waiting then "Go" else "Off")
+		Kit.SetButton(row, "TRADE", if canTrade then "Go" else "Off")
 	end
 	if #state.People == 0 then
 		Kit.Row(list, 101, { Icon = "👀", Title = "Nobody else is here yet", Sub = "Invite a friend to swap Shiny and Rainbow apps" })
 	end
 	Kit.Section(list, "HOW IT WORKS", 200)
-	Kit.Row(list, 201, { Icon = "🔄", Title = "Any spare for any spare", Sub = "Up to 4 apps from each side. Look closely before you swap: it can't be undone" })
+	Kit.Row(list, 201, { Icon = "🔄", Title = "Swap spares, or give them away", Sub = "Up to 4 apps from each side. Look closely first: it can't be undone" })
 	Kit.Row(list, 202, { Icon = "🔒", Title = "Your last one is safe", Sub = "You can only give spares, so you never lose an app from your album" })
 end
 
@@ -287,13 +291,13 @@ function refresh()
 	showClocks()
 end
 
-Remotes.TradeNews.OnClientEvent:Connect(function(kind: string, name: string, items: { string })
+Remotes.TradeNews.OnClientEvent:Connect(function(kind: string, name: string, items: { string }, gift: boolean?)
 	if kind == "Offer" then
 		Kit.Play("ButtonClick")
-		Kit.News(string.format("🤝 %s wants to trade! See TRADE.", name))
+		Kit.News(string.format(if gift then "🎁 %s has a gift for you! See TRADE." else "🤝 %s wants to trade! See TRADE.", name))
 	else
 		Kit.Play("UnlockSuccess")
-		Kit.News("Swapped! You got " .. itemNames(items) .. "!")
+		Kit.News(if #items == 0 then "🎁 " .. name .. " took your gift. So kind!" else "You got " .. itemNames(items) .. "!")
 	end
 	refresh()
 end)

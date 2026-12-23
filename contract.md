@@ -28,8 +28,8 @@ The server decides everything. The client only sends a card Id and shows what co
 | StartupAction | RemoteFunction | client to server | `action: string, value: any?`: `Get`; `Invite` (UserId); `Join` (the host's UserId); `Leave`; `First` or `Last` (place in the word list, host only) | `{ Ok, Reason?, State: StartupState? }` (`State` for `Get`) |
 | StartupChanged | RemoteEvent | server to client | `StartupState?, combo: { With: string, Coins: number }?`. `Coins` is the rest of the double pay if that build was already done, else 0 | |
 | InviteNews | RemoteEvent | server to client | `kind: "Welcome" or "Friend" or "Inviter", reward: Reward` (as in `Result`) | |
-| TradeAction | RemoteFunction | client to server | `action: "Get"`, `"Offer", userId, give: {item}, want: {item}` or `"Accept", offerId` | `{ Ok, Reason?, State? }`. Reasons: `TooFast`, `NotReady`, `NotHere`, `OfferOpen`, `NoSpare`, `OfferGone`, `UnknownAction` |
-| TradeNews | RemoteEvent | server to client | `kind: "Offer" or "Done", name: string, items: {item}` (the apps you get) | |
+| TradeAction | RemoteFunction | client to server | `action: "Get"`, `"Offer", userId, give: {item}, want: {item}` (an empty `want` is a gift) or `"Accept", offerId` | `{ Ok, Reason?, State? }`. Reasons: `TooFast`, `NotReady`, `NotHere`, `OfferOpen`, `NoSpare`, `OfferGone`, `UnknownAction` |
+| TradeNews | RemoteEvent | server to client | `kind: "Offer" or "Done", name: string, items: {item}, gift: boolean?` (items: the apps you get, empty when your gift was taken; gift: only with "Offer", true when it asks for nothing back) | |
 | BuildTap | RemoteEvent | client to server | `buildId: number, tapTime: number, lane: number` | |
 | GetState | RemoteFunction | client to server | nothing | `State`, or nil if not ready or called too fast |
 | DataChanged | RemoteEvent | server to client | `Data` (the full table) | |
@@ -374,7 +374,7 @@ After that, the server first checks `ZeroChance` (Common 10%, all others 0%). Ot
 ## Shiny and Rainbow apps, album, trading
 - Every build of a normal app can come out Shiny (1 in 50, that app earns 3x App Income) or Rainbow (1 in 500, 10x). Free only, and the chances are shown in My Apps.
 - Album: one page per rarity. Ship every app on it, then own each as Shiny or Rainbow. These are goals of kind `Album`, claimed with `ClaimGoal`.
-- Trading (`Services > Trades`): any Shiny or Rainbow apps for any others, 1 to 4 from each side. Only spares (2 or more), so nobody can lose their last copy. VibeCoin can't be traded.
+- Trading (`Services > Trades`): any Shiny or Rainbow apps for any others, 1 to 4 from each side. Or ask for nothing: then it is a gift, and the other player still has to take it. Nobody can ask for apps without giving any. Only spares (2 or more), so nobody can lose their last copy. VibeCoin can't be traded.
 - When a player gives over 1.5 times what they get (counted in App Income), the window warns them and asks twice. It doesn't stop the trade.
 - One open offer per player, for 60 seconds. It can't be changed after sending, and the server checks everything again on accept. Offers are not saved; both players are saved right after a swap.
 

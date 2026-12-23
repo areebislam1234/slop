@@ -712,7 +712,8 @@ tests["Trades: any spares for any spares, and nothing is made or lost"] = functi
 	local ok, problem = pcall(function()
 		for _, bad in { {}, { y }, { x, x }, { x, x, x, x, x }, { "Gold/" .. common.Id }, { "Shiny/Nope" }, { "Shiny" }, { 5 }, { Shiny = 1 }, "x", 0 / 0 } :: { any } do
 			assert(not Trades.Offer(a, -2, bad, { y }, 0).Ok)
-			assert(not Trades.Offer(a, -2, { x }, if typeof(bad) == "table" and bad[1] == y then { x } else bad, 0).Ok)
+			local badWant = if typeof(bad) == "table" and (next(bad) == nil or bad[1] == y) then { x } else bad -- wanting nothing is a gift
+			assert(not Trades.Offer(a, -2, { x }, badWant, 0).Ok)
 		end
 		assert(not Trades.Offer(a, -1, { x }, { x }, 0).Ok and not Trades.Offer(a, {}, { x }, { y }, 0).Ok)
 		local _, offer = Trades.Offer(a, -2, { x }, { y, z }, 0)
@@ -727,6 +728,11 @@ tests["Trades: any spares for any spares, and nothing is made or lost"] = functi
 		assert(same(da.ShinyApps, { [common.Id] = 1, [best.Id] = 1 }) and same(da.RainbowApps, { [common.Id] = 1 }))
 		assert(same(db.ShinyApps, { [common.Id] = 1, [best.Id] = 1 }) and same(db.RainbowApps, { [common.Id] = 1 }))
 		assert(not Trades.Offer(a, -2, { x }, { y }, 4).Ok) -- the last copy always stays
+		assert(not Trades.Offer(a, -2, { x }, {}, 4).Ok) -- also for a gift
+		da.ShinyApps[common.Id] = 3
+		local _, gift = Trades.Offer(a, -2, { x }, {}, 5)
+		assert(gift and Trades.Accept(b, gift.Id, 6).Ok and da.ShinyApps[common.Id] == 2 and db.ShinyApps[common.Id] == 2)
+		assert(not Trades.Offer(a, -2, {}, { x }, 7).Ok) -- nobody can ask for something for nothing
 	end)
 	for _, player in { a, b, c } do
 		Trades.RemovePlayer(player)
