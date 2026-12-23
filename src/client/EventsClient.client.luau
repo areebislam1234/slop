@@ -18,6 +18,8 @@ local scale = pill:WaitForChild("Scale") :: UIScale
 local SWAP_SECONDS = 6 -- between the rush and the week's event
 local lastRush = ""
 local toldLastDay = false
+local lastParty = 0 -- the end of the server party that was last announced
+local lastBuyer = ""
 
 Kit.Springy(pill)
 pill.Activated:Connect(function()
@@ -63,10 +65,15 @@ local function refresh()
 	local theme, weekLeft = Events.Theme(now), Events.WeekLeft(now)
 	local lastDay = weekLeft <= Events.LastDaySeconds
 	local id = if running then rush.Id else ""
+	local partyLeft = Events.ServerPartyLeft(now)
 	hud:SetAttribute("Rush", id) -- TycoonClient shows it on the prompts
+	hud:SetAttribute("ServerParty", partyLeft > 0) -- the same
 	pill.Visible = data.TutorialDone and (hud:GetAttribute("WindowOpen") or "") == ""
 
-	if running then
+	if partyLeft > 0 and (not running or now // SWAP_SECONDS % 2 == 1) then
+		label.Text = string.format("🎈 SERVER PARTY  %s", Kit.Clock(partyLeft))
+		Kit.Paint(pill, UITheme.Button("Reward"))
+	elseif running then
 		label.Text = string.format("%s %s  %s", rush.Icon, if id == "Party" then rush.Name else rush.Text, Kit.Clock(left))
 		Kit.Paint(pill, UITheme.Button(if id == "Party" then "Reward" else "Go"))
 	elseif now // SWAP_SECONDS % 2 == 0 then
@@ -93,6 +100,14 @@ local function refresh()
 			Kit.News(string.format("%s Last day of %s!", theme.Icon, theme.Name))
 		end
 		lastRush = id
+		-- Told to everyone here: a new buyer, or the same one adding time. A minute of room, so the clock never tells it twice.
+		local by = ReplicatedStorage:GetAttribute("ServerPartyBy") or ""
+		if partyLeft > 0 and (by ~= lastBuyer or now + partyLeft > lastParty + 60) then
+			lastBuyer, lastParty = by, now + partyLeft
+			Kit.Play("RaceStart")
+			task.spawn(rainConfetti)
+			Kit.News(string.format("🎈 %s's SERVER PARTY! 2x coins and speed for all. Thank you!", by))
+		end
 	end
 end
 

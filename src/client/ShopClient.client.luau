@@ -143,16 +143,19 @@ highlightRow(tipBanner, "Good")
 
 Kit.Section(shopList, "VIBECOIN PACKS", 0)
 Kit.Section(shopList, "2X COINS (time only runs while you play)", 20)
+Kit.Section(shopList, "SPECIAL", 30)
 for i, product in Products.Products do
 	local isBest = product.Tag == "BEST VALUE"
 	local title = product.Name .. (if isBest then "  ★ BEST VALUE" elseif product.Tag then "  •  " .. product.Tag else "")
-	local row = Kit.Row(shopList, if product.Coins then i else 20 + i, {
+	local row = Kit.Row(shopList, if product.Coins then i elseif product.BoostSeconds then 20 + i else 30 + i, {
 		Icon = product.Icon,
 		Title = title,
 		Sub = product.Text,
 		Tint = if isBest then UITheme.Header("Reward") else UITheme.Button("Reward"),
 		Button = function()
-			if product.Id == 0 then
+			if product.KeepTickets then
+				hud.OpenWindow:Fire("Keep") -- pick the app first
+			elseif product.Id == 0 then
 				Kit.Play("LockedBump")
 			else
 				MarketplaceService:PromptProductPurchase(player, product.Id)
@@ -163,6 +166,13 @@ for i, product in Products.Products do
 		table.insert(coinEntries, { Product = product, Row = row })
 	elseif product.BoostSeconds then
 		table.insert(boostEntries, { Product = product, Row = row })
+	end
+	if not product.Coins and not product.BoostSeconds then
+		row.Sub.Text = string.format("%s • ~%d R$", product.Text, product.Price)
+	end
+	if product.KeepTickets then
+		Kit.SetButton(row, "PICK", "Go")
+		continue
 	end
 	Kit.SetButton(row, "SOON", "Off")
 	if product.Id ~= 0 then
@@ -175,6 +185,8 @@ for i, product in Products.Products do
 				elseif product.BoostSeconds then
 					boostPrices[product.Key] = livePrice
 					refreshBoostComparisons()
+				else
+					row.Sub.Text = string.format("%s • %d R$", product.Text, livePrice)
 				end
 			end
 			local btnLabel = if livePrice then livePrice .. " R$" else "BUY"
@@ -185,11 +197,11 @@ end
 refreshCoinComparisons()
 refreshBoostComparisons()
 
-Kit.Section(shopList, "GOT A CODE?", 50)
+Kit.Section(shopList, "GOT A CODE?", 60)
 do
 	local box = Instance.new("TextBox")
 	local busy = false
-	local row = Kit.Row(shopList, 51, { Icon = "🎫", Title = "", Sub = "", Button = function()
+	local row = Kit.Row(shopList, 61, { Icon = "🎫", Title = "", Sub = "", Button = function()
 		if busy or box.Text == "" then
 			return
 		end

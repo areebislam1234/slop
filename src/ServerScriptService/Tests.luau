@@ -24,6 +24,7 @@ local Daily = require(ReplicatedStorage.Shared.Daily)
 local Drops = require(ReplicatedStorage.Shared.Drops)
 local Fans = require(ReplicatedStorage.Shared.Fans)
 local Products = require(ReplicatedStorage.Shared.Products)
+local Rebirths = require(ReplicatedStorage.Shared.Rebirths)
 local GameConfig = require(ReplicatedStorage.Shared.GameConfig)
 local Goals = require(ReplicatedStorage.Shared.Goals)
 local Ideas = require(ReplicatedStorage.Shared.Ideas)
@@ -454,7 +455,7 @@ tests["VibeCoin packs pay once, stay off the leaderboard, and get better value a
 	assert(Purchases.Deliver(data, pack, "A") == nil and data.VibeCoin == coins + 2_500)
 	local best = 0
 	for _, product in Products.Products do
-		assert(product.Coins or product.BoostSeconds, product.Key .. " gives nothing")
+		assert(product.Coins or product.BoostSeconds or product.PartySeconds or product.KeepTickets, product.Key .. " gives nothing")
 		if product.Coins then
 			assert(product.Coins / product.Price > best, product.Key .. " is worse value than a smaller pack")
 			best = product.Coins / product.Price
@@ -742,6 +743,49 @@ tests["Party: only owners, and other servers can't make it longer"] = function()
 		assert(Party.EndFrom(bad, 100) == 0, tostring(bad))
 	end
 	assert(Party.EndFrom(150, 100) == 150 and Party.EndFrom(math.huge, 100) == 100 + Events.PartySeconds)
+end
+
+tests["Server party: the buyer's time runs only while they are here, and parties take turns"] = function()
+	local a, b = { DisplayName = "A" } :: any, { DisplayName = "B" } :: any
+	local datas = { [a] = Profile.New(), [b] = Profile.New() } :: any
+	local function get(player: any): any
+		return datas[player]
+	end
+	local function by(): string
+		return ReplicatedStorage:GetAttribute("ServerPartyBy") :: string
+	end
+	Party.Update({}, get, 1000)
+	assert(by() == "" and Events.ServerPartyLeft(1000) == 0)
+	assert(Purchases.Deliver(datas[a], { Key = "P", PartySeconds = 100 } :: any, "R1") and datas[a].PartySeconds == 100)
+	assert(Purchases.Deliver(datas[a], { Key = "P", PartySeconds = 100 } :: any, "R1") == nil and datas[a].PartySeconds == 100)
+	datas[b].PartySeconds = 50
+	Party.Update({ b, a }, get, 1010)
+	assert(by() == "B" and Events.ServerPartyLeft(1010) == 50 and datas[b].PartySeconds == 50)
+	Party.Update({ b, a }, get, 1030)
+	assert(datas[b].PartySeconds == 30 and datas[a].PartySeconds == 100)
+	Party.Update({ a }, get, 1040) -- b left and keeps the rest
+	assert(by() == "A" and datas[b].PartySeconds == 30 and Events.ServerPartyLeft(1040) == 100)
+	Party.Update({ a, b }, get, 1140)
+	assert(datas[a].PartySeconds == 0 and by() == "B" and Events.ServerPartyLeft(1140) == 30)
+	Party.Update({}, get, 1150)
+	assert(by() == "" and Events.ServerPartyLeft(1150) == 0)
+end
+
+tests["Keep Ticket: one app per ticket, only apps a rebirth would take, and it survives rebirths"] = function()
+	local data = Profile.New()
+	data.UnlockedCards = { Epic01 = true, Epic02 = true, Uncommon01 = true }
+	assert(Extras.Keep(data, "Epic01").Reason == "NoTicket")
+	assert(Purchases.Deliver(data, { Key = "K", KeepTickets = 1 } :: any, "R1") and data.KeepTickets == 1)
+	for _, bad in { "Uncommon01", "Mythical01", "Starter01", "Nope", 1, {}, false } :: { any } do
+		assert(Extras.Keep(data, bad).Reason == "CantKeep" and data.KeepTickets == 1)
+	end
+	assert(Extras.Keep(data, "Epic01").Ok and data.KeepTickets == 0)
+	data.KeepTickets = 1
+	assert(Extras.Keep(data, "Epic01").Reason == "CantKeep" and data.KeepTickets == 1)
+	for _ = 1, 2 do
+		assert(Profile.Rebirth(data, 0, 0, Rebirths.Kept))
+		assert(data.UnlockedCards.Epic01 and not data.UnlockedCards.Epic02 and data.UnlockedCards.Uncommon01 and data.KeepTickets == 1)
+	end
 end
 
 tests["Fuse: 3 spare Shinies make a Rainbow, and one always stays"] = function()

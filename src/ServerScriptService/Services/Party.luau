@@ -12,7 +12,9 @@ export type Result = { Ok: boolean, Reason: string?, AllServers: boolean? }
 
 local TOPIC = "LiveParty"
 -- Roblox user ids that may start a party. The game's creator always may.
-local HOSTS: { number } = {}
+local HOSTS: { number } = {
+	2442447630, -- Areeb
+}
 
 local Party = {}
 
@@ -54,6 +56,32 @@ function Party.Start(player: Player): Result
 	end)
 	local sent = pcall(MessagingService.PublishAsync, MessagingService, TOPIC, endsAt)
 	return { Ok = true, AllServers = sent }
+end
+
+-- The server party: bought by a player, for everyone on their server. The time is in the buyer's save, so it is never lost.
+-- One runs at a time; the next buyer's starts when it is over.
+local buyer: Player? = nil
+local lastUpdate = 0
+
+-- Uses up the buyer's time and starts the next party. Called every few seconds, and right after a purchase.
+function Party.Update(players: { Player }, getData: (Player) -> { PartySeconds: number }?, now: number)
+	local data = if buyer and table.find(players, buyer) then getData(buyer) else nil
+	if data then
+		data.PartySeconds = math.max(0, data.PartySeconds - (now - lastUpdate))
+	end
+	lastUpdate = now
+	if not data or data.PartySeconds <= 0 then
+		buyer, data = nil, nil
+		for _, player in players do
+			local theirs = getData(player)
+			if theirs and theirs.PartySeconds > 0 then
+				buyer, data = player, theirs
+				break
+			end
+		end
+	end
+	ReplicatedStorage:SetAttribute("ServerPartyBy", if buyer then buyer.DisplayName else "")
+	ReplicatedStorage:SetAttribute("ServerPartyEndsAt", if data then now + data.PartySeconds else 0)
 end
 
 function Party.Listen()

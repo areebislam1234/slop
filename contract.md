@@ -23,6 +23,7 @@ The server decides everything. The client only sends a card Id and shows what co
 | UseLook | RemoteFunction | client to server | `lookId: string`. Buys it if needed, then puts it on | `Result` |
 | UseTitle | RemoteFunction | client to server | `titleId: string`. Wears a claimed title; `""` takes it off | `Result` (`UnknownTitle`, `NotEarned`) |
 | FuseApps | RemoteFunction | client to server | `cardId: string`. 3 spare Shiny copies of that app become 1 Rainbow | `Result` (`NotEnoughSpares`) |
+| KeepApp | RemoteFunction | client to server | `cardId: string`. Uses a Keep Ticket: that app stays through every rebirth | `Result` (`NoTicket`, `CantKeep`) |
 | StartParty | RemoteFunction | client to server | nothing. Owners only | `{ Ok, Reason?, AllServers? }` (`TooFast`, `NotHost`, `AlreadyOn`) |
 | UseCode | RemoteFunction | client to server | `code: string` | `Result` |
 | FindSecret | RemoteFunction | client to server | `name: string` (`Duck`, `Mug`, `Plant`) | `Result` |
@@ -66,7 +67,8 @@ UnlockResult = { Ok: boolean, Reason: string? }
 
 Build       = { BuildId: number, CardId: string, PetId: string, StartTime: number, EndTime: number, SwarmCost: number,
                 Tier: string, Boosted: boolean, UsesBoostBuild: boolean, Golden: boolean, Bugs: {Bug}, IdeaId: string?,
-                Teammates: number, Combo: boolean, Rush: "Viral" or "Turbo" or "Sparkle" or "Party" or nil }
+                Teammates: number, Combo: boolean, Rush: "Viral" or "Turbo" or "Sparkle" or "Party" or nil,
+                ServerParty: boolean }
               SwarmCost: paid for an agent swarm, 0 without one
               Bugs: the mini-game. Bug: { At: seconds after StartTime when it reaches the ring, Lane: 1 to 3,
                     Friend: boolean (don't tap), Crawl: seconds from appearing to the ring }
@@ -97,13 +99,13 @@ StartTime and EndTime use `workspace:GetServerTimeNow()`. Compare them with that
 | GameConfig | `{ StartingVibeCoin = 0, StartingAppSlots = 1, OfferSize = 4, WelcomeLuck = { 1, 0.5, 0.5 }, BoostMult = 2, SkillBonusMax = 0.5, AppIncomeShare = 1/500, AppIncomeEverySeconds = 5, OfflineShare = 0.25, OfflineCapSeconds = 4h, OfflineCapPremiumSeconds = 8h, OfflineMinSeconds = 5min }` |
 | | `WelcomeLuck`: a new player's first builds pay at least this share of the tier's MaxPayout. |
 | AppIncome | `PerSecond(data)`: VibeCoin per second from shipped apps, with the pet, rebirth and desk bonuses. The server pays with it and the HUD shows it. |
-| Rebirths | `Cost(rebirths)`, `CoinMult(rebirths)`, `StartingVibeCoin(perks)`, `TimeCut(perks)`, `MonitorSkin(rebirths)`, `Perks`, `KeptUnlocks` |
+| Rebirths | `Cost(rebirths)`, `CoinMult(rebirths)`, `StartingVibeCoin(perks)`, `TimeCut(perks)`, `MonitorSkin(rebirths)`, `Perks`, `KeptUnlocks`, `Kept` (the ids of those), `CanKeep(data, cardId)` |
 | Upgrades | `List`, `Cost(id, level)`, `TimeCut(levels)`, `CoinBonus(levels)`, `IncomeMult(levels)`, `DeskName(tier)`, `Effect(id, level)` |
 | BuildStats | `Seconds(data, tierName)`, `CoinMult(data, petId)`: every build bonus in one place. The server builds with it; the cards show it. |
 | Swarm | `RebirthsNeeded`, `TimeMult`, `IsUnlocked(rebirths)`, `Cost(data, tierName)`, `PaysBack(cost)` |
 | Startup | Co-Op numbers (`MaxMembers`, `TeammateBonus`, `ComboSeconds`, `ComboMult`, `InviteSeconds`), `MinNameLength`, `MaxNameLength`, `RenameSeconds`, `RetrySeconds`, `CleanName(text)`, `CoinMult(teammates)` |
 | Invite | Friend invite rewards: `BuildsNeeded`, `MaxFriends`, `Welcome`, `Reward`, `LookFriends`, `LookId` |
-| Events | `Rush(now, partyEnd?)`: the rush or live party, if it is running, and the seconds left. `Theme(now)`, `WeekLeft(now)`, `PartyEnd()`, `Gives(rushId, bonus)`, and what each rush does |
+| Events | `Rush(now, partyEnd?)`: the rush or live party, if it is running, and the seconds left. `Theme(now)`, `WeekLeft(now)`, `PartyEnd()`, `Gives(rushId, bonus)`, `ServerPartyLeft(now)`, `ServerPartyMult`, and what each rush does |
 | Versions | Shiny and Rainbow apps: `List` (chance, income), `Copies`, `IncomeMult`, `CanGive`, `Spares`, `CanFuse`, `FuseCount`, `IsUnfair`, `Pages` |
 | BugGame | Rules of the bug-squash mini-game: `Level(tierOrder)`, `Plan`, `New`, `Tap`, `Score`. The server scores with it; the client shows hits with it. |
 | Tiers | Dictionary by tier name: `{ Order, MinPayout, MaxPayout, ZeroChance, BuildSeconds }`. All 11 tiers. |
@@ -116,7 +118,7 @@ StartTime and EndTime use `workspace:GetServerTimeNow()`. Compare them with that
 | Goals | Quests, first steps, review milestones, the season, the week's event, album pages |
 | Fans | Replies, fix-its, customer stories, star boost and mastery numbers |
 | Looks | City and mug looks |
-| Products | Everything sold for Robux, and the badge ids. A product has `Coins` (VibeCoin pack) or `BoostSeconds` |
+| Products | Everything sold for Robux, and the badge ids. A product has `Coins` (VibeCoin pack), `BoostSeconds`, `PartySeconds` (server party) or `KeepTickets` |
 | UIKit | Client only. Rows, buttons and sections for windows, `OnData`, `Ask`, `Celebrate`, `News`. `Springy(button, piece?, whole?)` gives a button its squish and spring: every new button must use it (`Kit.Button` already does). For controllers: `OnController`, `ButtonIcon`, `Rumble` |
 | UITheme | HUD colors, `Button(kind)` and `Header(kind)` gradients. See design/ui-style.md. |
 
@@ -156,7 +158,9 @@ StartTime and EndTime use `workspace:GetServerTimeNow()`. Compare them with that
 
 | BoostSeconds | 0 | Boost time left. Only runs in the game. Used before `BoostBuilds`; they never stack. |
 | CoinsEarned | 0 | VibeCoin earned ever, for the leaderboard |
-| KeptCards | {} | `{ [cardId]: true }` from drops and passes. A rebirth keeps these. They are in `UnlockedCards` too. |
+| PartySeconds | 0 | Bought server party time left. Only runs in the game |
+| KeepTickets | 0 | Bought with Robux and not used yet |
+| KeptCards | {} | `{ [cardId]: true }` from drops, passes and Keep Tickets. A rebirth keeps these. They are in `UnlockedCards` too. |
 | PityEpic, PityMythical, PityLegendary | 0 | Drop rolls since the last one of that tier or better |
 | CardBuilds | {} | `{ [cardId]: count }` for mastery stars |
 | ReviewsSeen | {} | `{ [reviewId]: true }` |
@@ -226,6 +230,7 @@ Roblox does not copy StarterGui without a character, so `Main` copies everything
 | TycoonHUD > EventPill | The next rush or the week's event, with the time left (`EventsClient`). Tap: Quests |
 | TycoonHUD > TradeWindow | Swapping spares (`TradeClient`). A tab next to Apps |
 | TycoonHUD > FuseWindow | The fuse machine (`FuseClient`). A tab next to Trade |
+| TycoonHUD > KeepWindow | Keep an app through rebirths (`KeepClient`). A tab next to Rebirth; the Shop opens it too |
 | TycoonHUD > SocialWindow, ClansWindow | Hidden shells for Phase 3 Steps 2 and 4. Not used yet |
 | TycoonHUD > Coach, CoachRing, CoachMouse, CoachDone | The tutorial: what the pet says, the green ring, the moving mouse, the goodbye (`Tutorial`) |
 | TycoonHUD > TabStrip, NewsBanner | Tabs between windows that belong together; news at the top (`HudExtras`) |
@@ -394,7 +399,9 @@ After that, the server first checks `ZeroChance` (Common 10%, all others 0%). Ot
 - Live party (`Services > Party`): an owner presses START in the Quests window twice. Every server gets 3 minutes with all three rush bonuses, confetti and a message. It takes the place of a normal rush.
 - Who may start it: the game's creator, and the UserIds in `HOSTS` in `Services > Party`. The server checks every time. The player attribute `PartyHost` only shows the button.
 - It goes out with `MessagingService` (topic `LiveParty`), and a `MemoryStore` hash map of the same name tells servers that start during the party. Each server puts the end on `ReplicatedStorage` as the attribute `PartyEndsAt`. In Studio it stays on the test server.
-- `EventsClient` sets the attribute `Rush` on `TycoonHUD` (`""` when none is running) for the numbers on the prompts.
+- Server party (product `ServerParty`): 15 minutes of 2x coins and 2x speed for everyone on the buyer's server, on top of any rush. Never luck. The time is `PartySeconds` in the buyer's save and only runs while they are here, so nothing is lost when they leave. If two players bought one, they take turns (`Party.Update`). The attributes `ServerPartyBy` (display name) and `ServerPartyEndsAt` on `ReplicatedStorage` tell the clients.
+- Keep Ticket (product `KeepTicket`): one ticket keeps one app the player owns now. If the ticket was bought but not used, it waits in the save.
+- `EventsClient` sets the attributes `ServerParty` (boolean) and `Rush` on `TycoonHUD` (`""` when none is running) for the numbers on the prompts.
 
 ## Shiny and Rainbow apps, album, trading
 - Every build of a normal app can come out Shiny (1 in 50, that app earns 3x App Income) or Rainbow (1 in 500, 10x). Free only, and the chances are shown in My Apps.

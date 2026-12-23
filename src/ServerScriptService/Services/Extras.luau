@@ -11,6 +11,7 @@ local Drops = require(Shared.Drops)
 local Fans = require(Shared.Fans)
 local Goals = require(Shared.Goals)
 local Looks = require(Shared.Looks)
+local Rebirths = require(Shared.Rebirths)
 local Rewards = require(Shared.Rewards)
 local Tiers = require(Shared.Tiers)
 local Versions = require(Shared.Versions)
@@ -341,6 +342,19 @@ function Extras.UseLook(data: Data, lookId: unknown): Result
 		data.Looks[look.Id] = true
 	end
 	data.EquippedLooks[look.Kind] = look.Id
+	return { Ok = true }
+end
+
+-- Uses a Keep Ticket: this app stays through every rebirth.
+function Extras.Keep(data: Data, cardId: unknown): Result
+	if data.KeepTickets < 1 then
+		return no("NoTicket")
+	end
+	if not Rebirths.CanKeep(data, cardId) then
+		return no("CantKeep")
+	end
+	data.KeepTickets -= 1
+	data.KeptCards[cardId :: string] = true
 	return { Ok = true }
 end
 

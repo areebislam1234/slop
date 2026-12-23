@@ -38,6 +38,7 @@ export type Build = {
 	Teammates: number, -- in the player's startup when the build started; each one adds a bonus
 	Combo: boolean, -- pays Startup.ComboMult times as much
 	Rush: string?, -- the rush that was running when the build started
+	ServerParty: boolean, -- a server party was on when the build started
 	Paid: number?, -- set once it has paid
 	Bugs: { BugGame.Bug }, -- the mini-game, from the start of the build to its end
 }
@@ -81,6 +82,9 @@ local function finish(player: Player, build: Build)
 	end
 	if Events.Gives(build.Rush, "Viral") then
 		bonus *= Events.ViralMult
+	end
+	if build.ServerParty then
+		bonus *= Events.ServerPartyMult
 	end
 	bonus *= Startup.CoinMult(build.Teammates)
 	if build.Combo then
@@ -146,6 +150,10 @@ function Builds.Request(player: Player, cardId: unknown, swarm: unknown): Reques
 	if running and Events.Gives(rush.Id, "Turbo") then
 		seconds *= Events.TurboMult
 	end
+	local serverParty = Events.ServerPartyLeft(workspace:GetServerTimeNow()) > 0
+	if serverParty then
+		seconds /= Events.ServerPartyMult
+	end
 	local swarmCost = 0
 	if swarm == true then
 		if not Swarm.IsUnlocked(data.Rebirths) then
@@ -188,6 +196,7 @@ function Builds.Request(player: Player, cardId: unknown, swarm: unknown): Reques
 		Teammates = Startups.Teammates(player),
 		Combo = false,
 		Rush = if running then rush.Id else nil,
+		ServerParty = serverParty,
 		Bugs = BugGame.Plan(Tiers[tierName].Order, seconds, rng),
 	}
 	gameByBuild[build] = BugGame.New(Tiers[tierName].Order, build.Bugs)

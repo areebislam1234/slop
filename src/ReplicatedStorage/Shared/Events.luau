@@ -42,6 +42,14 @@ function Events.Gives(rushId: string?, bonus: "Viral" | "Turbo" | "Sparkle"): bo
 	return rushId == bonus or rushId == "Party"
 end
 
+-- A server party (bought in the shop) is for one server. It comes on top of a rush, so no paid minute is wasted. Never luck.
+Events.ServerPartyMult = 2 -- coins, and speed
+
+-- Seconds left of the server party, or 0. The server puts the end on ReplicatedStorage.
+function Events.ServerPartyLeft(now: number): number
+	return math.max(0, (ReplicatedStorage:GetAttribute("ServerPartyEndsAt") or 0) - now)
+end
+
 -- When the live party ends, or 0. Every server puts it on ReplicatedStorage, so its players see it too.
 function Events.PartyEnd(): number
 	return ReplicatedStorage:GetAttribute("PartyEndsAt") or 0

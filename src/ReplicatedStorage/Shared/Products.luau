@@ -3,7 +3,7 @@
 -- Id = 0 means it doesn't exist on Roblox yet: the shop shows "COMING SOON" and nothing can be bought.
 -- To open one: create it in the Creator Dashboard with the price below, then paste its number into Id. Prices are drafts.
 export type Pass = { Key: string, Id: number, Price: number, Name: string, Icon: string, Text: string, Cards: { string }?, LookId: string?, BoostSeconds: number? }
-export type Product = { Key: string, Id: number, Price: number, Name: string, Icon: string, Text: string, Coins: number?, BoostSeconds: number?, Tag: string? }
+export type Product = { Key: string, Id: number, Price: number, Name: string, Icon: string, Text: string, Coins: number?, BoostSeconds: number?, PartySeconds: number?, KeepTickets: number?, Tag: string? }
 
 local MINUTE, HOUR = 60, 3600
 local PRO_CARDS = { "Uncommon01", "Uncommon02", "Starter05", "Starter06", "Epic01", "Epic02" }
@@ -34,6 +34,9 @@ return table.freeze({
 		{ Key = "BoostSmall", Id = 0, Price = 90, Name = "2x Coins: 2 hours", Icon = "🔋", Text = "Builds pay double", BoostSeconds = 2 * HOUR },
 		{ Key = "BoostMedium", Id = 0, Price = 140, Name = "2x Coins: 3h 30m", Icon = "🔌", Text = "Builds pay double", BoostSeconds = 3.5 * HOUR },
 		{ Key = "BoostLarge", Id = 0, Price = 195, Name = "2x Coins: 5h 30m", Icon = "🌟", Text = "Builds pay double", BoostSeconds = 5.5 * HOUR, Tag = "BEST VALUE" },
+		-- No luck in here: anything paid that changes luck is a paid random item for Roblox, and against our rules.
+		{ Key = "ServerParty", Id = 0, Price = 99, Name = "Server Party: 15 min", Icon = "🎈", Text = "2x coins and 2x speed for everyone here", PartySeconds = 15 * MINUTE },
+		{ Key = "KeepTicket", Id = 0, Price = 49, Name = "Keep an App", Icon = "📌", Text = "Pick one app that stays through every rebirth", KeepTickets = 1 },
 	} :: { Product },
 	-- Roblox badges: two for the streak, the rest for the titles in Shared.Goals with the same Id. 0 = not made yet.
 	Badges = { Day3 = 0, Day7 = 0, TI_Rookie = 0, TI_Bugs = 0, TI_Pets = 0, TI_Fresh = 0, TI_Sky = 0, TI_Moon = 0 } :: { [string]: number },

@@ -32,7 +32,9 @@ export type Data = {
 	BoostBuilds: number, -- how many more builds pay extra
 	BoostSeconds: number, -- time left on a boost pack; only runs while playing
 	CoinsEarned: number, -- ever; never goes down
-	KeptCards: { [string]: boolean }, -- from lucky drops and passes; a rebirth never takes these
+	PartySeconds: number, -- bought server party time left; only runs while this player is in the game
+	KeptCards: { [string]: boolean }, -- from lucky drops, passes and Keep Tickets; a rebirth never takes these
+	KeepTickets: number, -- bought and not used yet
 	PityEpic: number, -- drop rolls since the last Epic or better
 	PityMythical: number,
 	PityLegendary: number,
@@ -104,7 +106,9 @@ function Profile.New(): Data
 		BoostBuilds = 0,
 		BoostSeconds = 0,
 		CoinsEarned = 0,
+		PartySeconds = 0,
 		KeptCards = {},
+		KeepTickets = 0,
 		PityEpic = 0,
 		PityMythical = 0,
 		PityLegendary = 0,

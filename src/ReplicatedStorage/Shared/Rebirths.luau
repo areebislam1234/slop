@@ -1,5 +1,7 @@
 --!strict
 -- Rebirth prices, rewards and Rebirth Token perks. The server charges with these; the HUD shows them. All drafts.
+local Cards = require(script.Parent.Cards)
+
 export type Perk = {
 	Id: string,
 	Name: string,
@@ -27,11 +29,31 @@ local MONITOR_SKINS: { Skin } = {
 local Rebirths = {}
 
 Rebirths.KeptUnlocks = 2 -- the cheapest unlocks stay after a rebirth
+Rebirths.Kept = {} :: { [string]: boolean } -- and these are they
+do
+	local paid = {}
+	for _, card in Cards do
+		if card.UnlockCost > 0 then
+			table.insert(paid, card)
+		end
+	end
+	table.sort(paid, function(a, b)
+		return a.UnlockCost < b.UnlockCost
+	end)
+	for i = 1, math.min(Rebirths.KeptUnlocks, #paid) do
+		Rebirths.Kept[paid[i].Id] = true
+	end
+end
 Rebirths.Perks = {
 	{ Id = "StartingCoin", Name = "HEAD START", Text = "+50,000 coins per rebirth", Cost = 1, MaxLevel = 5 },
 	{ Id = "StartingSpeed", Name = "FAST FINGERS", Text = "Builds 5% faster", Cost = 1, MaxLevel = 5 },
 	{ Id = "ExtraSlot", Name = "EXTRA SLOT", Text = "+1 app at a time", Cost = 3, MaxLevel = 2 },
 } :: { Perk }
+
+-- Would a rebirth take this app away? Only then a Keep Ticket can be used on it. cardId can be anything.
+function Rebirths.CanKeep(data: { UnlockedCards: { [string]: boolean }, KeptCards: { [string]: boolean } }, cardId: unknown): boolean
+	return typeof(cardId) == "string" and data.UnlockedCards[cardId] == true and not data.KeptCards[cardId] and not Rebirths.Kept[cardId]
+end
 
 function Rebirths.Cost(rebirths: number): number
 	return FIRST_COST * COST_GROWTH ^ rebirths

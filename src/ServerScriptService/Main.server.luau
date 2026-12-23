@@ -154,6 +154,7 @@ end
 task.spawn(function()
 	while true do
 		task.wait(GameConfig.AppIncomeEverySeconds)
+		Party.Update(Players:GetPlayers(), PlayerData.Get, workspace:GetServerTimeNow())
 		for _, player in Players:GetPlayers() do
 			PlayerData.Change(player, function(data)
 				local now = os.time()
@@ -377,6 +378,7 @@ local actions: { [string]: (PlayerData.Data, unknown) -> Extras.Result } = {
 		return Extras.ClaimGoal(data, goalId, os.time(), rng)
 	end,
 	FuseApps = Extras.Fuse,
+	KeepApp = Extras.Keep,
 	UseLook = Extras.UseLook,
 	UseTitle = Extras.UseTitle,
 	UseCode = function(data, code)

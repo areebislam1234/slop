@@ -5,7 +5,7 @@ Prices come from fan sites and shops, they disagree, and they change. Roblox doe
 
 ## The biggest problem first
 
-**Nothing in our shop can be bought yet.** All 9 passes and 9 products have `Id = 0` in `Shared > Products`, so the shop says SOON.
+**Nothing in our shop can be bought yet.** All 9 passes and 11 products have `Id = 0` in `Shared > Products`, so the shop says SOON.
 Creating them in the Creator Hub is worth more than any new idea below.
 
 ## How the three games make Robux
@@ -39,8 +39,8 @@ All three: free to play, a clear top item, something others can see, and steady 
 
 1. [ ] **Open the shop.** Create the passes and products in the Creator Hub and paste the ids into `Shared > Products`. (You)
 2. [x] **Roblox Plus button.** Replaces the old Premium button, which Roblox retired. Premium members keep their perks.
-3. [ ] **Server party for Robux.** 2x coins and 2x speed for everyone on your server for 15 minutes, with confetti and "Thank you, NAME!". About 99 Robux.
-4. [ ] **Keep it forever.** On the rebirth screen: pick one app that stays with you through every rebirth. About 25 to 150 Robux by rarity.
+3. [x] **Server party for Robux.** 2x coins and 2x speed for everyone on your server for 15 minutes, with confetti and a thank you to the buyer. About 99 Robux. If the buyer leaves early, the rest is saved for next time.
+4. [x] **Keep it forever.** A KEEP tab next to REBIRTH: pick one app that stays with you through every rebirth. One price for any app, about 49 Robux. A ticket you didn't use is saved.
 5. [ ] **Gifts.** Buy a boost or a server party for a friend on your server. Passes for friends after that.
 6. [ ] **VIP.** Gold plaque, VIP city, desk and mug. Looks only. About 299 Robux, once.
 7. [ ] **The right moment.** When your slots are full or a boost runs out, a small button shows the item that helps.

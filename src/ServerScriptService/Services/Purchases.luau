@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Products = require(ReplicatedStorage.Shared.Products)
 local Services = script.Parent
+local Party = require(Services.Party)
 local Passes = require(Services.Passes)
 local PlayerData = require(Services.PlayerData)
 
@@ -22,6 +23,8 @@ function Purchases.Deliver(data: PlayerData.Data, product: Products.Product, rec
 	end
 	data.VibeCoin += product.Coins or 0 -- not Profile.Earn: bought coins don't count on the leaderboard
 	data.BoostSeconds += product.BoostSeconds or 0
+	data.PartySeconds += product.PartySeconds or 0
+	data.KeepTickets += product.KeepTickets or 0
 	table.insert(data.ProcessedReceipts, receiptId)
 	if #data.ProcessedReceipts > RECEIPTS_KEPT then
 		table.remove(data.ProcessedReceipts, 1)
@@ -43,6 +46,7 @@ local function onReceipt(receipt: any): Enum.ProductPurchaseDecision
 	for _, product in Products.Products do
 		if product.Id ~= 0 and product.Id == receipt.ProductId then
 			PlayerData.Change(player, Purchases.Deliver, product, tostring(receipt.PurchaseId))
+			Party.Update(Players:GetPlayers(), PlayerData.Get, workspace:GetServerTimeNow()) -- a server party starts at once
 			return if PlayerData.SaveNow(player) then Enum.ProductPurchaseDecision.PurchaseGranted else later
 		end
 	end
