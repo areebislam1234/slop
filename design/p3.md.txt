@@ -12,7 +12,7 @@ Player saves stay per-player. Sessions, races, and clans live in server memory u
 - 1v1 "Vibe Off" 3m sprint: free entry, participation VibeCoin both, +20% speed buff for winner.
 
 ## Step 3: v2 LiveOps
-- Weekly limited-card events. AI buddy skins and pets. 2 endgame offices (Skyscraper Penthouse, Moon Base). Mythic cards.
+- Weekly limited-card events. AI buddy skins and more pets (the first 4 pets were built in Phase 1). 2 endgame offices (Skyscraper Penthouse, Moon Base). Mythic cards.
 
 ## Step 4: v3 Clans & Endgame
 - 4–10 player co-op clans. 10m server-wide Hackathon (free entry, prizes for all, trophies for top 3).

@@ -41,3 +41,20 @@ Briefs 1 (flying coins) and 2 (Shop and Passes) are done and reviewed. Good work
 - Everyone starts here, so a brand-new player sees only: prompts, VibeCoin, Slots, rebirth line, next goal. The rest appears when it first matters.
 
 **Done when:** with every item switched on for a test, nothing overlaps on desktop or iPhone 7, and the prompts still win the squint test.
+
+Note: SideRight already holds IncomePanel (passive income) and PetsButton. Plan the SideRight items above around them, and keep both.
+
+## Brief 4: Give the pets more life
+**Task:** Add small sounds and expressions to the AI pets.
+
+**Where:** StarterPlayer > StarterPlayerScripts > PetClient. New sounds go in SoundService > SFX.
+
+**Connects to:** client only. `BuildCompleted` (`Payout`, `Review.Stars`) already makes the pet hop. Pet models are in ReplicatedStorage > Pets; each has parts named `Eye`, `Mouth` and `Core`.
+
+**Details:**
+- Blink every 3 to 6 seconds.
+- A happy chirp and wide eyes on 4 or 5 stars, a confused head tilt on 1 or 2 stars. Never sad because the player did something wrong.
+- A different short chirp per pet when it is equipped. Quiet: the cha-ching is still the loudest sound.
+- Follow `GuiService.ReducedMotionEnabled`. Do not change bonuses, prices or remotes.
+
+**Done when:** each pet blinks, reacts to a 5-star and a 1-star review, and makes its own sound when equipped, with no errors in the output.

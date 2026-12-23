@@ -10,6 +10,7 @@ local Offers = require(Services.Offers)
 local Payout = require(Services.Payout)
 local PlayerData = require(Services.PlayerData)
 local Unlocks = require(Services.Unlocks)
+local Pets = require(ReplicatedStorage.Shared.Pets)
 local Tiers = require(ReplicatedStorage.Shared.Tiers)
 
 local BuildCompleted = ReplicatedStorage.Remotes.BuildCompleted
@@ -41,7 +42,9 @@ local function finish(player: Player, build: Build)
 
 	local card = Catalog.GetCard(build.CardId) :: any
 	local luck = GameConfig.WelcomeLuck[PlayerData.CountBuild(player, card.Id)]
-	local payout = Payout.Roll(Tiers[card.Tier], rng, luck)
+	local data = PlayerData.Get(player) :: PlayerData.Data
+	local pet = Pets.Get(data.EquippedPet)
+	local payout = math.floor(Payout.Roll(Tiers[card.Tier], rng, luck) * (1 + pet.CoinBonus))
 	PlayerData.AddVibeCoin(player, payout)
 	Offers.ShowAffordableUnlock(player)
 	BuildCompleted:FireClient(player, {
@@ -73,7 +76,7 @@ function Builds.Request(player: Player, cardId: unknown): RequestResult
 		return { Ok = false, Reason = "NoFreeSlot" }
 	end
 
-	local seconds = Tiers[card.Tier].BuildSeconds
+	local seconds = Tiers[card.Tier].BuildSeconds * (1 - Pets.Get(data.EquippedPet).TimeCut)
 	local now = workspace:GetServerTimeNow()
 	nextBuildId += 1
 	local build: Build = {

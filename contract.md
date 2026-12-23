@@ -50,7 +50,7 @@ StartTime and EndTime use `workspace:GetServerTimeNow()`. Compare them with that
 |---|---|
 | GameConfig | `{ StartingVibeCoin = 0, StartingAppSlots = 1, OfferSize = 4, WelcomeLuck = { 1, 0.5, 0.5 }, AppIncomeShare = 1/500, AppIncomeEverySeconds = 5, FirstRebirthCost = 10,000,000 }` |
 | | `WelcomeLuck`: a new player's first builds pay at least this share of the tier's MaxPayout. `FirstRebirthCost` is only shown so far; rebirth is Step 2 |
-| AppIncome | `PerSecond(appsShipped)`: VibeCoin per second from shipped apps. The server pays with it and the HUD shows it. |
+| AppIncome | `PerSecond(appsShipped, petId)`: VibeCoin per second from shipped apps, with the pet's bonus. The server pays with it and the HUD shows it. |
 | Tiers | Dictionary by tier name: `{ Order, MinPayout, MaxPayout, ZeroChance, BuildSeconds }`. All 11 tiers. |
 | Cards | List: `{ Id, Name, Prompt, Description, Tier, UnlockCost }`. The 6 starter cards. `Prompt` is the text the player picks. |
 | Reviews | List: `{ Id, CardId, Author, Stars, Text }`. 3 per card, 18 total. |
@@ -77,6 +77,8 @@ StartTime and EndTime use `workspace:GetServerTimeNow()`. Compare them with that
 | AppSlots | 1 | Step 2 (the slot limit is already enforced) |
 | RebirthTokens | 0 | Step 2 |
 | AppsShipped | `{}` | Step 1. `{ [cardId]: true }`: apps finished at least once. Each one earns App Income. |
+| OwnedPets | `{ Byte = true }` | `{ [petId]: true }` |
+| EquippedPet | `"Byte"` | One pet at a time |
 | BuildsDone | 0 | Step 1. Finished builds ever. Never reset by a rebirth. |
 
 - `Upgrades` is a nested table because Phase 2 saves one key called `Upgrades`. design/p1.md lists its three fields separately.
@@ -132,6 +134,21 @@ Roblox does not copy StarterGui without a character, so `Main` copies everything
 | Services > Catalog | `GetCard(cardId)`, `PickReview(cardId, rng)`, content checks |
 | Services > Desks | `Assign(player)`, `Release(player)` |
 | Services > RateLimiter | `AddPlayer`, `RemovePlayer`, `Allow(player, remoteName)` |
+
+## Pets
+| Pet | Price (draft) | Perk (draft) |
+|---|---|---|
+| Byte (cat) | free, owned from the start | Builds pay +10% |
+| Zippy (bunny) | 4,000 | Builds take 20% less time |
+| Dozer (owl) | 8,000 | App Income x2 |
+| Nova (dragon) | 25,000 | Builds pay +25% |
+
+- `Shared > Pets`: the list and numbers. `ReplicatedStorage > Pets`: the models, named by Id (kept in Studio only).
+- RemoteFunction `BuyPet(petId)` returns `{ Ok, Reason? }`. Reasons: `TooFast`, `NotReady`, `UnknownPet`, `AlreadyOwned`, `NotEnoughVibeCoin`. Buying also equips.
+- RemoteFunction `EquipPet(petId)` returns `{ Ok, Reason? }`. Reasons: `TooFast`, `NotReady`, `NotOwned`.
+- `Services > PetShop` checks both. The time perk is set when a build starts, the payout perk when it ends.
+- VibeCoin only, fixed prices, never random.
+- Client: `StarterPlayerScripts > PetClient`, `TycoonHUD > PetsWindow`, `TycoonHUD > SideRight > PetsButton`.
 
 ## App Income (passive, works while AFK)
 Each app shipped at least once earns 1/500 of its tier's MaxPayout per second (draft): Common 1/s, Rare 4/s. The server pays it every 5 seconds through `DataChanged`, only while the player is in the game.

@@ -3,18 +3,19 @@
 -- The server pays it; the HUD uses the same function to show the rate.
 local Cards = require(script.Parent.Cards)
 local GameConfig = require(script.Parent.GameConfig)
+local Pets = require(script.Parent.Pets)
 local Tiers = require(script.Parent.Tiers)
 
 local AppIncome = {}
 
-function AppIncome.PerSecond(appsShipped: { [string]: boolean }): number
+function AppIncome.PerSecond(appsShipped: { [string]: boolean }, petId: string): number
 	local total = 0
 	for _, card in Cards do
 		if appsShipped[card.Id] then
 			total += math.floor(Tiers[card.Tier].MaxPayout * GameConfig.AppIncomeShare + 0.5)
 		end
 	end
-	return total
+	return total * Pets.Get(petId).IncomeMult
 end
 
 return AppIncome

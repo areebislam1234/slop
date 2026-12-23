@@ -2,7 +2,7 @@
 
 ## Step 1: Saves
 - `DataStoreService` with `pcall`, retries, `BindToClose`. Save on leave and every 60s. Per-player only.
-- Keys: `VibeCoin`, `Rebirths`, `Upgrades`, `UnlockedCards`, `AppSlots`, `RebirthTokens`, `StreakDay`, `StreakBadges`, `LastLoginTime`, `LastClaimTime`, `PityEpic`, `PityMythical`, `PityLegendary`, `ReviewsSeen`, `ProcessedReceipts`, `SeasonProgress`, `BuildsDone`.
+- Keys: `VibeCoin`, `Rebirths`, `Upgrades`, `UnlockedCards`, `AppSlots`, `RebirthTokens`, `StreakDay`, `StreakBadges`, `LastLoginTime`, `LastClaimTime`, `PityEpic`, `PityMythical`, `PityLegendary`, `ReviewsSeen`, `ProcessedReceipts`, `SeasonProgress`, `BuildsDone`, `AppsShipped`, `OwnedPets`, `EquippedPet`.
 - `ProcessReceipt`: idempotent via `ProcessedReceipts`. Grant before returning `PurchaseGranted`.
 - Premium perks: check `Player.MembershipType`, not a pass.
 

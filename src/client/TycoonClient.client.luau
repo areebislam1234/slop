@@ -29,6 +29,7 @@ type PlayerData = {
 	UnlockedCards: { [string]: boolean },
 	Rebirths: number,
 	AppsShipped: { [string]: boolean },
+	EquippedPet: string,
 }
 
 type ReviewPayload = {
@@ -158,6 +159,7 @@ local shopButton = if sideLeft then sideLeft:FindFirstChild("ShopButton") :: Tex
 local passesButton = if sideLeft then sideLeft:FindFirstChild("PassesButton") :: TextButton? else nil
 local shopWindow = hud:FindFirstChild("ShopWindow") :: Frame?
 local passesWindow = hud:FindFirstChild("PassesWindow") :: Frame?
+local petsWindow = hud:WaitForChild("PetsWindow") :: Frame -- PetClient fills it in
 
 local incomePanel = hud:WaitForChild("SideRight"):WaitForChild("IncomePanel") :: Frame
 local incomeLabel = incomePanel:WaitForChild("RateLabel") :: TextLabel
@@ -324,6 +326,7 @@ local playerData: PlayerData = {
 	UnlockedCards = {},
 	Rebirths = 0,
 	AppsShipped = {},
+	EquippedPet = "",
 }
 local displayedVibeCoin = 0
 local coinAnimToken = 0
@@ -338,7 +341,7 @@ local inFlightByCard: { [string]: boolean } = {}
 local offer: { string } = {} -- card ids the server dealt, in display order
 local reviewOpen = false
 local reviewCount = 0
-local openWindow: ("Shop" | "Passes")? = nil
+local openWindow: ("Shop" | "Passes" | "Pets")? = nil
 
 local activeDisplayBuildId: number? = nil
 local progressTween: Tween? = nil
@@ -455,6 +458,8 @@ local function syncPanelVisibility()
 		passesWindow.Visible = openWindow == "Passes"
 	end
 
+	petsWindow.Visible = openWindow == "Pets"
+
 	local modalOpen = openWindow ~= nil
 	local activeCount = countActiveBuilds()
 	local showPicker = not modalOpen and not reviewOpen and #offer > 0 and activeCount < math.max(1, playerData.AppSlots)
@@ -467,7 +472,7 @@ local function syncPanelVisibility()
 	buildProgressFrame.Visible = not modalOpen and not reviewOpen and not showPicker and activeCount > 0
 end
 
-local function setOpenWindow(target: ("Shop" | "Passes")?)
+local function setOpenWindow(target: ("Shop" | "Passes" | "Pets")?)
 	openWindow = if openWindow == target then nil else target
 	syncPanelVisibility()
 end
@@ -521,7 +526,7 @@ local function refreshTopBar()
 	local freeSlots = math.max(0, maxSlots - countActiveBuilds())
 	refreshCoinLabel()
 	slotsLabel.Text = string.format("Slots: %d/%d", freeSlots, maxSlots)
-	local perSecond = AppIncome.PerSecond(playerData.AppsShipped)
+	local perSecond = AppIncome.PerSecond(playerData.AppsShipped, playerData.EquippedPet)
 	incomePanel.Visible = perSecond > 0
 	incomeLabel.Text = "+" .. formatShort(perSecond) .. "/s"
 end
@@ -756,6 +761,7 @@ local function applyServerData(rawData: any, snapCoins: boolean?)
 		UnlockedCards = if typeof(rawData.UnlockedCards) == "table" then rawData.UnlockedCards else {},
 		Rebirths = tonumber(rawData.Rebirths) or 0,
 		AppsShipped = if typeof(rawData.AppsShipped) == "table" then rawData.AppsShipped else {},
+		EquippedPet = tostring(rawData.EquippedPet),
 	}
 
 	-- DataChanged arrives right before BuildCompleted on payouts; wait briefly so coins can count up.
@@ -886,7 +892,12 @@ if passesButton then
 	end)
 end
 
-for _, win in { shopWindow, passesWindow } do
+(hud:WaitForChild("SideRight"):WaitForChild("PetsButton") :: TextButton).Activated:Connect(function()
+	playSfx(buttonClickSfx)
+	setOpenWindow("Pets")
+end)
+
+for _, win in { shopWindow, passesWindow, petsWindow } do
 	if win then
 		local header = win:FindFirstChild("Header")
 		local closeBtn = if header then header:FindFirstChild("CloseButton") else nil

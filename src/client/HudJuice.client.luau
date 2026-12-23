@@ -71,9 +71,8 @@ end
 local openButton = hud:WaitForChild("OpenPickerButton")
 react(openButton, openButton:WaitForChild("Label"))
 
-local sideLeft = hud:FindFirstChild("SideLeft")
-if sideLeft then
-	for _, btn in sideLeft:GetChildren() do
+for _, side in { hud:WaitForChild("SideLeft"), hud:WaitForChild("SideRight") } do
+	for _, btn in side:GetChildren() do
 		if btn:IsA("GuiButton") then
 			local icon = btn:FindFirstChild("Icon")
 			react(btn, if icon and icon:IsA("GuiObject") then icon else btn)
@@ -81,7 +80,7 @@ if sideLeft then
 	end
 end
 
-for _, winName in { "ShopWindow", "PassesWindow" } do
+for _, winName in { "ShopWindow", "PassesWindow", "PetsWindow" } do
 	local win = hud:FindFirstChild(winName)
 	if win and win:IsA("GuiObject") then
 		popWhenShown(win, 0.85)

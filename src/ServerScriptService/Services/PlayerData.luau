@@ -3,6 +3,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local GameConfig = require(ReplicatedStorage.Shared.GameConfig)
+local Pets = require(ReplicatedStorage.Shared.Pets)
 local DataChanged = ReplicatedStorage.Remotes.DataChanged
 
 -- Key names match design/p2.md so Phase 2 can save this table as it is.
@@ -19,6 +20,8 @@ export type Data = {
 	RebirthTokens: number,
 	BuildsDone: number, -- finished builds ever; never reset by a rebirth
 	AppsShipped: { [string]: boolean }, -- cards finished at least once; each one earns App Income
+	OwnedPets: { [string]: boolean },
+	EquippedPet: string, -- one pet at a time
 }
 
 local PlayerData = {}
@@ -38,6 +41,8 @@ function PlayerData.Load(player: Player)
 		RebirthTokens = 0,
 		BuildsDone = 0,
 		AppsShipped = {},
+		OwnedPets = { [Pets.Starter] = true },
+		EquippedPet = Pets.Starter,
 	}
 end
 
@@ -81,6 +86,27 @@ function PlayerData.BuyCard(player: Player, cardId: string, cost: number): boole
 	data.UnlockedCards[cardId] = true
 	DataChanged:FireClient(player, data)
 	return true
+end
+
+-- Takes the cost, then adds and equips the pet. False if the player can't afford it.
+function PlayerData.BuyPet(player: Player, petId: string, cost: number): boolean
+	local data = dataByPlayer[player]
+	if not data or data.VibeCoin < cost then
+		return false
+	end
+	data.VibeCoin -= cost
+	data.OwnedPets[petId] = true
+	data.EquippedPet = petId
+	DataChanged:FireClient(player, data)
+	return true
+end
+
+function PlayerData.EquipPet(player: Player, petId: string)
+	local data = dataByPlayer[player]
+	if data and data.OwnedPets[petId] then
+		data.EquippedPet = petId
+		DataChanged:FireClient(player, data)
+	end
 end
 
 return PlayerData

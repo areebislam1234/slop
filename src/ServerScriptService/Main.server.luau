@@ -8,6 +8,7 @@ local Services = script.Parent.Services
 local Builds = require(Services.Builds)
 local Desks = require(Services.Desks)
 local Offers = require(Services.Offers)
+local PetShop = require(Services.PetShop)
 local PlayerData = require(Services.PlayerData)
 local RateLimiter = require(Services.RateLimiter)
 local Unlocks = require(Services.Unlocks)
@@ -53,7 +54,7 @@ task.spawn(function()
 		task.wait(GameConfig.AppIncomeEverySeconds)
 		for _, player in Players:GetPlayers() do
 			local data = PlayerData.Get(player)
-			local earned = if data then AppIncome.PerSecond(data.AppsShipped) * GameConfig.AppIncomeEverySeconds else 0
+			local earned = if data then AppIncome.PerSecond(data.AppsShipped, data.EquippedPet) * GameConfig.AppIncomeEverySeconds else 0
 			if earned > 0 then
 				PlayerData.AddVibeCoin(player, earned)
 			end
@@ -73,6 +74,20 @@ Remotes.UnlockCard.OnServerInvoke = function(player: Player, cardId: unknown)
 		return { Ok = false, Reason = "TooFast" }
 	end
 	return Unlocks.Request(player, cardId)
+end
+
+Remotes.BuyPet.OnServerInvoke = function(player: Player, petId: unknown)
+	if not RateLimiter.Allow(player, "BuyPet") then
+		return { Ok = false, Reason = "TooFast" }
+	end
+	return PetShop.Buy(player, petId)
+end
+
+Remotes.EquipPet.OnServerInvoke = function(player: Player, petId: unknown)
+	if not RateLimiter.Allow(player, "EquipPet") then
+		return { Ok = false, Reason = "TooFast" }
+	end
+	return PetShop.Equip(player, petId)
 end
 
 -- Returns nil if the player isn't ready yet or is calling too fast.
