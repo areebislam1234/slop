@@ -1,5 +1,6 @@
 --!strict
 -- The Pets window and the equipped pet that floats beside the monitor. Show only: the server owns pets and their bonuses.
+local Debris = game:GetService("Debris")
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -17,25 +18,92 @@ local hud = Players.LocalPlayer:WaitForChild("PlayerGui"):WaitForChild("TycoonHU
 local cards = hud:WaitForChild("PetsWindow"):WaitForChild("Body")
 local sfx = SoundService:WaitForChild("SFX")
 local clickSfx = sfx:WaitForChild("ButtonClick") :: Sound
-local petVoice = sfx:WaitForChild("PetVoice") :: Sound -- one beep; each pet bends it into its own cheer
+local petVoice = sfx:WaitForChild("PetVoice") :: Sound -- quiet base beep; each pet bends it into its own chirp
+local petConfused = (sfx:FindFirstChild("PetConfused") :: Sound?) or petVoice
 
 local PET_DEPTH = 2.6 -- studs from the camera, in front of everything on the desk
 local PET_MODEL_WIDTH = 2.3 -- studs at scale 1, without wings
 local HOP_SECONDS = 0.7
+local TILT_SECONDS = 1.05
+local WIDE_EYE_SECONDS = 0.65
 
 -- Each note slides from one pitch to another: { start time, seconds, pitch from, pitch to }.
 local CHEERS: { [string]: { { number } } } = {
-	Byte = { { 0, 0.12, 1.5, 1.9 }, { 0.14, 0.32, 1.9, 2.9 } }, -- "mrr-OW!"
-	Zippy = { { 0, 0.07, 2.6, 3 }, { 0.09, 0.07, 2.6, 3 }, { 0.2, 0.3, 2.8, 4.4 } }, -- "yip-yip-YEEE!"
-	Dozer = { { 0, 0.22, 0.95, 0.8 }, { 0.28, 0.4, 0.95, 1.3 } }, -- "hoo-hooo?"
-	Nova = { { 0, 0.1, 1.2, 1.2 }, { 0.12, 0.1, 1.5, 1.5 }, { 0.24, 0.1, 1.8, 1.8 }, { 0.36, 0.4, 2.4, 2.7 } }, -- "ta-da-da-DAAA!"
+	Byte = { { 0, 0.12, 1.5, 1.9 }, { 0.14, 0.30, 1.9, 2.9 } }, -- "mrr-OW!"
+	Zippy = { { 0, 0.07, 2.6, 3.0 }, { 0.09, 0.07, 2.6, 3.0 }, { 0.2, 0.28, 2.8, 4.4 } }, -- "yip-yip-YEEE!"
+	Dozer = { { 0, 0.20, 0.95, 0.8 }, { 0.26, 0.36, 0.95, 1.3 } }, -- "hoo-hooo?"
+	Nova = { { 0, 0.10, 1.2, 1.2 }, { 0.12, 0.10, 1.5, 1.5 }, { 0.24, 0.10, 1.8, 1.8 }, { 0.36, 0.36, 2.4, 2.7 } }, -- "ta-da-da-DAAA!"
+}
+local CONFUSED_NOTES: { { number } } = {
+	{ 0, 0.14, 1.15, 0.82 },
+	{ 0.18, 0.20, 0.86, 1.12 },
 }
 
+local rng = Random.new()
 local coins = 0
 local owned: { [string]: boolean } = {}
 local equipped = ""
 local deskPet: Model? = nil
 local hopStart = -HOP_SECONDS
+local tiltStart = -TILT_SECONDS
+local tiltDir = 1
+local wideEyeUntil = 0
+local blinking = false
+local eyeScaleX = 1
+local eyeScaleY = 1
+
+type PartRef = {
+	part: BasePart,
+	baseSize: Vector3, -- unscaled size at model scale 1
+	baseTrans: number,
+}
+local eyeRefs: { PartRef } = {}
+local sparkleRefs: { PartRef } = {}
+
+local function applyEyeExpression(pet: Model)
+	local scale = pet:GetScale()
+	local hideSparkles = eyeScaleY < 0.5
+	for _, ref in eyeRefs do
+		if ref.part.Parent then
+			ref.part.Size = Vector3.new(
+				ref.baseSize.X * scale * eyeScaleX,
+				math.max(0.01, ref.baseSize.Y * scale * eyeScaleY),
+				ref.baseSize.Z * scale
+			)
+		end
+	end
+	for _, ref in sparkleRefs do
+		if ref.part.Parent then
+			ref.part.Transparency = if hideSparkles then 1 else ref.baseTrans
+		end
+	end
+end
+
+local function playNotes(notes: { { number } }, baseSound: Sound)
+	for _, note in notes do
+		task.delay(note[1], function()
+			local seconds = note[2]
+			local voice = baseSound:Clone()
+			voice.PlaybackSpeed = note[3]
+			voice.Volume = math.min(baseSound.Volume, 0.24) -- keep CoinChaChing the loudest SFX
+			voice.Looped = false
+			voice.Parent = sfx
+			voice:Play()
+			Debris:AddItem(voice, seconds + 0.6)
+			TweenService:Create(voice, TweenInfo.new(seconds), { PlaybackSpeed = note[4] }):Play()
+			task.delay(seconds, function()
+				if not voice.Parent then
+					return
+				end
+				local fade = TweenService:Create(voice, TweenInfo.new(0.08), { Volume = 0 })
+				fade.Completed:Once(function()
+					voice:Destroy()
+				end)
+				fade:Play()
+			end)
+		end)
+	end
+end
 
 local function hop()
 	hopStart = os.clock()
@@ -43,36 +111,70 @@ end
 
 local function cheer()
 	hop()
-	for _, note in CHEERS[equipped] or {} do
-		task.delay(note[1], function()
-			local seconds = note[2]
-			local voice = petVoice:Clone()
-			voice.PlaybackSpeed = note[3]
-			voice.Parent = sfx
-			voice:Play()
-			TweenService:Create(voice, TweenInfo.new(seconds), { PlaybackSpeed = note[4] }):Play()
-			task.wait(seconds)
-			local fade = TweenService:Create(voice, TweenInfo.new(0.08), { Volume = 0 })
-			fade.Completed:Once(function()
-				voice:Destroy()
-			end)
-			fade:Play()
-		end)
+	playNotes(CHEERS[equipped] or {}, petVoice)
+end
+
+local function reactToReview(result: any)
+	local stars = 3
+	if typeof(result) == "table" and typeof(result.Review) == "table" then
+		stars = tonumber(result.Review.Stars) or 3
+	end
+	if stars >= 4 then
+		wideEyeUntil = os.clock() + WIDE_EYE_SECONDS
+		cheer()
+	elseif stars <= 2 then
+		-- Confused curious head tilt (never sad because the player did nothing wrong).
+		tiltDir = -tiltDir
+		tiltStart = os.clock()
+		playNotes(CONFUSED_NOTES, petConfused)
+	else
+		cheer()
 	end
 end
 
 local function showDeskPet(petId: string)
 	if deskPet then
 		deskPet:Destroy()
+		deskPet = nil
 	end
+	eyeRefs = {}
+	sparkleRefs = {}
+	eyeScaleX, eyeScaleY = 1, 1
+	wideEyeUntil = 0
+	blinking = false
+
 	local template = petModels:FindFirstChild(petId)
 	if not template then
 		return
 	end
 	local pet = template:Clone() :: Model
+	local s = math.max(0.001, pet:GetScale())
+	for _, desc in pet:GetDescendants() do
+		if desc:IsA("BasePart") then
+			if desc.Name == "Eye" then
+				table.insert(eyeRefs, { part = desc, baseSize = desc.Size / s, baseTrans = desc.Transparency })
+			elseif desc.Name == "Sparkle" then
+				table.insert(sparkleRefs, { part = desc, baseSize = desc.Size / s, baseTrans = desc.Transparency })
+			end
+		end
+	end
+	pet.Name = "DeskPet" -- PetTalk finds it by this name, and reads PetId
+	pet:SetAttribute("PetId", petId)
 	pet.Parent = workspace
 	deskPet = pet
 end
+
+-- Random blink every 3 to 6 seconds (skipped under ReducedMotionEnabled).
+task.spawn(function()
+	while true do
+		task.wait(rng:NextNumber(3, 6))
+		if deskPet and not GuiService.ReducedMotionEnabled and os.clock() > wideEyeUntil then
+			blinking = true
+			task.wait(0.13)
+			blinking = false
+		end
+	end
+end)
 
 local function refreshCards()
 	for _, pet in Pets.List do
@@ -142,7 +244,7 @@ for _, pet in Pets.List do
 end
 
 (Remotes:WaitForChild("DataChanged") :: RemoteEvent).OnClientEvent:Connect(applyData);
-(Remotes:WaitForChild("BuildCompleted") :: RemoteEvent).OnClientEvent:Connect(cheer) -- for every finished app
+(Remotes:WaitForChild("BuildCompleted") :: RemoteEvent).OnClientEvent:Connect(reactToReview)
 
 task.spawn(function()
 	local getState = Remotes:WaitForChild("GetState") :: RemoteFunction
@@ -168,19 +270,49 @@ RunService.RenderStepped:Connect(function()
 	local width = math.max(gap * 0.55, view.X * 0.07)
 	local studsPerPixel = 2 * PET_DEPTH * math.tan(math.rad(camera.FieldOfView / 2)) / view.Y
 	local scale = width * studsPerPixel / PET_MODEL_WIDTH
-	if math.abs(pet:GetScale() - scale) > 0.001 then
+	local rescaled = math.abs(pet:GetScale() - scale) > 0.001
+	if rescaled then
 		pet:ScaleTo(scale)
 	end
 
-	local x = math.min(edge.X + gap * 0.55, view.X - width * 0.7)
-	local position = camera:ViewportPointToRay(x, view.Y * 0.31, PET_DEPTH).Origin
-	local lift, spin, sway = 0, 0, 0
-	if not GuiService.ReducedMotionEnabled then
-		local now = os.clock()
-		local t = math.min((now - hopStart) / HOP_SECONDS, 1)
-		lift = (math.sin(now * 2) * 0.1 + math.sin(t * math.pi) * 0.5) * scale
-		spin = t * math.pi * 2
-		sway = math.sin(now * 0.9) * 0.2
+	local now = os.clock()
+	local reduced = GuiService.ReducedMotionEnabled
+	local targetX, targetY = 1, 1
+	if not reduced then
+		if blinking then
+			targetY = 0.14
+		elseif now < wideEyeUntil then
+			targetX, targetY = 1.24, 1.32
+		end
 	end
-	pet:PivotTo(CFrame.lookAt(position + Vector3.new(0, lift, 0), camera.CFrame.Position) * CFrame.Angles(0, 0.35 + sway + spin, 0))
+	local eyeChanged = rescaled or math.abs(eyeScaleX - targetX) > 0.01 or math.abs(eyeScaleY - targetY) > 0.01
+	eyeScaleX += (targetX - eyeScaleX) * 0.45
+	eyeScaleY += (targetY - eyeScaleY) * 0.45
+	if eyeChanged then
+		applyEyeExpression(pet)
+	end
+
+	local x = math.min(edge.X + gap * 0.55, view.X - width * 0.7)
+	-- Float right below the speech bubble (PetTalk), which ends 26% down the monitor.
+	local bubbleBottom = camera:WorldToViewportPoint(screen.CFrame * Vector3.new(0, 0.24 * screen.Size.Y, 0)).Y
+	local position = camera:ViewportPointToRay(x, bubbleBottom + width * 1.5, PET_DEPTH).Origin
+	local lift, spin, sway, tilt, nod = 0, 0, 0, 0, 0
+	if not reduced then
+		local tHop = math.min((now - hopStart) / HOP_SECONDS, 1)
+		lift = (math.sin(now * 2) * 0.1 + math.sin(tHop * math.pi) * 0.5) * scale
+		spin = tHop * math.pi * 2
+		sway = math.sin(now * 0.9) * 0.2
+		local tTilt = math.min((now - tiltStart) / TILT_SECONDS, 1)
+		if tTilt < 1 then
+			tilt = math.sin(tTilt * math.pi) * 0.38 * tiltDir
+		end
+		if pet:GetAttribute("Talking") then
+			nod = math.sin(now * 11) * 0.07
+		end
+	end
+	pet:PivotTo(
+		CFrame.lookAt(position + Vector3.new(0, lift, 0), camera.CFrame.Position)
+			* CFrame.Angles(0, 0.35 + sway + spin, tilt)
+			* CFrame.Angles(nod, 0, nod * 0.6)
+	)
 end)

@@ -170,6 +170,7 @@ local coinBurstEvent: BindableEvent? = if hudJuiceScript
 	else nil
 
 local openPickerButton = hud:WaitForChild("OpenPickerButton") :: TextButton
+local firstBuildPointer = hud:FindFirstChild("FirstBuildPointer") :: Frame?
 local autoNextBar = openPickerButton:FindFirstChild("AutoNextBar") :: Frame?
 local autoNextFill = if autoNextBar then autoNextBar:FindFirstChild("Fill") :: Frame? else nil
 
@@ -350,6 +351,7 @@ local inFlightByCard: { [string]: boolean } = {}
 local offer: { string } = {} -- card ids the server dealt, in display order
 local reviewOpen = false
 local reviewCount = 0
+local firstBuildDone = false
 local openWindow: ("Shop" | "Passes" | "Pets")? = nil
 
 local activeDisplayBuildId: number? = nil
@@ -477,6 +479,32 @@ local function syncPanelVisibility()
 	end
 	cardPickerFrame.Visible = showPicker
 	openPickerButton.Visible = not modalOpen and reviewOpen
+	if firstBuildPointer then
+		local shouldGuide = showPicker and not firstBuildDone and playerData.VibeCoin == 0 and next(playerData.AppsShipped) == nil and activeCount == 0
+		if shouldGuide then
+			local targetBtn: TextButton? = nil
+			local bestOrder = math.huge
+			for cardId, btn in pairs(cardButtons) do
+				if btn.Visible and isCardUnlocked(cardId) and btn.LayoutOrder < bestOrder then
+					bestOrder = btn.LayoutOrder
+					targetBtn = btn
+				end
+			end
+			if targetBtn then
+				task.defer(function()
+					if not firstBuildPointer or not targetBtn or not cardPickerFrame.Visible or firstBuildDone then return end
+					local p = targetBtn.AbsolutePosition - hud.AbsolutePosition
+					local s = targetBtn.AbsoluteSize
+					firstBuildPointer.Position = UDim2.fromOffset(p.X + s.X * 0.80, p.Y + s.Y * 0.90)
+					firstBuildPointer.Visible = true
+				end)
+			else
+				firstBuildPointer.Visible = false
+			end
+		else
+			firstBuildPointer.Visible = false
+		end
+	end
 	reviewToastFrame.Visible = not modalOpen and reviewOpen
 	buildProgressFrame.Visible = not modalOpen and not reviewOpen and not showPicker and activeCount > 0
 end
@@ -857,6 +885,8 @@ local function handleCardTap(cardId: string, button: TextButton)
 	end
 	if result.Ok and typeof(result.Build) == "table" then
 		local build = result.Build :: BuildInfo
+		firstBuildDone = true
+		if firstBuildPointer then firstBuildPointer.Visible = false end
 		activeBuilds[build.BuildId] = build
 		refreshTopBar()
 		showOfferedCards()

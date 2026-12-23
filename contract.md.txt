@@ -149,6 +149,7 @@ Roblox does not copy StarterGui without a character, so `Main` copies everything
 - `Services > PetShop` checks both. The pet equipped when a build starts gives every bonus for that build. It is saved as `PetId` in the build, which the client also receives in `RequestBuild` and `GetState`.
 - VibeCoin only, fixed prices, never random.
 - Sound: `SoundService > SFX > PetVoice`. PetClient bends it into a different cheer per pet, for every finished build and when a pet is equipped.
+- Speech: `StarterPlayerScripts > PetTalk` types a line from `Shared > PetLines` into `StarterGui > PetSpeech`, with garbled babble (`SFX > PetTalk`) and a moving mouth. PetClient names the pet `workspace.DeskPet` with attributes `PetId` and `Talking`.
 - Client: `StarterPlayerScripts > PetClient`, `TycoonHUD > PetsWindow`, `TycoonHUD > SideRight > PetsButton`.
 
 ## App Income (passive, works while AFK)

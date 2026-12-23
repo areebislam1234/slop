@@ -262,3 +262,40 @@ end
 		launchCoin(startPos, endPos, stagger * (i - 1), flight)
 	end
 end)
+
+-- Bounce any Brief 3 panel once when its green ReadyDot turns visible.
+for _, desc in hud:GetDescendants() do
+	if desc.Name == "ReadyDot" and desc:IsA("GuiObject") and desc.Parent and desc.Parent:IsA("GuiObject") then
+		local parentGui = desc.Parent :: GuiObject
+		desc:GetPropertyChangedSignal("Visible"):Connect(function()
+			if desc.Visible then
+				popFrom(parentGui, 1.15)
+			end
+		end)
+	end
+end
+
+-- Bouncing guide on the player's very first build (respects ReducedMotionEnabled).
+local guide = hud:FindFirstChild("FirstBuildPointer") :: GuiObject?
+if guide then
+	local guideConn: RBXScriptConnection? = nil
+	local function syncGuide()
+		if guideConn then guideConn:Disconnect(); guideConn = nil end
+		local sc = getScale(guide)
+		if not guide.Visible or GuiService.ReducedMotionEnabled then
+			sc.Scale = 1
+			return
+		end
+		local t0 = os.clock()
+		guideConn = RunService.Heartbeat:Connect(function()
+			if not guide.Visible then
+				if guideConn then guideConn:Disconnect(); guideConn = nil end
+				return
+			end
+			sc.Scale = 1 + math.sin((os.clock() - t0) * 6) * 0.08
+			guide.Rotation = math.sin((os.clock() - t0) * 3) * 4
+		end)
+	end
+	guide:GetPropertyChangedSignal("Visible"):Connect(syncGuide)
+	syncGuide()
+end
