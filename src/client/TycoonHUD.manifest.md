@@ -737,19 +737,21 @@ Exported from Studio place `speedyo565's Place` (placeId `847972087`, universeId
 
 | Name | SoundId | Volume | PlaybackSpeed | Looped |
 |---|---|---|---|---|
-| `ButtonClick` | `rbxassetid://89595070232351` | 0.50 | 1.00 | `false` |
-| `BuildComplete` | `rbxassetid://96659579913194` | 0.60 | 1.00 | `false` |
-| `CoinChaChing` | `rbxassetid://1169806635` | 0.65 | 1.00 | `false` |
-| `UnlockSuccess` | `rbxassetid://134959003375403` | 0.60 | 1.00 | `false` |
-| `LockedBump` | `rbxassetid://9125746460` | 0.45 | 0.78 | `false` |
-| `PetVoice` | `rbxasset://sounds/electronicpingshort.wav` | 0.24 | 1.00 | `false` |
-| `PetConfused` | `rbxasset://sounds/electronicpingshort.wav` | 0.18 | 0.85 | `false` |
-| `PetTalk` | `rbxasset://sounds/electronicpingshort.wav` | 0.16 | 1.00 | `false` |
-| `BugSquash` | `rbxasset://sounds/Kerplunk.wav` | 0.35 | 1.00 | `false` |
-| `WheelTick` | `rbxasset://sounds/electronicpingshort.wav` | 0.14 | 1.65 | `false` |
-| `StreakClaim` | `rbxassetid://134959003375403` | 0.52 | 1.12 | `false` |
-| `ComboBuild` | `rbxassetid://134959003375403` | 0.55 | 1.28 | `false` |
-| `RaceStart` | `rbxasset://sounds/electronicpingshort.wav` | 0.26 | 1.35 | `false` |
+| `ButtonClick` | `rbxassetid://89595070232351` | 0.50 | 1.18 | `false` |
+| `BuildComplete` | `rbxassetid://96659579913194` | 0.60 | 1.12 | `false` |
+| `CoinChaChing` | `rbxassetid://1169806635` | 0.65 | 1.14 | `false` |
+| `UnlockSuccess` | `rbxassetid://134959003375403` | 0.60 | 1.12 | `false` |
+| `LockedBump` | `rbxassetid://9125746460` | 0.45 | 1.02 | `false` |
+| `PetVoice` | `rbxasset://sounds/electronicpingshort.wav` | 0.24 | 1.08 | `false` |
+| `PetConfused` | `rbxasset://sounds/electronicpingshort.wav` | 0.18 | 1.18 | `false` |
+| `PetTalk` | `rbxasset://sounds/electronicpingshort.wav` | 0.16 | 1.08 | `false` |
+| `BugSquash` | `rbxasset://sounds/Kerplunk.wav` | 0.35 | 1.32 | `false` |
+| `WheelTick` | `rbxasset://sounds/electronicpingshort.wav` | 0.14 | 1.85 | `false` |
+| `StreakClaim` | `rbxassetid://134959003375403` | 0.52 | 1.18 | `false` |
+| `ComboBuild` | `rbxassetid://134959003375403` | 0.55 | 1.36 | `false` |
+| `RaceStart` | `rbxasset://sounds/electronicpingshort.wav` | 0.26 | 1.50 | `false` |
+
+*(All 13 SFX carry a bright `EqualizerSoundEffect` lifting highs `+2..+5 dB` and trimming muddy lows `-2..-5 dB`; `PetTalk` `FlangeSoundEffect` dialed down to `Depth=0.14, Mix=0.18, Rate=4.5`.)*
 
 ## Phase 3 Hidden Multiplayer Windows (`StarterGui > TycoonHUD`, all `Visible = false`)
 

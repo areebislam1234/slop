@@ -2,6 +2,7 @@
 -- The daily streak: fills in the 7-day window and its side panel, and celebrates a claim. Show only: the server gives the rewards.
 -- TycoonClient opens and closes the window and flies the coins.
 local Debris = game:GetService("Debris")
+local Debris = game:GetService("Debris")
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -186,8 +187,14 @@ end
 
 local function celebrate(cell: Frame, reward: Streak.Reward)
 	local isBig = reward.Day == DAYS
-	claimSfx.PlaybackSpeed = 0.94 + reward.Day * 0.04 -- a little higher every day
-	claimSfx:Play()
+	local pop = claimSfx:Clone()
+	pop.PlaybackSpeed = claimSfx.PlaybackSpeed * (0.98 + reward.Day * 0.04) -- climbs brightly from Day 1
+	pop.Parent = sfx
+	pop:Play()
+	Debris:AddItem(pop, if claimSfx.TimeLength > 0 then claimSfx.TimeLength + 1 else 4)
+	pop.Ended:Once(function()
+		pop:Destroy()
+	end)
 	if isBig then
 		rareSfx:Play()
 	end

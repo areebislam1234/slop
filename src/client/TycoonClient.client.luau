@@ -89,6 +89,7 @@ local BuildStats = require(ReplicatedStorage.Shared:WaitForChild("BuildStats"))
 local GameConfig = require(ReplicatedStorage.Shared:WaitForChild("GameConfig"))
 local Streak = require(ReplicatedStorage.Shared:WaitForChild("Streak"))
 local Ideas = require(ReplicatedStorage.Shared:WaitForChild("Ideas"))
+local Startup = require(ReplicatedStorage.Shared:WaitForChild("Startup"))
 local Swarm = require(ReplicatedStorage.Shared:WaitForChild("Swarm"))
 local Tiers = require(ReplicatedStorage.Shared:WaitForChild("Tiers"))
 local AFFORDABLE_GRADIENT = UITheme.Button("Reward")
@@ -260,11 +261,11 @@ type SfxProfile = {
 }
 
 local SFX_PROFILES: { [string]: SfxProfile } = {
-	ButtonClick = { pitchMin = 0.90, pitchMax = 1.12, volMin = 0.88, volMax = 1.04, minDelta = 0.05 },
-	BuildComplete = { pitchMin = 0.95, pitchMax = 1.07, volMin = 0.92, volMax = 1.04, minDelta = 0.03 },
-	CoinChaChing = { pitchMin = 0.93, pitchMax = 1.10, volMin = 0.90, volMax = 1.05, minDelta = 0.04 },
-	UnlockSuccess = { pitchMin = 0.97, pitchMax = 1.05, volMin = 0.94, volMax = 1.04, minDelta = 0.02 },
-	LockedBump = { pitchMin = 0.92, pitchMax = 1.08, volMin = 0.90, volMax = 1.05, minDelta = 0.04 },
+	ButtonClick = { pitchMin = 0.98, pitchMax = 1.18, volMin = 0.92, volMax = 1.04, minDelta = 0.05 },
+	BuildComplete = { pitchMin = 1.00, pitchMax = 1.12, volMin = 0.94, volMax = 1.04, minDelta = 0.03 },
+	CoinChaChing = { pitchMin = 1.00, pitchMax = 1.16, volMin = 0.94, volMax = 1.05, minDelta = 0.04 },
+	UnlockSuccess = { pitchMin = 1.00, pitchMax = 1.10, volMin = 0.95, volMax = 1.04, minDelta = 0.02 },
+	LockedBump = { pitchMin = 0.98, pitchMax = 1.12, volMin = 0.90, volMax = 1.02, minDelta = 0.04 },
 }
 
 local sfxRng = Random.new()
@@ -796,6 +797,7 @@ local function refreshBuildNumbers(button: TextButton, cardId: string)
 	local mult = BuildStats.CoinMult(playerData, playerData.EquippedPet)
 		* (if playerData.BoostSeconds > 0 or boostsLeft() > 0 then GameConfig.BoostMult else 1)
 		* (if cardId == goldenCard then GameConfig.GoldenMult else 1)
+		* Startup.CoinMult(hud:GetAttribute("Teammates") or 0) -- set by StartupClient
 	local seconds = BuildStats.Seconds(playerData, tierName)
 	local swarmCost = 0
 	if hud:GetAttribute("SwarmOn") then -- set by SwarmClient
@@ -1195,6 +1197,7 @@ for _, child in ipairs(cardsGrid:GetChildren()) do
 end
 
 hud:GetAttributeChangedSignal("SwarmOn"):Connect(refreshCardStates)
+hud:GetAttributeChangedSignal("Teammates"):Connect(refreshCardStates)
 
 openPickerButton.Activated:Connect(function()
 	playSfx(buttonClickSfx)

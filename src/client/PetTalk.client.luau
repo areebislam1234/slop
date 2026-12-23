@@ -24,7 +24,7 @@ local talkSound = sfx:WaitForChild("PetTalk") :: Sound
 local LETTERS_PER_SECOND = 24
 local STAY_SECONDS = 2.5 -- after the last letter
 local CHEER_SECONDS = 0.8 -- the pet cheers first, then talks
-local TALK_PITCH: { [string]: number } = { Byte = 1.7, Zippy = 2.4, Dozer = 0.95, Nova = 1.3 }
+local TALK_PITCH: { [string]: number } = { Byte = 1.9, Zippy = 2.55, Dozer = 1.28, Nova = 1.58 }
 
 local LOUDER: { [string]: number } = { Byte = 2 } -- same as in PetClient
 
@@ -79,8 +79,8 @@ local function say(pet: Instance, kind: string)
 		end
 		local letter = line:sub(i, i):lower()
 		if letter:match("%a") then
-			local pitch = TALK_PITCH[petId] * (0.8 + (letter:byte() - 97) / 25 * 0.55)
-			task.spawn(syllable, pitch, pitch * (if letter:match("[aeiou]") then 1.3 else 0.85), LOUDER[petId] or 1)
+			local pitch = TALK_PITCH[petId] * (0.95 + (letter:byte() - 97) / 25 * 0.5)
+			task.spawn(syllable, pitch, pitch * (if letter:match("[aeiou]") then 1.3 else 0.96), LOUDER[petId] or 1)
 		end
 		task.wait(2 / LETTERS_PER_SECOND)
 		if speechCount ~= thisSpeech then

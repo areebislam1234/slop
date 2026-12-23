@@ -29,15 +29,15 @@ local WIDE_EYE_SECONDS = 0.65
 
 -- Each note slides from one pitch to another: { start time, seconds, pitch from, pitch to }.
 local CHEERS: { [string]: { { number } } } = {
-	Byte = { { 0, 0.12, 1.5, 1.9 }, { 0.14, 0.30, 1.9, 2.9 } }, -- "mrr-OW!"
-	Zippy = { { 0, 0.07, 2.6, 3.0 }, { 0.09, 0.07, 2.6, 3.0 }, { 0.2, 0.28, 2.8, 4.4 } }, -- "yip-yip-YEEE!"
-	Dozer = { { 0, 0.20, 0.95, 0.8 }, { 0.26, 0.36, 0.95, 1.3 } }, -- "hoo-hooo?"
-	Nova = { { 0, 0.10, 1.2, 1.2 }, { 0.12, 0.10, 1.5, 1.5 }, { 0.24, 0.10, 1.8, 1.8 }, { 0.36, 0.36, 2.4, 2.7 } }, -- "ta-da-da-DAAA!"
+	Byte = { { 0, 0.11, 1.75, 2.2 }, { 0.13, 0.28, 2.2, 3.2 } }, -- "mrr-OW!"
+	Zippy = { { 0, 0.06, 2.8, 3.2 }, { 0.08, 0.06, 2.9, 3.3 }, { 0.18, 0.26, 3.1, 4.5 } }, -- "yip-yip-YEEE!"
+	Dozer = { { 0, 0.16, 1.25, 1.5 }, { 0.20, 0.30, 1.5, 1.85 } }, -- bright rising "hoo-HOO!"
+	Nova = { { 0, 0.09, 1.5, 1.5 }, { 0.11, 0.09, 1.89, 1.89 }, { 0.22, 0.09, 2.25, 2.25 }, { 0.33, 0.34, 3.0, 3.3 } }, -- bright major chord
 }
 local LOUDER: { [string]: number } = { Byte = 2 } -- the cat was too quiet; CoinChaChing must stay the loudest SFX
 local CONFUSED_NOTES: { { number } } = {
-	{ 0, 0.14, 1.15, 0.82 },
-	{ 0.18, 0.20, 0.86, 1.12 },
+	{ 0, 0.12, 1.35, 1.15 },
+	{ 0.14, 0.18, 1.25, 1.65 },
 }
 
 local rng = Random.new()
