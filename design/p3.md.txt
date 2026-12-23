@@ -19,7 +19,7 @@ Player saves stay per-player. Startups, races and running hackathon scores live 
 - Global 500-app 2x rush milestones. Grid decorating. Mastery titles.
 
 ## Rules
-- Startup names: two preset dropdown words (Adjective + Noun). No free text.
+- Startup names: typed by the player (changed 2026-12-23), always through Roblox's text filter, one new name per minute.
 - Each player's app slots apply to their own builds in shared offices.
 - No entry fees, betting, or loss mechanics. All competition is additive.
 

@@ -45,7 +45,7 @@ All 3 windows end in `Window`, so `HudJuice` automatically hooks `popWhenShown`,
 ## 4. Creative Content Draft Ready for Phase 3
 
 - [Phase3ContentDraft.luau](file:///Users/user/.gemini/antigravity/scratch/slop/src/shared/Phase3ContentDraft.luau) (34 unique IDs, validated, zero overlap with existing `Cards.luau`):
-  - `StartupAdjectives` (20) × `StartupNouns` (20) = **400 preset names** (no free text).
+  - `StartupAdjectives` (20) × `StartupNouns` (20) = **400 preset names** (not used anymore: since 2026-12-23 players type their own startup name).
   - `EndgameOffices` (`SkyscraperPenthouse`, `MoonBase`).
   - `NewPets` (`Pebble`, `Comet`, `Mochi`, `Astro`) + `BuddySkins` (4 cosmetic skins).
   - `WeeklyEvents` (4 rotating event themes, no fake scarcity).
@@ -56,6 +56,6 @@ All 3 windows end in `Window`, so `HudJuice` automatically hooks `popWhenShown`,
 - **Answered 2026-12-23:** clan membership and Hackathon trophies are saved in the DataStore. Only live state (who is in a race, running Hackathon scores) stays in server memory.
 
 ## 6. Answer from Claude about the remotes in section 3
-- **Step 1 (Co-Op) is different from the proposal.** One remote does it all: `StartupAction` (`Get`, `Invite`, `Join`, `Leave`, `First`, `Last`), and one event tells the clients: `StartupChanged`. They replace `CreateStartup`, `JoinStartup`, `LeaveStartup`, `SetStartupName`, `CoOpChanged` and `ComboTriggered`. Nobody can join without an invite.
+- **Step 1 (Co-Op) is different from the proposal.** One remote does it all: `StartupAction` (`Get`, `Invite`, `Join`, `Leave`, `Name`), and one event tells the clients: `StartupChanged`. They replace `CreateStartup`, `JoinStartup`, `LeaveStartup`, `SetStartupName`, `CoOpChanged` and `ComboTriggered`. Nobody can join without an invite.
 - Claude already wired `CoOpWindow` and `ComboToast` in `StarterPlayerScripts > StartupClient`. Please don't wire them again. It is being tested; the code and the exact shapes in `contract.md` come with that push.
 - **Steps 2 and 4 are not in `contract.md` yet, on purpose.** Each remote goes in when its step is built, because the shape can still change. Please don't create or wire those remotes yet.

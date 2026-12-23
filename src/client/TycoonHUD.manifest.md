@@ -755,7 +755,7 @@ Exported from Studio place `speedyo565's Place` (placeId `847972087`, universeId
 
 ## Phase 3 Hidden Multiplayer Windows (`StarterGui > TycoonHUD`, all `Visible = false`)
 
-- `CoOpWindow` (`Frame`, `ZIndex=4`, `UITheme.Glass` + rotating `NeonEdge`, `UITheme.Header("Choose")`) — preset Adjective+Noun name builder (`TURBO ▼` / `STUDIO ▼`), 4-seat strip, `LEAVE` / `CREATE`.
+- `CoOpWindow` (`Frame`, `ZIndex=4`, `UITheme.Glass` + rotating `NeonEdge`, `UITheme.Header("Choose")`) — typed startup name (`NameBar.NameBox` TextBox + `RenameButton`), 4-seat strip, `LEAVE` / `CREATE`.
 - `SocialWindow` (`Frame`, `ZIndex=4`, `UITheme.Glass` + rotating `NeonEdge`, `UITheme.Header("Choose")`) — `VisitCard`, `GiftCard`, `RaceCard` (`Vibe Off 1v1`), `StatusLabel`.
 - `ClansWindow` (`Frame`, `ZIndex=4`, `UITheme.Glass` + rotating `NeonEdge`, `UITheme.Header("Working")`) — `ClanCard`, `HackathonCard`, `GlobalMilestoneCard.GlobalBar` (`0 / 500 Apps`).
 - `ComboToast` (`Frame`, `ZIndex=12`, `Pos={0.5, 0}, {0.015, 0}`, `UITheme.Glass` + `NeonEdge`) — `"⚡ 2x COMBO BUILD!"`.

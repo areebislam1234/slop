@@ -26,7 +26,7 @@ The server decides everything. The client only sends a card Id and shows what co
 | FindSecret | RemoteFunction | client to server | `name: string` (`Duck`, `Mug`, `Plant`) | `Result` |
 | GetLeaders | RemoteFunction | client to server | `board: string` (`CoinsEarned`, `BuildsDone`, `Rebirths`) | `{ { UserId, Name, Score } }`, or nil |
 | FinishTutorial | RemoteFunction | client to server | nothing. The tutorial was finished or skipped | `Result` |
-| StartupAction | RemoteFunction | client to server | `action: string, value: any?`: `Get`; `Invite` (UserId); `Join` (the host's UserId); `Leave`; `First` or `Last` (place in the word list, host only) | `{ Ok, Reason?, State: StartupState? }` (`State` for `Get`) |
+| StartupAction | RemoteFunction | client to server | `action: string, value: any?`: `Get`; `Invite` (UserId); `Join` (the host's UserId); `Leave`; `Name` (the typed name, host only) | `{ Ok, Reason?, State: StartupState?, Name: string? }` (`State` for `Get`, `Name` for `Name`) |
 | StartupChanged | RemoteEvent | server to client | `StartupState?, combo: { With: string, Coins: number }?`. `Coins` is the rest of the double pay if that build was already done, else 0 | |
 | InviteNews | RemoteEvent | server to client | `kind: "Welcome" or "Friend" or "Inviter", reward: Reward` (as in `Result`) | |
 | TradeAction | RemoteFunction | client to server | `action: "Get"`, `"Offer", userId, give: {item}, want: {item}` (an empty `want` is a gift) or `"Accept", offerId` | `{ Ok, Reason?, State? }`. Reasons: `TooFast`, `NotReady`, `NotHere`, `OfferOpen`, `NoSpare`, `OfferGone`, `UnknownAction` |
@@ -77,10 +77,10 @@ Extra       = { Drop: Drop?, Combo: number, FiveStar: boolean, NewReview: boolea
 Drop        = { Tier: string, CardId: string?, Coins: number }   CardId for a new app, Coins for a spare
 Result      = { Ok: boolean, Reason: string?, Slice: number?, Reward: { Coins: number, Text: string, Drop: Drop? }? }
               SkillBonus: 0 to 0.5, already included in Payout
-StartupState = { HostId: number, First: number, Last: number, Members: {Member}, Invites: {Invite}, Others: {Other} }
+StartupState = { HostId: number, StartupName: string, Members: {Member}, Invites: {Invite}, Others: {Other} }
               HostId is you when you are alone; Members always has you
 Member      = { UserId, Name, PetId, City, ComboUntil: number, Build: { CardId, IdeaId?, StartTime, EndTime }? }
-Invite      = { HostId, Name, First, Last, EndsAt }
+Invite      = { HostId, Name, StartupName, EndsAt }
 Other       = { UserId, Name, Busy: boolean, InvitedUntil: number }
 TradeState  = { People: { { UserId, Name, ShinyApps, RainbowApps } }, OpenUntil: number,
                 Incoming: { { Id, Name, Give: {item}, Want: {item}, EndsAt } } }   OpenUntil: when your own offer ends, 0 without one
@@ -99,7 +99,7 @@ StartTime and EndTime use `workspace:GetServerTimeNow()`. Compare them with that
 | Upgrades | `List`, `Cost(id, level)`, `TimeCut(levels)`, `CoinBonus(levels)`, `IncomeMult(levels)`, `DeskName(tier)`, `Effect(id, level)` |
 | BuildStats | `Seconds(data, tierName)`, `CoinMult(data, petId)`: every build bonus in one place. The server builds with it; the cards show it. |
 | Swarm | `RebirthsNeeded`, `TimeMult`, `IsUnlocked(rebirths)`, `Cost(data, tierName)`, `PaysBack(cost)` |
-| Startup | Co-Op numbers (`MaxMembers`, `TeammateBonus`, `ComboSeconds`, `ComboMult`, `InviteSeconds`), the name words `FirstWords` and `LastWords`, `CoinMult(teammates)` |
+| Startup | Co-Op numbers (`MaxMembers`, `TeammateBonus`, `ComboSeconds`, `ComboMult`, `InviteSeconds`), `MinNameLength`, `MaxNameLength`, `RenameSeconds`, `RetrySeconds`, `CleanName(text)`, `CoinMult(teammates)` |
 | Invite | Friend invite rewards: `BuildsNeeded`, `MaxFriends`, `Welcome`, `Reward`, `LookFriends`, `LookId` |
 | Events | `Rush(now)`: the rush, if it is running, and the seconds left. `Theme(now)`, `WeekLeft(now)`, and what each rush does |
 | Versions | Shiny and Rainbow apps: `List` (chance, income), `Copies`, `IncomeMult`, `CanGive`, `IsUnfair`, `Pages` |
@@ -176,6 +176,7 @@ StartTime and EndTime use `workspace:GetServerTimeNow()`. Compare them with that
 | DayClaimed, WeekClaimed, GoalsClaimed | {} | `{ [goalId]: true }` |
 | Season, SeasonApps, SeasonClaimed | 0, 0, {} | Start over when `Goals.Season` goes up |
 | Looks, EquippedLooks | {}, `{ City, Mug }` | Owned and worn looks |
+| StartupName | `""` | The startup name the player typed. Always send it through the text filter before anyone sees it |
 | Title | `""` | Id of the title the player wears (goals of kind `Title`), or `""` |
 | CodesUsed, Secrets | {} | Each pays once |
 | Premium, Passes | false, {} | Checked with Roblox on every join |
@@ -364,13 +365,15 @@ Builds 1 to 3 of a new player use `WelcomeLuck`: 100%, then at least 50%, then a
 After that, the server first checks `ZeroChance` (Common 10%, all others 0%). Otherwise it rolls a whole number from the tier's MinPayout (at least 1) to MaxPayout.
 
 ## Co-Op Startups (Phase 3 Step 1)
-- `Services > Startups` owns the teams. They live in server memory only: nothing is saved, and there are no new data keys.
+- `Services > Startups` owns the teams. They live in server memory only. Only the player's own startup name is saved (`StartupName`).
 - 2 to 4 players in one server. Only the host invites, and nobody joins without an invite (it lasts 60 seconds).
 - Everybody keeps their own coins, apps, slots and desk. Since there are no characters, the shared office is: the host's city in the window, and teammates' pets beside the monitor with what they are building.
 - Builds pay +15% per teammate, counted when the build starts. Income and gifts are not changed.
 - Combo Build: two teammates start builds within 10 seconds, and both pay 2x. Each build can combo once. If the first one was already done, that player gets the rest at once.
 - The host leaving closes the startup: the others are back in their own office. Nobody loses anything.
-- Names are two preset words. No free text.
+- Players type their own startup name (2 to 20 letters), in `CoOpWindow > NameBar > NameBox`. Until then it is "<display name>'s Startup".
+- The server sends every typed name through Roblox's text filter, also a saved one on join. If the filter changes it or is down, the name isn't used. One new name per 60 seconds, because Roblox limits games where names work as a chat. Never show typed text that skipped this.
+- `Name` reasons: `NotHost`, `BadName`, `TooSoon`, `NotAllowed`, `TryLater`.
 - `StartupClient` sets the attributes `Teammates` (number, used for the payouts on the cards) and `HostCity` (a look Id, or nil) on `TycoonHUD`.
 
 ## Friend invites

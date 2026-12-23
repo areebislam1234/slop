@@ -64,6 +64,7 @@ export type Data = {
 	Looks: { [string]: boolean },
 	EquippedLooks: { [string]: string }, -- one per kind
 	Title: string, -- the Id of the title in Shared.Goals the player wears, or ""
+	StartupName: string, -- typed by the player; it must go through the text filter again before anyone sees it
 	CodesUsed: { [string]: boolean },
 	ShinyApps: { [string]: number }, -- copies of each app; see Shared.Versions
 	RainbowApps: { [string]: number },
@@ -137,6 +138,7 @@ function Profile.New(): Data
 		Looks = {},
 		EquippedLooks = table.clone(Looks.Start) :: { [string]: string },
 		Title = "",
+		StartupName = "",
 		CodesUsed = {},
 		Secrets = {},
 		TutorialDone = false,

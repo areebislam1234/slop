@@ -641,10 +641,36 @@ tests["Startups: only an invite gets you in, and four is the most"] = function()
 		assert(Startups.Join(b, a.UserId, 1).Ok and Startups.Join(c, a.UserId, 1).Ok and Startups.Join(d, a.UserId, 1).Ok)
 		assert(Startups.Join(e, a.UserId, 1).Reason == "Full" and Startups.Teammates(a) == 3 and Startups.Teammates(e) == 0)
 		assert(Startups.Invite(b, f.UserId, 1).Reason == "NotHost" and Startups.Invite(f, b.UserId, 1).Reason == "InAStartup")
-		assert(not Startups.Rename(b, "First", 2).Ok and Startups.Rename(a, "First", 2).Ok)
-		for _, bad in { 0, 1.5, 99, 0 / 0, "2" } :: { any } do
-			assert(not Startups.Rename(a, "Last", bad).Ok)
+	end)
+end
+
+tests["Startups: typed names are checked, filtered, and only the host's counts"] = function()
+	withPlayers(2, function(a, b)
+		local asked = 0
+		local function filter(text: string): string?
+			asked += 1
+			return if text == "outage" then nil else (text:gsub("rude", "####"))
 		end
+		local function nameOf(player: any): string
+			return Startups.StateFor(player, 0, function()
+				return {}
+			end).StartupName
+		end
+		local first = nameOf(a)
+		for _, bad in { "", " ", "x", " x ", string.rep("a", Startup.MaxNameLength + 1), string.rep("a", 100_000), "ab\255", 5, 0 / 0, {}, false } :: { any } do
+			assert(Startups.Rename(a, bad, 0, filter).Reason == "BadName")
+		end
+		assert(asked == 0 and nameOf(a) == first)
+		assert(Startups.Rename(a, "a rude name", 0, filter).Reason == "NotAllowed" and nameOf(a) == first)
+		assert(Startups.Rename(a, "Too Quick", 1, filter).Reason == "TooSoon")
+		assert(Startups.Rename(a, "outage", 100, filter).Reason == "TryLater" and nameOf(a) == first)
+		assert(Startups.Rename(a, "  Waffle \n  Rocket 🚀 ", 200, filter).Ok and nameOf(a) == "Waffle Rocket 🚀")
+		assert(Startups.Rename(a, "Chatty", 200 + Startup.RenameSeconds - 1, filter).Reason == "TooSoon")
+		assert(Startups.Rename(b, "Bee Team", 0, filter).Ok)
+		Startups.Invite(a, b.UserId, 0)
+		assert(Startups.Join(b, a.UserId, 1).Ok and nameOf(b) == "Waffle Rocket 🚀")
+		assert(Startups.Rename(b, "Mine Now", 300, filter).Reason == "NotHost")
+		assert(Startups.Leave(b).Ok and nameOf(b) == "Bee Team") -- their own name is back
 	end)
 end
 

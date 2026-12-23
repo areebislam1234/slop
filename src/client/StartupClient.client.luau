@@ -43,12 +43,9 @@ for _, prompt in Daily.Prompts do
 	appNames[prompt.Id] = prompt.Name
 end
 
-local state: any = { HostId = player.UserId, First = 1, Last = 1, Members = {}, Invites = {}, Others = {} }
+local state: any = { HostId = player.UserId, StartupName = "", Members = {}, Invites = {}, Others = {} }
 local leaving = false -- the player pressed LEAVE, so no news about it
 
-local function teamName(startup: any): string
-	return Startup.FirstWords[startup.First] .. " " .. Startup.LastWords[startup.Last]
-end
 local function ask(action: string, value: any?): boolean
 	local ok, result = pcall(Remotes.StartupAction.InvokeServer, Remotes.StartupAction, action, value)
 	if ok and result.Ok then
@@ -61,14 +58,69 @@ end
 
 local showPage: (people: boolean) -> ()
 
+-- The name is typed right in the bar. RENAME puts the cursor there, which also opens the keyboard on phones and consoles.
+local NAME_PROBLEMS: { [string]: string } = {
+	BadName = string.format("Use %d to %d letters", Startup.MinNameLength, Startup.MaxNameLength),
+	NotAllowed = "Roblox doesn't allow that. Try another!",
+	TooSoon = "One new name a minute. Try again soon!",
+	TryLater = "That didn't work. Try again soon!",
+}
+local nameBox = nameBar:WaitForChild("NameBox") :: TextBox
+local nameTitle = nameBar:WaitForChild("NameTitle") :: TextLabel
+local nameNote = 0
+local function noteName(text: string?, color: Color3?)
+	nameNote += 1
+	nameTitle.Text = text or "STARTUP NAME"
+	nameTitle.TextColor3 = color or UITheme.Muted
+end
+local function showName()
+	if not nameBox:IsFocused() then
+		nameBox.Text = state.StartupName
+	end
+end
+nameBox.Focused:Connect(function()
+	noteName(string.format("TYPE A NAME (UP TO %d LETTERS)", Startup.MaxNameLength), UITheme.Gold)
+	task.defer(function() -- all of it is selected, so typing replaces the old name
+		nameBox.CursorPosition = #nameBox.Text + 1
+		nameBox.SelectionStart = 1
+	end)
+end)
+nameBox:GetPropertyChangedSignal("Text"):Connect(function()
+	local letters = utf8.len(nameBox.Text)
+	if nameBox:IsFocused() and letters and letters > Startup.MaxNameLength then
+		nameBox.Text = nameBox.Text:sub(1, utf8.offset(nameBox.Text, Startup.MaxNameLength + 1) :: number - 1)
+	end
+end)
+nameBox.FocusLost:Connect(function(_, input)
+	local typed = nameBox.Text
+	noteName()
+	if typed == "" or typed == state.StartupName or (input and input.KeyCode == Enum.KeyCode.Escape) then
+		showName()
+		return
+	end
+	local ok, result = pcall(Remotes.StartupAction.InvokeServer, Remotes.StartupAction, "Name", typed)
+	if ok and result.Ok then
+		Kit.Play("UnlockSuccess")
+		noteName("NICE NAME!", UITheme.Good)
+	else
+		Kit.Play("LockedBump")
+		noteName(NAME_PROBLEMS[if ok then result.Reason else ""] or NAME_PROBLEMS.TryLater, UITheme.Bad)
+	end
+	showName()
+	local mine = nameNote
+	task.delay(4, function()
+		if mine == nameNote then
+			noteName()
+		end
+	end)
+end)
+
 local function fillTeam()
 	local isHost = state.HostId == player.UserId
 	local count = #state.Members
-	local first, last = Startup.FirstWords[state.First]:upper(), Startup.LastWords[state.Last]:upper()
-	nameBar.PreviewLabel.Text = first .. " " .. last
-	nameBar.AdjButton.Label.Text = first
-	nameBar.NounButton.Label.Text = last
-	nameBar.AdjButton.Visible, nameBar.NounButton.Visible = isHost, isHost
+	showName()
+	nameBox.TextEditable = isHost
+	nameBar.RenameButton.Visible = isHost
 	body.BonusBanner.Text = if count > 1
 		then string.format("+%d%% VibeCoin on every build! Start within %ds of a teammate: %dx COMBO!", (count - 1) * BONUS, Startup.ComboSeconds, Startup.ComboMult)
 		else string.format("+%d%% VibeCoin per teammate • %dx Combo Build within %ds!", BONUS, Startup.ComboMult, Startup.ComboSeconds)
@@ -93,7 +145,7 @@ local function fillPeople()
 	local alone = #state.Members <= 1
 	local back = Kit.Row(list, 0, {
 		Icon = "🚀",
-		Title = teamName(state),
+		Title = state.StartupName,
 		Sub = if alone then "Invite someone, or join their startup" else string.format("%d of %d seats taken", #state.Members, Startup.MaxMembers),
 		Button = function()
 			Kit.Play("ButtonClick")
@@ -106,7 +158,7 @@ local function fillPeople()
 			local row = Kit.Row(list, i, {
 				Icon = "📨",
 				Title = invite.Name .. " invited you!",
-				Sub = "Join " .. teamName(invite) .. ". You keep your own coins and apps.",
+				Sub = "Join " .. invite.StartupName .. ". You keep your own coins and apps.",
 				Tint = UITheme.Button("Reward"),
 				Button = function()
 					ask("Join", invite.HostId)
@@ -305,7 +357,7 @@ local function apply(new: any)
 	if is > was and is > 1 then
 		list.Visible = false -- back to the team, to see the new seat
 		Kit.Play("UnlockSuccess")
-		Kit.News(string.format("🤝 %s: +%d%% coins!", teamName(new), (is - 1) * BONUS))
+		Kit.News(string.format("🤝 %s: +%d%% coins!", new.StartupName, (is - 1) * BONUS))
 	elseif was > 1 and is == 1 and new.HostId ~= old.HostId and not leaving then
 		Kit.News("The team closed. You're back in your own office!")
 	end
@@ -317,11 +369,8 @@ end
 teamButton.Activated:Connect(function()
 	hud.OpenWindow:Fire("CoOp")
 end)
-nameBar.AdjButton.Activated:Connect(function()
-	ask("First", state.First % #Startup.FirstWords + 1)
-end)
-nameBar.NounButton.Activated:Connect(function()
-	ask("Last", state.Last % #Startup.LastWords + 1)
+nameBar.RenameButton.Activated:Connect(function()
+	nameBox:CaptureFocus()
 end)
 bottomRow.LeaveButton.Activated:Connect(function()
 	leaving = true

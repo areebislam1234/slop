@@ -1,11 +1,11 @@
 --!strict
--- The startups on this server: who is in which, invites, and Combo Builds. Nothing here is saved.
+-- The startups on this server: who is in which, invites, and Combo Builds. Only a player's startup name is saved, by Main.
 -- It never touches coins or remotes: Builds pays, and Main tells the players (OnChange).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Startup = require(ReplicatedStorage.Shared.Startup)
 
-export type Team = { Host: Player, Members: { Player }, First: number, Last: number }
+export type Team = { Host: Player, Members: { Player }, Name: string }
 export type Result = { Ok: boolean, Reason: string? }
 -- The parts of a build that matter here.
 export type TeamBuild = { StartTime: number, Combo: boolean, [string]: any }
@@ -14,11 +14,12 @@ local Startups = {}
 -- Called with every player whose screen may have to change. Main sets it.
 Startups.OnChange = function(_players: { Player }) end
 
-local rng = Random.new()
 local here: { Player } = {}
 local teamOf: { [Player]: Team } = {}
 local invites: { [Player]: { [Player]: number } } = {} -- [invited][host] = when it runs out
 local lastBuild: { [Player]: TeamBuild } = {}
+local ownName: { [Player]: string } = {} -- typed by the player and passed by the filter
+local renameAt: { [Player]: number } = {} -- when they may pick another name
 
 local function no(reason: string): Result
 	return { Ok = false, Reason = reason }
@@ -42,8 +43,7 @@ local function newTeam(host: Player): Team
 	local team: Team = {
 		Host = host,
 		Members = { host },
-		First = rng:NextInteger(1, #Startup.FirstWords),
-		Last = rng:NextInteger(1, #Startup.LastWords),
+		Name = ownName[host] or host.DisplayName .. "'s Startup",
 	}
 	teamOf[host] = team
 	return team
@@ -87,6 +87,8 @@ function Startups.RemovePlayer(player: Player)
 	teamOf[player] = nil
 	invites[player] = nil
 	lastBuild[player] = nil
+	ownName[player] = nil
+	renameAt[player] = nil
 	for _, list in invites do
 		list[player] = nil
 	end
@@ -145,17 +147,31 @@ function Startups.Leave(player: Player): Result
 	return { Ok = true }
 end
 
--- which: "First" or "Last". index: a place in that word list.
-function Startups.Rename(player: Player, which: "First" | "Last", index: unknown): Result
-	local team = teamOf[player]
-	if team.Host ~= player then
+-- text: what the player typed, so it can be anything.
+-- filter: Roblox's text filter. It can yield, and returns nil when it is down: then the name isn't used.
+function Startups.Rename(player: Player, text: unknown, now: number, filter: (string, number) -> string?): Result & { Name: string? }
+	local name = Startup.CleanName(text)
+	if teamOf[player].Host ~= player then
 		return no("NotHost")
-	elseif not Startup.IsWord(if which == "First" then Startup.FirstWords else Startup.LastWords, index) then
-		return no("UnknownWord")
+	elseif not name then
+		return no("BadName")
+	elseif (renameAt[player] or 0) > now then
+		return no("TooSoon")
 	end
-	team[which] = index :: number
+	renameAt[player] = now + Startup.RetrySeconds
+	local filtered = filter(name, player.UserId)
+	if not filtered then
+		return no("TryLater")
+	elseif filtered ~= name then
+		return no("NotAllowed") -- the filter put # over something
+	elseif not teamOf[player] or teamOf[player].Host ~= player then
+		return no("NotHost") -- left while the filter was thinking
+	end
+	renameAt[player] = now + Startup.RenameSeconds
+	ownName[player] = name
+	teamOf[player].Name = name
 	changed()
-	return { Ok = true }
+	return { Ok = true, Name = name }
 end
 
 -- Remembers a new build. If a teammate started one in the last few seconds and it isn't in a combo yet, both
@@ -191,7 +207,7 @@ function Startups.StateFor(player: Player, now: number, describe: (Player) -> { 
 	for host, endsAt in invites[player] or {} do
 		local theirs = teamOf[host]
 		if endsAt > now then
-			table.insert(waiting, { HostId = host.UserId, Name = host.DisplayName, First = theirs.First, Last = theirs.Last, EndsAt = endsAt })
+			table.insert(waiting, { HostId = host.UserId, Name = host.DisplayName, StartupName = theirs.Name, EndsAt = endsAt })
 		end
 	end
 	local others = {}
@@ -207,8 +223,7 @@ function Startups.StateFor(player: Player, now: number, describe: (Player) -> { 
 	end
 	return {
 		HostId = team.Host.UserId,
-		First = team.First,
-		Last = team.Last,
+		StartupName = team.Name,
 		Members = members,
 		Invites = waiting,
 		Others = others,

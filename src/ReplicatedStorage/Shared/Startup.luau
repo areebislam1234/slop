@@ -7,20 +7,21 @@ local Startup = {
 	ComboSeconds = 10, -- two teammates who start builds this close together get a Combo Build
 	ComboMult = 2, -- what both of those builds pay
 	InviteSeconds = 60,
+	MinNameLength = 2,
+	MaxNameLength = 20, -- letters
+	RenameSeconds = 60, -- between two new names. Roblox asks for this, so names can't be used as a chat
+	RetrySeconds = 5, -- after a name that was refused, which nobody saw
 }
 
--- A startup's name is one word from each list. Never free text.
-Startup.FirstWords = {
-	"Turbo", "Cozy", "Pixel", "Neon", "Bouncy", "Rocket", "Sunny", "Waffle", "Cosmic", "Mighty",
-	"Sparkly", "Snack", "Cloud", "Sleepy", "Super", "Fizzy", "Lunar", "Mega", "Tiny", "Zippy",
-}
-Startup.LastWords = {
-	"Studio", "Builders", "Toast", "Coders", "Sprockets", "Hamsters", "Lab", "Crew", "Arcade", "Comets",
-	"Widgets", "Cloud", "Pandas", "Pixels", "Rockets", "Makers", "Guild", "Forge", "Bots", "Stars",
-}
-
-function Startup.IsWord(words: { string }, index: unknown): boolean
-	return typeof(index) == "number" and words[index] ~= nil
+-- A startup's name as the player typed it, tidied up. Nil if it can't be a name.
+-- This checks only the shape: the server also sends every name through Roblox's text filter.
+function Startup.CleanName(text: unknown): string?
+	if typeof(text) ~= "string" or #text > Startup.MaxNameLength * 8 or not utf8.len(text) then
+		return nil
+	end
+	local name = text:gsub("[%s%c]+", " "):gsub("^ ", ""):gsub(" $", "")
+	local letters = utf8.len(name) :: number
+	return if letters >= Startup.MinNameLength and letters <= Startup.MaxNameLength then name else nil
 end
 
 function Startup.CoinMult(teammates: number): number

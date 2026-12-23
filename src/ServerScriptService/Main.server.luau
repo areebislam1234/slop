@@ -5,6 +5,7 @@ local AnalyticsService = game:GetService("AnalyticsService")
 local BadgeService = game:GetService("BadgeService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local StarterGui = game:GetService("StarterGui")
+local TextService = game:GetService("TextService")
 
 local Services = script.Parent.Services
 local Builds = require(Services.Builds)
@@ -77,6 +78,14 @@ Startups.OnChange = function(players: { Player })
 	end
 end
 
+-- Roblox's text filter, for everything a player typed that others can read. Nil when it is down.
+local function filterText(text: string, fromUserId: number): string?
+	local ok, filtered = pcall(function()
+		return TextService:FilterStringAsync(text, fromUserId):GetNonChatStringForBroadcastAsync()
+	end)
+	return if ok then filtered else nil
+end
+
 -- Does nothing for names that have no Roblox badge (yet).
 local function awardBadge(player: Player, name: string?)
 	local badgeId = if name then Products.Badges[name] or 0 else 0
@@ -114,6 +123,9 @@ local function addPlayer(player: Player)
 		Desks.ShowTier(player, data.Upgrades.DeskTier)
 		Offers.Deal(player)
 		Startups.AddPlayer(player)
+		if data.StartupName ~= "" then
+			task.spawn(Startups.Rename, player, data.StartupName, workspace:GetServerTimeNow(), filterText)
+		end
 		Trades.AddPlayer(player, data)
 		Invites.AddPlayer(player)
 	end
@@ -220,7 +232,7 @@ Remotes.EquipPet.OnServerInvoke = function(player: Player, petId: unknown)
 	return result
 end
 
--- action: "Get", "Invite", "Join", "Leave", "First" or "Last". Both values come from the client, so they can be anything.
+-- action: "Get", "Invite", "Join", "Leave" or "Name". Both values come from the client, so they can be anything.
 Remotes.StartupAction.OnServerInvoke = function(player: Player, action: unknown, value: unknown): any
 	if not RateLimiter.Allow(player, "StartupAction") then
 		return { Ok = false, Reason = "TooFast" }
@@ -236,8 +248,15 @@ Remotes.StartupAction.OnServerInvoke = function(player: Player, action: unknown,
 		return Startups.Join(player, value, now)
 	elseif action == "Leave" then
 		return Startups.Leave(player)
-	elseif action == "First" or action == "Last" then
-		return Startups.Rename(player, action, value)
+	elseif action == "Name" then
+		local result = Startups.Rename(player, value, now, filterText)
+		if result.Ok then
+			PlayerData.Change(player, function(data)
+				data.StartupName = result.Name :: string
+				return true
+			end)
+		end
+		return result
 	end
 	return { Ok = false, Reason = "UnknownAction" }
 end
