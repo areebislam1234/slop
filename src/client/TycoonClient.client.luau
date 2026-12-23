@@ -1,5 +1,6 @@
 --!strict
 local Debris = game:GetService("Debris")
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -10,7 +11,10 @@ local LOCAL_PLAYER = Players.LocalPlayer
 local REMOTE_WAIT_SECONDS = 5
 local REVIEW_SECONDS = 8 -- then the next prompts appear on their own
 local GET_STATE_MAX_ATTEMPTS = 30
-local COIN_SFX_DELAY_SECONDS = 0.12
+local COIN_STAGGER_SECONDS = 0.045
+local COIN_FLIGHT_SECONDS = 0.55
+local MAX_COIN_SFX_PLAYS = 5
+local DATA_SYNC_FALLBACK_SECONDS = 0.25
 
 type BuildInfo = {
 	BuildId: number,
@@ -23,6 +27,7 @@ type PlayerData = {
 	VibeCoin: number,
 	AppSlots: number,
 	UnlockedCards: { [string]: boolean },
+	Rebirths: number,
 }
 
 type ReviewPayload = {
@@ -57,6 +62,7 @@ type FooterStyle = {
 
 -- All HUD colors come from Shared.UITheme; see design/ui-style.md.
 local UITheme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UITheme"))
+local GameConfig = require(ReplicatedStorage.Shared:WaitForChild("GameConfig"))
 local AFFORDABLE_GRADIENT = UITheme.Button("Reward")
 local ZERO_PAYOUT_GRADIENT = UITheme.Button("Off")
 local FLASH_OK_COLOR = UITheme.Good
@@ -69,6 +75,14 @@ local function formatNumber(amount: number): string
 	local formatted = string.reverse(digits):gsub("(%d%d%d)", "%1,")
 	formatted = string.reverse(formatted):gsub("^,", "")
 	return sign .. formatted
+end
+
+-- 1,234 stays as it is; 2,500,000 becomes 2.5M. Rounds down so a goal never looks reached early.
+local function formatShort(amount: number): string
+	if amount >= 1_000_000 then
+		return string.format("%gM", math.floor(amount / 100_000) / 10)
+	end
+	return formatNumber(amount)
 end
 
 local function waitForChildOfClass(parent: Instance?, childName: string, className: string, label: string): Instance?
@@ -88,11 +102,26 @@ local function waitForChildOfClass(parent: Instance?, childName: string, classNa
 end
 
 local playerGui = LOCAL_PLAYER:WaitForChild("PlayerGui") :: PlayerGui
-local hud = playerGui:WaitForChild("TycoonHUD") :: ScreenGui
+local hud = playerGui:WaitForChild("TycoonHUD") :: SurfaceGui
 
 local topBar = hud:WaitForChild("TopBar") :: Frame
-local vibeCoinLabel = topBar:WaitForChild("VibeCoinBadge"):WaitForChild("VibeCoinLabel") :: TextLabel
+local vibeCoinBadge = (hud:FindFirstChild("VibeCoinBadge") or topBar:WaitForChild("VibeCoinBadge")) :: Frame
+local vibeCoinLabel = vibeCoinBadge:WaitForChild("VibeCoinLabel") :: TextLabel
 local slotsLabel = topBar:WaitForChild("SlotsBadge"):WaitForChild("SlotsLabel") :: TextLabel
+
+local rebirthPanel = hud:WaitForChild("RebirthPanel") :: Frame
+local goalPanel = hud:WaitForChild("GoalPanel") :: Frame
+
+local sideLeft = hud:FindFirstChild("SideLeft") :: Frame?
+local shopButton = if sideLeft then sideLeft:FindFirstChild("ShopButton") :: TextButton? else nil
+local passesButton = if sideLeft then sideLeft:FindFirstChild("PassesButton") :: TextButton? else nil
+local shopWindow = hud:FindFirstChild("ShopWindow") :: Frame?
+local passesWindow = hud:FindFirstChild("PassesWindow") :: Frame?
+
+local hudJuiceScript = hud:FindFirstChild("HudJuice")
+local coinBurstEvent: BindableEvent? = if hudJuiceScript
+	then (hudJuiceScript:WaitForChild("CoinBurst", REMOTE_WAIT_SECONDS) :: BindableEvent?)
+	else nil
 
 local openPickerButton = hud:WaitForChild("OpenPickerButton") :: TextButton
 
@@ -249,7 +278,12 @@ local playerData: PlayerData = {
 	VibeCoin = 0,
 	AppSlots = 1,
 	UnlockedCards = {},
+	Rebirths = 0,
 }
+local displayedVibeCoin = 0
+local coinAnimToken = 0
+local fallbackSyncToken = 0
+
 local activeBuilds: { [number]: BuildInfo } = {}
 local cardButtons: { [string]: TextButton } = {}
 local baseStrokeColors: { [TextButton]: Color3 } = {}
@@ -258,6 +292,7 @@ local inFlightByCard: { [string]: boolean } = {}
 local offer: { string } = {} -- card ids the server dealt, in display order
 local reviewOpen = false
 local reviewCount = 0
+local openWindow: ("Shop" | "Passes")? = nil
 
 local activeDisplayBuildId: number? = nil
 local progressTween: Tween? = nil
@@ -365,16 +400,30 @@ local function showOfferedCards()
 	end
 end
 
--- One thing on screen at a time: the review, then the prompts, then the progress bar.
+-- One thing on screen at a time: side modal window, review, prompts, or progress bar.
 local function syncPanelVisibility()
+	if shopWindow then
+		shopWindow.Visible = openWindow == "Shop"
+	end
+	if passesWindow then
+		passesWindow.Visible = openWindow == "Passes"
+	end
+
+	local modalOpen = openWindow ~= nil
 	local activeCount = countActiveBuilds()
-	local showPicker = not reviewOpen and #offer > 0 and activeCount < math.max(1, playerData.AppSlots)
+	local showPicker = not modalOpen and not reviewOpen and #offer > 0 and activeCount < math.max(1, playerData.AppSlots)
 	if showPicker and not cardPickerFrame.Visible then
 		showOfferedCards()
 	end
 	cardPickerFrame.Visible = showPicker
-	openPickerButton.Visible = reviewOpen
-	buildProgressFrame.Visible = not reviewOpen and not showPicker and activeCount > 0
+	openPickerButton.Visible = not modalOpen and reviewOpen
+	reviewToastFrame.Visible = not modalOpen and reviewOpen
+	buildProgressFrame.Visible = not modalOpen and not reviewOpen and not showPicker and activeCount > 0
+end
+
+local function setOpenWindow(target: ("Shop" | "Passes")?)
+	openWindow = if openWindow == target then nil else target
+	syncPanelVisibility()
 end
 
 local function dismissReviewToast()
@@ -388,11 +437,97 @@ local function dismissReviewToast()
 	syncPanelVisibility()
 end
 
+local function showProgress(panel: Frame, title: string, have: number, need: number)
+	local bar = panel:FindFirstChild("Bar") :: Frame
+	local ratio = math.clamp(have / need, 0, 1);
+	(panel:FindFirstChild("Title") :: TextLabel).Text = title;
+	(bar:FindFirstChild("Amount") :: TextLabel).Text = formatShort(math.min(have, need)) .. " / " .. formatShort(need)
+	TweenService:Create(bar:FindFirstChild("Fill") :: Frame, TweenInfo.new(0.4, Enum.EasingStyle.Quad), {
+		Size = UDim2.fromScale(ratio, 1),
+	}):Play()
+end
+
+-- The two goals the player is always working toward: the next rebirth and the cheapest locked app.
+local function refreshGoals()
+	local coins = playerData.VibeCoin
+	-- Later rebirths cost more; that price list arrives with the rebirth server code in Step 2.
+	showProgress(rebirthPanel, "REBIRTHS: " .. playerData.Rebirths, coins, GameConfig.FirstRebirthCost)
+
+	local nextCard: CardMeta? = nil
+	for cardId, meta in pairs(cardMetaById) do
+		if not isCardUnlocked(cardId) and (not nextCard or meta.unlockCost < nextCard.unlockCost) then
+			nextCard = meta
+		end
+	end
+	goalPanel.Visible = nextCard ~= nil
+	if nextCard then
+		showProgress(goalPanel, "NEXT: " .. nextCard.name, coins, nextCard.unlockCost)
+	end
+end
+
+local function refreshCoinLabel()
+	vibeCoinLabel.Text = "VibeCoin: " .. formatNumber(displayedVibeCoin)
+end
+
 local function refreshTopBar()
+	refreshGoals()
 	local maxSlots = math.max(1, math.floor(tonumber(playerData.AppSlots) or 1))
 	local freeSlots = math.max(0, maxSlots - countActiveBuilds())
-	vibeCoinLabel.Text = "VibeCoin: " .. formatNumber(tonumber(playerData.VibeCoin) or 0)
+	refreshCoinLabel()
 	slotsLabel.Text = string.format("Slots: %d/%d", freeSlots, maxSlots)
+end
+
+-- Cosmetic count-up synced to flying coins; final value is always exact server Data.VibeCoin.
+local function playPayoutCoins(payout: number)
+	if payout <= 0 then
+		coinAnimToken += 1
+		displayedVibeCoin = playerData.VibeCoin
+		refreshCoinLabel()
+		return
+	end
+
+	coinAnimToken += 1
+	local myToken = coinAnimToken
+	local targetCoin = playerData.VibeCoin
+	local startCoin = math.min(displayedVibeCoin, targetCoin)
+	if startCoin == targetCoin then
+		startCoin = math.max(0, targetCoin - payout)
+	end
+
+	if GuiService.ReducedMotionEnabled then
+		displayedVibeCoin = targetCoin
+		refreshCoinLabel()
+		playSfx(coinChaChingSfx)
+		return
+	end
+
+	local coinCount = math.clamp(math.floor(5 + payout / 280), 5, 12)
+	if coinBurstEvent then
+		coinBurstEvent:Fire(coinCount, COIN_STAGGER_SECONDS, COIN_FLIGHT_SECONDS)
+	end
+
+	local sfxStep = math.max(2, math.ceil(coinCount / MAX_COIN_SFX_PLAYS))
+	local sfxPlayed = 0
+	for i = 1, coinCount do
+		local landDelay = COIN_FLIGHT_SECONDS + COIN_STAGGER_SECONDS * (i - 1)
+		task.delay(landDelay, function()
+			if myToken ~= coinAnimToken then
+				return
+			end
+			if i == coinCount then
+				displayedVibeCoin = playerData.VibeCoin
+			else
+				local ratio = i / coinCount
+				displayedVibeCoin = startCoin + math.floor((targetCoin - startCoin) * ratio + 0.5)
+			end
+			refreshCoinLabel()
+
+			if (i - 1) % sfxStep == 0 and sfxPlayed < MAX_COIN_SFX_PLAYS then
+				sfxPlayed += 1
+				playSfx(coinChaChingSfx)
+			end
+		end)
+	end
 end
 
 local function refreshCardStates()
@@ -538,13 +673,17 @@ local function showReviewToast(payload: BuildCompletedPayload)
 
 	-- Slide slightly downward while HudJuice handles the bouncy pop-in scale.
 	reviewToastFrame.Position = toastEnterPosition
-	reviewToastFrame.Visible = true
-	toastTween = TweenService:Create(
-		reviewToastFrame,
-		TweenInfo.new(0.28, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-		{ Position = toastRestPosition }
-	)
-	toastTween:Play()
+	reviewToastFrame.Visible = openWindow == nil
+	if reviewToastFrame.Visible then
+		toastTween = TweenService:Create(
+			reviewToastFrame,
+			TweenInfo.new(0.28, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+			{ Position = toastRestPosition }
+		)
+		toastTween:Play()
+	else
+		reviewToastFrame.Position = toastRestPosition
+	end
 
 	reviewCount += 1
 	local thisReview = reviewCount
@@ -555,15 +694,36 @@ local function showReviewToast(payload: BuildCompletedPayload)
 	end)
 end
 
-local function applyServerData(rawData: any)
+local function applyServerData(rawData: any, snapCoins: boolean?)
 	if typeof(rawData) ~= "table" then
 		return
 	end
+	local prevCoins = playerData.VibeCoin
+	local nextCoins = tonumber(rawData.VibeCoin) or 0
 	playerData = {
-		VibeCoin = tonumber(rawData.VibeCoin) or 0,
+		VibeCoin = nextCoins,
 		AppSlots = tonumber(rawData.AppSlots) or 1,
 		UnlockedCards = if typeof(rawData.UnlockedCards) == "table" then rawData.UnlockedCards else {},
+		Rebirths = tonumber(rawData.Rebirths) or 0,
 	}
+
+	-- DataChanged arrives right before BuildCompleted on payouts; wait briefly so coins can count up.
+	if snapCoins or nextCoins <= prevCoins then
+		fallbackSyncToken += 1
+		coinAnimToken += 1
+		displayedVibeCoin = nextCoins
+	else
+		fallbackSyncToken += 1
+		local myFallback = fallbackSyncToken
+		task.delay(DATA_SYNC_FALLBACK_SECONDS, function()
+			if fallbackSyncToken == myFallback and displayedVibeCoin ~= playerData.VibeCoin then
+				coinAnimToken += 1
+				displayedVibeCoin = playerData.VibeCoin
+				refreshCoinLabel()
+			end
+		end)
+	end
+
 	refreshTopBar()
 	refreshCardStates()
 	syncPanelVisibility()
@@ -660,6 +820,33 @@ openPickerButton.Activated:Connect(function()
 	dismissReviewToast()
 end)
 
+if shopButton then
+	shopButton.Activated:Connect(function()
+		playSfx(buttonClickSfx)
+		setOpenWindow("Shop")
+	end)
+end
+
+if passesButton then
+	passesButton.Activated:Connect(function()
+		playSfx(buttonClickSfx)
+		setOpenWindow("Passes")
+	end)
+end
+
+for _, win in { shopWindow, passesWindow } do
+	if win then
+		local header = win:FindFirstChild("Header")
+		local closeBtn = if header then header:FindFirstChild("CloseButton") else nil
+		if closeBtn and closeBtn:IsA("GuiButton") then
+			closeBtn.Activated:Connect(function()
+				playSfx(buttonClickSfx)
+				setOpenWindow(nil)
+			end)
+		end
+	end
+end
+
 reviewToastFrame.Visible = false
 progressBarFill.Size = UDim2.new(0, 0, 1, 0)
 percentLabel.Text = "0%"
@@ -670,7 +857,7 @@ syncPanelVisibility()
 
 if dataChangedRemote then
 	dataChangedRemote.OnClientEvent:Connect(function(newData: any)
-		applyServerData(newData)
+		applyServerData(newData, false)
 	end)
 end
 
@@ -693,6 +880,7 @@ if buildCompletedRemote then
 		if typeof(result) ~= "table" then
 			return
 		end
+		fallbackSyncToken += 1 -- BuildCompleted owns the coin count-up now.
 		local payload = result :: BuildCompletedPayload
 		if payload.BuildId ~= nil then
 			activeBuilds[payload.BuildId] = nil
@@ -705,13 +893,8 @@ if buildCompletedRemote then
 		end
 
 		playSfx(buildCompleteSfx)
-		if (tonumber(payload.Payout) or 0) > 0 then
-			task.delay(COIN_SFX_DELAY_SECONDS, function()
-				playSfx(coinChaChingSfx)
-			end)
-		end
-
 		showReviewToast(payload)
+		playPayoutCoins(tonumber(payload.Payout) or 0)
 	end)
 end
 
@@ -727,7 +910,7 @@ if getStateRemote then
 					showOfferedCards()
 				end
 				if state.Data then
-					applyServerData(state.Data)
+					applyServerData(state.Data, true)
 				end
 				if typeof(state.ActiveBuilds) == "table" then
 					for _, build in ipairs(state.ActiveBuilds) do
@@ -745,3 +928,42 @@ if getStateRemote then
 		warn("[TycoonClient] GetState returned nil after repeated attempts.")
 	end)
 end
+
+-- The player sits at their desk: the HUD is drawn on that desk's monitor and the camera faces it.
+task.spawn(function()
+	local desks = workspace:WaitForChild("Office"):WaitForChild("Desks")
+	local camera = workspace.CurrentCamera
+
+	local function sitDown()
+		local myDesk = desks:WaitForChild("Desk01") -- used if every desk is taken
+		for _, desk in ipairs(desks:GetChildren()) do
+			if desk:GetAttribute("OwnerUserId") == LOCAL_PLAYER.UserId then
+				myDesk = desk
+			end
+		end
+		local screen = myDesk:WaitForChild("Screen") :: BasePart
+		hud.Adornee = screen
+
+		local view = camera.ViewportSize
+		-- Small screens lean in closer so the text stays readable.
+		local fill = if view.Y < 500 then 0.84 else 0.68
+		local slope = math.tan(math.rad(60 / 2))
+		local distance = math.max(screen.Size.Y / fill / 2 / slope, screen.Size.X / 0.92 / 2 / (slope * view.X / view.Y))
+		camera.CameraType = Enum.CameraType.Scriptable
+		camera.FieldOfView = 60
+		-- Eyes slightly above the screen's middle, looking a little below it, so the desk is in view.
+		local lowerBy = screen.Size.Y * (1 / fill - 1) * 0.2
+		camera.CFrame = screen.CFrame * CFrame.lookAt(Vector3.new(0, 0.15, distance), Vector3.new(0, -lowerBy, 0))
+	end
+
+	sitDown()
+	camera:GetPropertyChangedSignal("ViewportSize"):Connect(sitDown)
+	camera:GetPropertyChangedSignal("CameraType"):Connect(function()
+		if camera.CameraType ~= Enum.CameraType.Scriptable then
+			sitDown()
+		end
+	end)
+	for _, desk in ipairs(desks:GetChildren()) do
+		desk:GetAttributeChangedSignal("OwnerUserId"):Connect(sitDown)
+	end
+end)

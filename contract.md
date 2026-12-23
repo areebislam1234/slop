@@ -98,7 +98,12 @@ Roblox does not copy StarterGui without a character, so `Main` copies each Scree
 | Path | What it is |
 |---|---|
 | DesktopBackground | Wallpaper behind everything |
-| TycoonHUD > Taskbar, TopBar | VibeCoin and Slots, always visible |
+| TycoonHUD > Taskbar, TopBar | Slots, always visible (with `RebirthPanel` and `GoalPanel` on the left/right of the taskbar) |
+| TycoonHUD > VibeCoinBadge | VibeCoin counter, top right (always visible; payout coins fly here) |
+| TycoonHUD > SideLeft > ShopButton, PassesButton | Calm side icon buttons that open `ShopWindow` / `PassesWindow` |
+| TycoonHUD > SideRight | Empty side column reserved for later features |
+| TycoonHUD > ShopWindow, PassesWindow | "Coming soon!" placeholder windows (`Visible = false`); no remotes or prices yet |
+| TycoonHUD > CoinsLayer | Temporary layer for flying coins (always empty when idle) |
 | TycoonHUD > CardPickerFrame > CardsGrid > Starter01 to Starter06 | One button per card. Only offered cards are visible, ordered by LayoutOrder. `FooterStrip` (unlock price) shows only while locked. |
 | TycoonHUD > BuildProgressFrame | Progress bar |
 | TycoonHUD > ReviewToastFrame | Review and payout |

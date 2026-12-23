@@ -2,72 +2,65 @@
 
 Exported from Studio place `speedyo565's Place` (placeId `847972087`, universeId `351093484`).
 
-## StarterGui > TycoonHUD
+## StarterGui > TycoonHUD (`SurfaceGui`, 1280×720)
 
-ScreenGui properties: `Enabled = true`, `ResetOnSpawn = false`, `IgnoreGuiInset = false`, `DisplayOrder = 10`, `ZIndexBehavior = Enum.ZIndexBehavior.Sibling`.
+SurfaceGui properties: `Enabled = true`, `ResetOnSpawn = false`, `SizingMode = FixedSize`, `CanvasSize = 1280x720`, `PixelsPerStud = 50`, `AlwaysOnTop = false`.
 
 ```text
-- TycoonHUD [ScreenGui]
-  - HudJuice [LocalScript]
-  - TopBar [Frame] (Visible=true, Size={0.75999999, 0}, {0.0900000036, 0}, Pos={0.5, 0}, {0.0199999996, 0}, Anchor=0.5, 0)
-    - UIAspectRatioConstraint [UIAspectRatioConstraint] (AspectRatio=7.20, DominantAxis=Height)
+- TycoonHUD [SurfaceGui]
+  - TopBar [Frame] (Visible=true, Size={0.25999999, 0}, {0.0900000036, 0}, Pos={0.5, 0}, {0.985000014, 0}, Anchor=0.5, 1)
+    - UIAspectRatioConstraint [UIAspectRatioConstraint] (AspectRatio=3.50, DominantAxis=Height)
     - UICorner [UICorner]
     - UIStroke [UIStroke]
     - UIGradient [UIGradient]
     - UIPadding [UIPadding]
     - UIListLayout [UIListLayout]
-    - VibeCoinBadge [Frame] (Visible=true, Size={0.519999981, 0}, {1, 0}, Pos={0, 0}, {0, 0}, Anchor=0, 0)
+    - SlotsBadge [Frame] (Visible=true, Size={0.959999979, 0}, {1, 0}, Pos={0, 0}, {0, 0}, Anchor=0, 0)
       - UICorner [UICorner]
       - UIStroke [UIStroke]
       - UIPadding [UIPadding]
-      - CoinIcon [Frame] (Visible=true, Size={0.300000012, 0}, {1.25, 0}, Pos={0.0900000036, 0}, {0.460000008, 0}, Anchor=0.5, 0.5)
-        - UIAspectRatioConstraint [UIAspectRatioConstraint] (AspectRatio=1.00, DominantAxis=Height)
-        - UICorner [UICorner]
-        - UIStroke [UIStroke]
-        - Glyph [TextLabel] (Visible=true, Size={1, 0}, {1, 0}, Pos={0, 0}, {0, 0}, Anchor=0, 0)
-          - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=40)
-          - UIStroke [UIStroke]
-        - UIGradient [UIGradient]
-      - VibeCoinLabel [TextLabel] (Visible=true, Size={0.75, 0}, {0.920000017, 0}, Pos={1, 0}, {0.5, 0}, Anchor=1, 0.5)
-        - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=26)
-        - UIStroke [UIStroke]
-      - UIGradient [UIGradient]
-    - SlotsBadge [Frame] (Visible=true, Size={0.439999998, 0}, {1, 0}, Pos={0, 0}, {0, 0}, Anchor=0, 0)
-      - UICorner [UICorner]
-      - UIStroke [UIStroke]
-      - UIPadding [UIPadding]
-      - SlotIcon [Frame] (Visible=true, Size={0.300000012, 0}, {1.20000005, 0}, Pos={0.0900000036, 0}, {0.460000008, 0}, Anchor=0.5, 0.5)
+      - SlotIcon [Frame] (Visible=true, Size={0.280000001, 0}, {1.12, 0}, Pos={0.109999999, 0}, {0.5, 0}, Anchor=0.5, 0.5)
         - UIAspectRatioConstraint [UIAspectRatioConstraint] (AspectRatio=1.00, DominantAxis=Height)
         - UICorner [UICorner]
         - Glyph [TextLabel] (Visible=true, Size={0.75, 0}, {0.75, 0}, Pos={0.5, 0}, {0.5, 0}, Anchor=0.5, 0.5)
-          - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=40)
+          - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=64)
         - UIGradient [UIGradient]
         - UIStroke [UIStroke]
-      - SlotsLabel [TextLabel] (Visible=true, Size={0.75, 0}, {0.920000017, 0}, Pos={1, 0}, {0.5, 0}, Anchor=1, 0.5)
-        - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=26)
+      - SlotsLabel [TextLabel] (Visible=true, Size={0.74000001, 0}, {0.899999976, 0}, Pos={1, 0}, {0.5, 0}, Anchor=1, 0.5)
+        - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=42)
         - UIStroke [UIStroke]
       - UIGradient [UIGradient]
-  - CardPickerFrame [Frame] (Visible=false, Size={0.939999998, 0}, {0.800000012, 0}, Pos={0.5, 0}, {0.129999995, 0}, Anchor=0.5, 0)
-    - UIAspectRatioConstraint [UIAspectRatioConstraint] (AspectRatio=2.05, DominantAxis=Height)
+  - VibeCoinBadge [Frame] (Visible=true, Size={0.239999995, 0}, {0.0759999976, 0}, Pos={0.985000014, 0}, {0.0179999992, 0}, Anchor=1, 0)
+    - UICorner [UICorner]
+    - UIStroke [UIStroke]
+    - UIPadding [UIPadding]
+    - CoinIcon [Frame] (Visible=true, Size={0.25999999, 0}, {1.14999998, 0}, Pos={0.0799999982, 0}, {0.5, 0}, Anchor=0.5, 0.5)
+      - UIAspectRatioConstraint [UIAspectRatioConstraint] (AspectRatio=1.00, DominantAxis=Height)
+      - UICorner [UICorner]
+      - UIStroke [UIStroke]
+      - Glyph [TextLabel] (Visible=true, Size={1, 0}, {1, 0}, Pos={0, 0}, {0, 0}, Anchor=0, 0)
+        - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=64)
+        - UIStroke [UIStroke]
+      - UIGradient [UIGradient]
+    - VibeCoinLabel [TextLabel] (Visible=true, Size={0.75999999, 0}, {0.899999976, 0}, Pos={0.980000019, 0}, {0.5, 0}, Anchor=1, 0.5)
+      - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=42)
+      - UIStroke [UIStroke]
+    - UIGradient [UIGradient]
+    - UIAspectRatioConstraint [UIAspectRatioConstraint] (AspectRatio=4.60, DominantAxis=Height)
+    - UISizeConstraint [UISizeConstraint] (Min=0, 0, Max=280, 56)
+  - CardPickerFrame [Frame] (Visible=false, Size={0.720000029, 0}, {0.745000005, 0}, Pos={0.5, 0}, {0.108000003, 0}, Anchor=0.5, 0)
+    - UIAspectRatioConstraint [UIAspectRatioConstraint] (AspectRatio=1.72, DominantAxis=Height)
     - UICorner [UICorner]
     - UIStroke [UIStroke]
     - UIGradient [UIGradient]
     - UIPadding [UIPadding]
     - Header [Frame] (Visible=true, Size={1, 0}, {0.150000006, 0}, Pos={0, 0}, {0, 0}, Anchor=0, 0)
       - TitleLabel [TextLabel] (Visible=true, Size={0.660000026, 0}, {0.74000001, 0}, Pos={0.0149999997, 0}, {0.5, 0}, Anchor=0, 0.5)
-        - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=42)
+        - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=67)
         - UIStroke [UIStroke]
-      - SubtitleLabel [TextLabel] (Visible=true, Size={0.200000003, 0}, {0.419999987, 0}, Pos={0.904999971, 0}, {0.5, 0}, Anchor=1, 0.5)
-        - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=18)
+      - SubtitleLabel [TextLabel] (Visible=true, Size={0.200000003, 0}, {0.419999987, 0}, Pos={0.980000019, 0}, {0.5, 0}, Anchor=1, 0.5)
+        - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=29)
         - UIStroke [UIStroke]
-      - CloseButton [TextButton] (Visible=true, Size={0.100000001, 0}, {0.800000012, 0}, Pos={0.99000001, 0}, {0.5, 0}, Anchor=1, 0.5)
-        - UIAspectRatioConstraint [UIAspectRatioConstraint] (AspectRatio=1.00, DominantAxis=Height)
-        - UICorner [UICorner]
-        - UIStroke [UIStroke]
-        - UITextSizeConstraint [UITextSizeConstraint] (Min=9, Max=34)
-        - UIGradient [UIGradient]
-        - Glyph [TextLabel] (Visible=true, Size={0.699999988, 0}, {0.699999988, 0}, Pos={0.5, 0}, {0.449999988, 0}, Anchor=0.5, 0.5)
-          - UIStroke [UIStroke]
       - UIGradient [UIGradient]
       - UIStroke [UIStroke]
       - UICorner [UICorner]
@@ -83,42 +76,42 @@ ScreenGui properties: `Enabled = true`, `ResetOnSpawn = false`, `IgnoreGuiInset 
         - UIGradient [UIGradient]
         - UIPadding [UIPadding]
         - TopRow [Frame] (Visible=true, Size={1, 0}, {0.610000014, 0}, Pos={0, 0}, {0, 0}, Anchor=0, 0)
-          - RarityTag [Frame] (Visible=true, Size={0.340000004, 0}, {0.270000011, 0}, Pos={0.165000007, 0}, {1, 0}, Anchor=0.5, 1)
+          - RarityTag [Frame] (Visible=true, Size={0.25999999, 0}, {0.270000011, 0}, Pos={0.129999995, 0}, {1, 0}, Anchor=0.5, 1)
             - UICorner [UICorner]
             - UIPadding [UIPadding]
             - RarityLabel [TextLabel] (Visible=true, Size={1, 0}, {1, 0}, Pos={0, 0}, {0, 0}, Anchor=0, 0)
-              - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=15)
+              - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=24)
               - UIStroke [UIStroke]
             - UIGradient [UIGradient]
             - UIStroke [UIStroke]
-          - BuildTimeTag [Frame] (Visible=true, Size={0.180000007, 0}, {0.270000011, 0}, Pos={1, 0}, {0.980000019, 0}, Anchor=1, 1)
+          - BuildTimeTag [Frame] (Visible=true, Size={0.140000001, 0}, {0.270000011, 0}, Pos={0.409999996, 0}, {1.60000002, 0}, Anchor=0, 1)
             - UICorner [UICorner]
             - UIStroke [UIStroke]
             - UIPadding [UIPadding]
             - BuildTimeLabel [TextLabel] (Visible=true, Size={1, 0}, {1, 0}, Pos={0, 0}, {0, 0}, Anchor=0, 0)
-              - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=15)
+              - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=24)
               - UIStroke [UIStroke]
             - UIGradient [UIGradient]
-        - CardTitle [TextLabel] (Visible=true, Size={0.629999995, 0}, {0.379999995, 0}, Pos={0.370000005, 0}, {0, 0}, Anchor=0, 0)
-          - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=26)
+        - CardTitle [TextLabel] (Visible=true, Size={0.709999979, 0}, {0.680000007, 0}, Pos={0.289999992, 0}, {0, 0}, Anchor=0, 0)
+          - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=51)
           - UIStroke [UIStroke]
-        - FooterStrip [Frame] (Visible=true, Size={1, 0}, {0.289999992, 0}, Pos={0.5, 0}, {1, 0}, Anchor=0.5, 1)
+        - FooterStrip [Frame] (Visible=false, Size={0.419999987, 0}, {0.270000011, 0}, Pos={1, 0}, {1, 0}, Anchor=1, 1)
           - UICorner [UICorner]
           - UIPadding [UIPadding]
           - ActionLabel [TextLabel] (Visible=true, Size={1, 0}, {0.860000014, 0}, Pos={0, 0}, {0, 0}, Anchor=0, 0)
-            - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=24)
+            - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=38)
             - UIStroke [UIStroke]
           - UIGradient [UIGradient]
           - UIStroke [UIStroke]
-        - AppIcon [Frame] (Visible=true, Size={0.319999993, 0}, {0.550000012, 0}, Pos={0.165000007, 0}, {0.280000001, 0}, Anchor=0.5, 0.5)
+        - AppIcon [Frame] (Visible=true, Size={0.319999993, 0}, {0.550000012, 0}, Pos={0.129999995, 0}, {0.280000001, 0}, Anchor=0.5, 0.5)
           - UIAspectRatioConstraint [UIAspectRatioConstraint] (AspectRatio=1.00, DominantAxis=Width)
           - UICorner [UICorner]
           - UIGradient [UIGradient]
           - UIStroke [UIStroke]
           - Glyph [TextLabel] (Visible=true, Size={0.720000029, 0}, {0.720000029, 0}, Pos={0.5, 0}, {0.5, 0}, Anchor=0.5, 0.5)
           - LockIcon [TextLabel] (Visible=false, Size={0.479999989, 0}, {0.479999989, 0}, Pos={0.949999988, 0}, {0.0799999982, 0}, Anchor=0.5, 0.5)
-        - PayoutLabel [TextLabel] (Visible=true, Size={0.439999998, 0}, {0.239999995, 0}, Pos={0.370000005, 0}, {0.38499999, 0}, Anchor=0, 0)
-          - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=18)
+        - PayoutLabel [TextLabel] (Visible=true, Size={0.400000006, 0}, {0.25999999, 0}, Pos={0, 0}, {1, 0}, Anchor=0, 1)
+          - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=35)
           - UIStroke [UIStroke]
       - Starter02 [TextButton] (Visible=true, Size={0, 0}, {0, 0}, Pos={0, 0}, {0, 0}, Anchor=0, 0)
         - UICorner [UICorner]
@@ -126,42 +119,42 @@ ScreenGui properties: `Enabled = true`, `ResetOnSpawn = false`, `IgnoreGuiInset 
         - UIGradient [UIGradient]
         - UIPadding [UIPadding]
         - TopRow [Frame] (Visible=true, Size={1, 0}, {0.610000014, 0}, Pos={0, 0}, {0, 0}, Anchor=0, 0)
-          - RarityTag [Frame] (Visible=true, Size={0.340000004, 0}, {0.270000011, 0}, Pos={0.165000007, 0}, {1, 0}, Anchor=0.5, 1)
+          - RarityTag [Frame] (Visible=true, Size={0.25999999, 0}, {0.270000011, 0}, Pos={0.129999995, 0}, {1, 0}, Anchor=0.5, 1)
             - UICorner [UICorner]
             - UIPadding [UIPadding]
             - RarityLabel [TextLabel] (Visible=true, Size={1, 0}, {1, 0}, Pos={0, 0}, {0, 0}, Anchor=0, 0)
-              - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=15)
+              - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=24)
               - UIStroke [UIStroke]
             - UIGradient [UIGradient]
             - UIStroke [UIStroke]
-          - BuildTimeTag [Frame] (Visible=true, Size={0.180000007, 0}, {0.270000011, 0}, Pos={1, 0}, {0.980000019, 0}, Anchor=1, 1)
+          - BuildTimeTag [Frame] (Visible=true, Size={0.140000001, 0}, {0.270000011, 0}, Pos={0.409999996, 0}, {1.60000002, 0}, Anchor=0, 1)
             - UICorner [UICorner]
             - UIStroke [UIStroke]
             - UIPadding [UIPadding]
             - BuildTimeLabel [TextLabel] (Visible=true, Size={1, 0}, {1, 0}, Pos={0, 0}, {0, 0}, Anchor=0, 0)
-              - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=15)
+              - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=24)
               - UIStroke [UIStroke]
             - UIGradient [UIGradient]
-        - CardTitle [TextLabel] (Visible=true, Size={0.629999995, 0}, {0.379999995, 0}, Pos={0.370000005, 0}, {0, 0}, Anchor=0, 0)
-          - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=26)
+        - CardTitle [TextLabel] (Visible=true, Size={0.709999979, 0}, {0.680000007, 0}, Pos={0.289999992, 0}, {0, 0}, Anchor=0, 0)
+          - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=51)
           - UIStroke [UIStroke]
-        - FooterStrip [Frame] (Visible=true, Size={1, 0}, {0.289999992, 0}, Pos={0.5, 0}, {1, 0}, Anchor=0.5, 1)
+        - FooterStrip [Frame] (Visible=false, Size={0.419999987, 0}, {0.270000011, 0}, Pos={1, 0}, {1, 0}, Anchor=1, 1)
           - UICorner [UICorner]
           - UIPadding [UIPadding]
           - ActionLabel [TextLabel] (Visible=true, Size={1, 0}, {0.860000014, 0}, Pos={0, 0}, {0, 0}, Anchor=0, 0)
-            - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=24)
+            - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=38)
             - UIStroke [UIStroke]
           - UIGradient [UIGradient]
           - UIStroke [UIStroke]
-        - AppIcon [Frame] (Visible=true, Size={0.319999993, 0}, {0.550000012, 0}, Pos={0.165000007, 0}, {0.280000001, 0}, Anchor=0.5, 0.5)
+        - AppIcon [Frame] (Visible=true, Size={0.319999993, 0}, {0.550000012, 0}, Pos={0.129999995, 0}, {0.280000001, 0}, Anchor=0.5, 0.5)
           - UIAspectRatioConstraint [UIAspectRatioConstraint] (AspectRatio=1.00, DominantAxis=Width)
           - UICorner [UICorner]
           - UIGradient [UIGradient]
           - UIStroke [UIStroke]
           - Glyph [TextLabel] (Visible=true, Size={0.720000029, 0}, {0.720000029, 0}, Pos={0.5, 0}, {0.5, 0}, Anchor=0.5, 0.5)
           - LockIcon [TextLabel] (Visible=false, Size={0.479999989, 0}, {0.479999989, 0}, Pos={0.949999988, 0}, {0.0799999982, 0}, Anchor=0.5, 0.5)
-        - PayoutLabel [TextLabel] (Visible=true, Size={0.439999998, 0}, {0.239999995, 0}, Pos={0.370000005, 0}, {0.38499999, 0}, Anchor=0, 0)
-          - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=18)
+        - PayoutLabel [TextLabel] (Visible=true, Size={0.400000006, 0}, {0.25999999, 0}, Pos={0, 0}, {1, 0}, Anchor=0, 1)
+          - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=35)
           - UIStroke [UIStroke]
       - Starter03 [TextButton] (Visible=true, Size={0, 0}, {0, 0}, Pos={0, 0}, {0, 0}, Anchor=0, 0)
         - UICorner [UICorner]
@@ -169,42 +162,42 @@ ScreenGui properties: `Enabled = true`, `ResetOnSpawn = false`, `IgnoreGuiInset 
         - UIGradient [UIGradient]
         - UIPadding [UIPadding]
         - TopRow [Frame] (Visible=true, Size={1, 0}, {0.610000014, 0}, Pos={0, 0}, {0, 0}, Anchor=0, 0)
-          - RarityTag [Frame] (Visible=true, Size={0.340000004, 0}, {0.270000011, 0}, Pos={0.165000007, 0}, {1, 0}, Anchor=0.5, 1)
+          - RarityTag [Frame] (Visible=true, Size={0.25999999, 0}, {0.270000011, 0}, Pos={0.129999995, 0}, {1, 0}, Anchor=0.5, 1)
             - UICorner [UICorner]
             - UIPadding [UIPadding]
             - RarityLabel [TextLabel] (Visible=true, Size={1, 0}, {1, 0}, Pos={0, 0}, {0, 0}, Anchor=0, 0)
-              - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=15)
+              - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=24)
               - UIStroke [UIStroke]
             - UIGradient [UIGradient]
             - UIStroke [UIStroke]
-          - BuildTimeTag [Frame] (Visible=true, Size={0.180000007, 0}, {0.270000011, 0}, Pos={1, 0}, {0.980000019, 0}, Anchor=1, 1)
+          - BuildTimeTag [Frame] (Visible=true, Size={0.140000001, 0}, {0.270000011, 0}, Pos={0.409999996, 0}, {1.60000002, 0}, Anchor=0, 1)
             - UICorner [UICorner]
             - UIStroke [UIStroke]
             - UIPadding [UIPadding]
             - BuildTimeLabel [TextLabel] (Visible=true, Size={1, 0}, {1, 0}, Pos={0, 0}, {0, 0}, Anchor=0, 0)
-              - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=15)
+              - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=24)
               - UIStroke [UIStroke]
             - UIGradient [UIGradient]
-        - CardTitle [TextLabel] (Visible=true, Size={0.629999995, 0}, {0.379999995, 0}, Pos={0.370000005, 0}, {0, 0}, Anchor=0, 0)
-          - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=26)
+        - CardTitle [TextLabel] (Visible=true, Size={0.709999979, 0}, {0.680000007, 0}, Pos={0.289999992, 0}, {0, 0}, Anchor=0, 0)
+          - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=51)
           - UIStroke [UIStroke]
-        - FooterStrip [Frame] (Visible=true, Size={1, 0}, {0.289999992, 0}, Pos={0.5, 0}, {1, 0}, Anchor=0.5, 1)
+        - FooterStrip [Frame] (Visible=false, Size={0.419999987, 0}, {0.270000011, 0}, Pos={1, 0}, {1, 0}, Anchor=1, 1)
           - UICorner [UICorner]
           - UIPadding [UIPadding]
           - ActionLabel [TextLabel] (Visible=true, Size={1, 0}, {0.860000014, 0}, Pos={0, 0}, {0, 0}, Anchor=0, 0)
-            - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=24)
+            - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=38)
             - UIStroke [UIStroke]
           - UIGradient [UIGradient]
           - UIStroke [UIStroke]
-        - AppIcon [Frame] (Visible=true, Size={0.319999993, 0}, {0.550000012, 0}, Pos={0.165000007, 0}, {0.280000001, 0}, Anchor=0.5, 0.5)
+        - AppIcon [Frame] (Visible=true, Size={0.319999993, 0}, {0.550000012, 0}, Pos={0.129999995, 0}, {0.280000001, 0}, Anchor=0.5, 0.5)
           - UIAspectRatioConstraint [UIAspectRatioConstraint] (AspectRatio=1.00, DominantAxis=Width)
           - UICorner [UICorner]
           - UIGradient [UIGradient]
           - UIStroke [UIStroke]
           - Glyph [TextLabel] (Visible=true, Size={0.720000029, 0}, {0.720000029, 0}, Pos={0.5, 0}, {0.5, 0}, Anchor=0.5, 0.5)
           - LockIcon [TextLabel] (Visible=false, Size={0.479999989, 0}, {0.479999989, 0}, Pos={0.949999988, 0}, {0.0799999982, 0}, Anchor=0.5, 0.5)
-        - PayoutLabel [TextLabel] (Visible=true, Size={0.439999998, 0}, {0.239999995, 0}, Pos={0.370000005, 0}, {0.38499999, 0}, Anchor=0, 0)
-          - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=18)
+        - PayoutLabel [TextLabel] (Visible=true, Size={0.400000006, 0}, {0.25999999, 0}, Pos={0, 0}, {1, 0}, Anchor=0, 1)
+          - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=35)
           - UIStroke [UIStroke]
       - Starter04 [TextButton] (Visible=true, Size={0, 0}, {0, 0}, Pos={0, 0}, {0, 0}, Anchor=0, 0)
         - UICorner [UICorner]
@@ -212,42 +205,42 @@ ScreenGui properties: `Enabled = true`, `ResetOnSpawn = false`, `IgnoreGuiInset 
         - UIGradient [UIGradient]
         - UIPadding [UIPadding]
         - TopRow [Frame] (Visible=true, Size={1, 0}, {0.610000014, 0}, Pos={0, 0}, {0, 0}, Anchor=0, 0)
-          - RarityTag [Frame] (Visible=true, Size={0.340000004, 0}, {0.270000011, 0}, Pos={0.165000007, 0}, {1, 0}, Anchor=0.5, 1)
+          - RarityTag [Frame] (Visible=true, Size={0.25999999, 0}, {0.270000011, 0}, Pos={0.129999995, 0}, {1, 0}, Anchor=0.5, 1)
             - UICorner [UICorner]
             - UIPadding [UIPadding]
             - RarityLabel [TextLabel] (Visible=true, Size={1, 0}, {1, 0}, Pos={0, 0}, {0, 0}, Anchor=0, 0)
-              - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=15)
+              - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=24)
               - UIStroke [UIStroke]
             - UIGradient [UIGradient]
             - UIStroke [UIStroke]
-          - BuildTimeTag [Frame] (Visible=true, Size={0.180000007, 0}, {0.270000011, 0}, Pos={1, 0}, {0.980000019, 0}, Anchor=1, 1)
+          - BuildTimeTag [Frame] (Visible=true, Size={0.140000001, 0}, {0.270000011, 0}, Pos={0.409999996, 0}, {1.60000002, 0}, Anchor=0, 1)
             - UICorner [UICorner]
             - UIStroke [UIStroke]
             - UIPadding [UIPadding]
             - BuildTimeLabel [TextLabel] (Visible=true, Size={1, 0}, {1, 0}, Pos={0, 0}, {0, 0}, Anchor=0, 0)
-              - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=15)
+              - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=24)
               - UIStroke [UIStroke]
             - UIGradient [UIGradient]
-        - CardTitle [TextLabel] (Visible=true, Size={0.629999995, 0}, {0.379999995, 0}, Pos={0.370000005, 0}, {0, 0}, Anchor=0, 0)
-          - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=26)
+        - CardTitle [TextLabel] (Visible=true, Size={0.709999979, 0}, {0.680000007, 0}, Pos={0.289999992, 0}, {0, 0}, Anchor=0, 0)
+          - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=51)
           - UIStroke [UIStroke]
-        - FooterStrip [Frame] (Visible=true, Size={1, 0}, {0.289999992, 0}, Pos={0.5, 0}, {1, 0}, Anchor=0.5, 1)
+        - FooterStrip [Frame] (Visible=false, Size={0.419999987, 0}, {0.270000011, 0}, Pos={1, 0}, {1, 0}, Anchor=1, 1)
           - UICorner [UICorner]
           - UIPadding [UIPadding]
           - ActionLabel [TextLabel] (Visible=true, Size={1, 0}, {0.860000014, 0}, Pos={0, 0}, {0, 0}, Anchor=0, 0)
-            - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=24)
+            - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=38)
             - UIStroke [UIStroke]
           - UIGradient [UIGradient]
           - UIStroke [UIStroke]
-        - AppIcon [Frame] (Visible=true, Size={0.319999993, 0}, {0.550000012, 0}, Pos={0.165000007, 0}, {0.280000001, 0}, Anchor=0.5, 0.5)
+        - AppIcon [Frame] (Visible=true, Size={0.319999993, 0}, {0.550000012, 0}, Pos={0.129999995, 0}, {0.280000001, 0}, Anchor=0.5, 0.5)
           - UIAspectRatioConstraint [UIAspectRatioConstraint] (AspectRatio=1.00, DominantAxis=Width)
           - UICorner [UICorner]
           - UIGradient [UIGradient]
           - UIStroke [UIStroke]
           - Glyph [TextLabel] (Visible=true, Size={0.720000029, 0}, {0.720000029, 0}, Pos={0.5, 0}, {0.5, 0}, Anchor=0.5, 0.5)
           - LockIcon [TextLabel] (Visible=false, Size={0.479999989, 0}, {0.479999989, 0}, Pos={0.949999988, 0}, {0.0799999982, 0}, Anchor=0.5, 0.5)
-        - PayoutLabel [TextLabel] (Visible=true, Size={0.439999998, 0}, {0.239999995, 0}, Pos={0.370000005, 0}, {0.38499999, 0}, Anchor=0, 0)
-          - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=18)
+        - PayoutLabel [TextLabel] (Visible=true, Size={0.400000006, 0}, {0.25999999, 0}, Pos={0, 0}, {1, 0}, Anchor=0, 1)
+          - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=35)
           - UIStroke [UIStroke]
       - Starter05 [TextButton] (Visible=true, Size={0, 0}, {0, 0}, Pos={0, 0}, {0, 0}, Anchor=0, 0)
         - UICorner [UICorner]
@@ -255,42 +248,42 @@ ScreenGui properties: `Enabled = true`, `ResetOnSpawn = false`, `IgnoreGuiInset 
         - UIGradient [UIGradient]
         - UIPadding [UIPadding]
         - TopRow [Frame] (Visible=true, Size={1, 0}, {0.610000014, 0}, Pos={0, 0}, {0, 0}, Anchor=0, 0)
-          - RarityTag [Frame] (Visible=true, Size={0.340000004, 0}, {0.270000011, 0}, Pos={0.165000007, 0}, {1, 0}, Anchor=0.5, 1)
+          - RarityTag [Frame] (Visible=true, Size={0.25999999, 0}, {0.270000011, 0}, Pos={0.129999995, 0}, {1, 0}, Anchor=0.5, 1)
             - UICorner [UICorner]
             - UIPadding [UIPadding]
             - RarityLabel [TextLabel] (Visible=true, Size={1, 0}, {1, 0}, Pos={0, 0}, {0, 0}, Anchor=0, 0)
-              - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=15)
+              - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=24)
               - UIStroke [UIStroke]
             - UIGradient [UIGradient]
             - UIStroke [UIStroke]
-          - BuildTimeTag [Frame] (Visible=true, Size={0.180000007, 0}, {0.270000011, 0}, Pos={1, 0}, {0.980000019, 0}, Anchor=1, 1)
+          - BuildTimeTag [Frame] (Visible=true, Size={0.140000001, 0}, {0.270000011, 0}, Pos={0.409999996, 0}, {1.60000002, 0}, Anchor=0, 1)
             - UICorner [UICorner]
             - UIStroke [UIStroke]
             - UIPadding [UIPadding]
             - BuildTimeLabel [TextLabel] (Visible=true, Size={1, 0}, {1, 0}, Pos={0, 0}, {0, 0}, Anchor=0, 0)
-              - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=15)
+              - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=24)
               - UIStroke [UIStroke]
             - UIGradient [UIGradient]
-        - CardTitle [TextLabel] (Visible=true, Size={0.629999995, 0}, {0.379999995, 0}, Pos={0.370000005, 0}, {0, 0}, Anchor=0, 0)
-          - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=26)
+        - CardTitle [TextLabel] (Visible=true, Size={0.709999979, 0}, {0.680000007, 0}, Pos={0.289999992, 0}, {0, 0}, Anchor=0, 0)
+          - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=51)
           - UIStroke [UIStroke]
-        - FooterStrip [Frame] (Visible=true, Size={1, 0}, {0.289999992, 0}, Pos={0.5, 0}, {1, 0}, Anchor=0.5, 1)
+        - FooterStrip [Frame] (Visible=true, Size={0.419999987, 0}, {0.270000011, 0}, Pos={1, 0}, {1, 0}, Anchor=1, 1)
           - UICorner [UICorner]
           - UIPadding [UIPadding]
           - ActionLabel [TextLabel] (Visible=true, Size={1, 0}, {0.860000014, 0}, Pos={0, 0}, {0, 0}, Anchor=0, 0)
-            - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=24)
+            - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=38)
             - UIStroke [UIStroke]
           - UIGradient [UIGradient]
           - UIStroke [UIStroke]
-        - AppIcon [Frame] (Visible=true, Size={0.319999993, 0}, {0.550000012, 0}, Pos={0.165000007, 0}, {0.280000001, 0}, Anchor=0.5, 0.5)
+        - AppIcon [Frame] (Visible=true, Size={0.319999993, 0}, {0.550000012, 0}, Pos={0.129999995, 0}, {0.280000001, 0}, Anchor=0.5, 0.5)
           - UIAspectRatioConstraint [UIAspectRatioConstraint] (AspectRatio=1.00, DominantAxis=Width)
           - UICorner [UICorner]
           - UIGradient [UIGradient]
           - UIStroke [UIStroke]
           - Glyph [TextLabel] (Visible=true, Size={0.720000029, 0}, {0.720000029, 0}, Pos={0.5, 0}, {0.5, 0}, Anchor=0.5, 0.5)
           - LockIcon [TextLabel] (Visible=true, Size={0.479999989, 0}, {0.479999989, 0}, Pos={0.949999988, 0}, {0.0799999982, 0}, Anchor=0.5, 0.5)
-        - PayoutLabel [TextLabel] (Visible=true, Size={0.439999998, 0}, {0.239999995, 0}, Pos={0.370000005, 0}, {0.38499999, 0}, Anchor=0, 0)
-          - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=18)
+        - PayoutLabel [TextLabel] (Visible=true, Size={0.400000006, 0}, {0.25999999, 0}, Pos={0, 0}, {1, 0}, Anchor=0, 1)
+          - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=35)
           - UIStroke [UIStroke]
       - Starter06 [TextButton] (Visible=true, Size={0, 0}, {0, 0}, Pos={0, 0}, {0, 0}, Anchor=0, 0)
         - UICorner [UICorner]
@@ -298,44 +291,44 @@ ScreenGui properties: `Enabled = true`, `ResetOnSpawn = false`, `IgnoreGuiInset 
         - UIGradient [UIGradient]
         - UIPadding [UIPadding]
         - TopRow [Frame] (Visible=true, Size={1, 0}, {0.610000014, 0}, Pos={0, 0}, {0, 0}, Anchor=0, 0)
-          - RarityTag [Frame] (Visible=true, Size={0.340000004, 0}, {0.270000011, 0}, Pos={0.165000007, 0}, {1, 0}, Anchor=0.5, 1)
+          - RarityTag [Frame] (Visible=true, Size={0.25999999, 0}, {0.270000011, 0}, Pos={0.129999995, 0}, {1, 0}, Anchor=0.5, 1)
             - UICorner [UICorner]
             - UIPadding [UIPadding]
             - RarityLabel [TextLabel] (Visible=true, Size={1, 0}, {1, 0}, Pos={0, 0}, {0, 0}, Anchor=0, 0)
-              - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=15)
+              - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=24)
               - UIStroke [UIStroke]
             - UIGradient [UIGradient]
             - UIStroke [UIStroke]
-          - BuildTimeTag [Frame] (Visible=true, Size={0.180000007, 0}, {0.270000011, 0}, Pos={1, 0}, {0.980000019, 0}, Anchor=1, 1)
+          - BuildTimeTag [Frame] (Visible=true, Size={0.140000001, 0}, {0.270000011, 0}, Pos={0.409999996, 0}, {1.60000002, 0}, Anchor=0, 1)
             - UICorner [UICorner]
             - UIStroke [UIStroke]
             - UIPadding [UIPadding]
             - BuildTimeLabel [TextLabel] (Visible=true, Size={1, 0}, {1, 0}, Pos={0, 0}, {0, 0}, Anchor=0, 0)
-              - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=15)
+              - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=24)
               - UIStroke [UIStroke]
             - UIGradient [UIGradient]
-        - CardTitle [TextLabel] (Visible=true, Size={0.629999995, 0}, {0.379999995, 0}, Pos={0.370000005, 0}, {0, 0}, Anchor=0, 0)
-          - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=26)
+        - CardTitle [TextLabel] (Visible=true, Size={0.709999979, 0}, {0.680000007, 0}, Pos={0.289999992, 0}, {0, 0}, Anchor=0, 0)
+          - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=51)
           - UIStroke [UIStroke]
-        - FooterStrip [Frame] (Visible=true, Size={1, 0}, {0.289999992, 0}, Pos={0.5, 0}, {1, 0}, Anchor=0.5, 1)
+        - FooterStrip [Frame] (Visible=true, Size={0.419999987, 0}, {0.270000011, 0}, Pos={1, 0}, {1, 0}, Anchor=1, 1)
           - UICorner [UICorner]
           - UIPadding [UIPadding]
           - ActionLabel [TextLabel] (Visible=true, Size={1, 0}, {0.860000014, 0}, Pos={0, 0}, {0, 0}, Anchor=0, 0)
-            - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=24)
+            - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=38)
             - UIStroke [UIStroke]
           - UIGradient [UIGradient]
           - UIStroke [UIStroke]
-        - AppIcon [Frame] (Visible=true, Size={0.319999993, 0}, {0.550000012, 0}, Pos={0.165000007, 0}, {0.280000001, 0}, Anchor=0.5, 0.5)
+        - AppIcon [Frame] (Visible=true, Size={0.319999993, 0}, {0.550000012, 0}, Pos={0.129999995, 0}, {0.280000001, 0}, Anchor=0.5, 0.5)
           - UIAspectRatioConstraint [UIAspectRatioConstraint] (AspectRatio=1.00, DominantAxis=Width)
           - UICorner [UICorner]
           - UIGradient [UIGradient]
           - UIStroke [UIStroke]
           - Glyph [TextLabel] (Visible=true, Size={0.720000029, 0}, {0.720000029, 0}, Pos={0.5, 0}, {0.5, 0}, Anchor=0.5, 0.5)
           - LockIcon [TextLabel] (Visible=true, Size={0.479999989, 0}, {0.479999989, 0}, Pos={0.949999988, 0}, {0.0799999982, 0}, Anchor=0.5, 0.5)
-        - PayoutLabel [TextLabel] (Visible=true, Size={0.439999998, 0}, {0.239999995, 0}, Pos={0.370000005, 0}, {0.38499999, 0}, Anchor=0, 0)
-          - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=18)
+        - PayoutLabel [TextLabel] (Visible=true, Size={0.400000006, 0}, {0.25999999, 0}, Pos={0, 0}, {1, 0}, Anchor=0, 1)
+          - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=35)
           - UIStroke [UIStroke]
-  - BuildProgressFrame [Frame] (Visible=false, Size={0.600000024, 0}, {0.180000007, 0}, Pos={0.5, 0}, {0.970000029, 0}, Anchor=0.5, 1)
+  - BuildProgressFrame [Frame] (Visible=false, Size={0.660000026, 0}, {0.239999995, 0}, Pos={0.5, 0}, {0.479999989, 0}, Anchor=0.5, 0.5)
     - UIAspectRatioConstraint [UIAspectRatioConstraint] (AspectRatio=5.40, DominantAxis=Height)
     - UICorner [UICorner]
     - UIStroke [UIStroke]
@@ -343,10 +336,10 @@ ScreenGui properties: `Enabled = true`, `ResetOnSpawn = false`, `IgnoreGuiInset 
     - UIPadding [UIPadding]
     - TopRow [Frame] (Visible=true, Size={1, 0}, {0.400000006, 0}, Pos={0, 0}, {0, 0}, Anchor=0, 0)
       - ActiveAppLabel [TextLabel] (Visible=true, Size={0.680000007, 0}, {1, 0}, Pos={0, 0}, {0.5, 0}, Anchor=0, 0.5)
-        - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=26)
+        - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=42)
         - UIStroke [UIStroke]
       - TimerLabel [TextLabel] (Visible=true, Size={0.300000012, 0}, {0.949999988, 0}, Pos={1, 0}, {0.5, 0}, Anchor=1, 0.5)
-        - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=18)
+        - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=29)
         - UIStroke [UIStroke]
     - ProgressBarBg [Frame] (Visible=true, Size={1, 0}, {0.479999989, 0}, Pos={0.5, 0}, {1, 0}, Anchor=0.5, 1)
       - UICorner [UICorner]
@@ -356,10 +349,10 @@ ScreenGui properties: `Enabled = true`, `ResetOnSpawn = false`, `IgnoreGuiInset 
         - UIGradient [UIGradient]
         - Rocket [TextLabel] (Visible=true, Size={1, 0}, {0.860000014, 0}, Pos={1, 0}, {0.5, 0}, Anchor=1, 0.5)
       - PercentLabel [TextLabel] (Visible=true, Size={1, 0}, {1, 0}, Pos={0, 0}, {0, 0}, Anchor=0, 0)
-        - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=22)
+        - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=35)
         - UIStroke [UIStroke]
-    - UISizeConstraint [UISizeConstraint] (Min=0, 0, Max=560, 104)
-  - ReviewToastFrame [Frame] (Visible=false, Size={0.660000026, 0}, {0.400000006, 0}, Pos={0.5, 0}, {0.135000005, 0}, Anchor=0.5, 0)
+    - UISizeConstraint [UISizeConstraint] (Min=0, 0, Max=720, 141)
+  - ReviewToastFrame [Frame] (Visible=false, Size={0.639999986, 0}, {0.379999995, 0}, Pos={0.5, 0}, {0.140000001, 0}, Anchor=0.5, 0)
     - UIAspectRatioConstraint [UIAspectRatioConstraint] (AspectRatio=3.00, DominantAxis=Height)
     - UICorner [UICorner]
     - UIStroke [UIStroke]
@@ -370,19 +363,19 @@ ScreenGui properties: `Enabled = true`, `ResetOnSpawn = false`, `IgnoreGuiInset 
         - UICorner [UICorner]
         - UIPadding [UIPadding]
         - ShippedLabel [TextLabel] (Visible=true, Size={1, 0}, {1, 0}, Pos={0, 0}, {0, 0}, Anchor=0, 0)
-          - UITextSizeConstraint [UITextSizeConstraint] (Min=7, Max=15)
+          - UITextSizeConstraint [UITextSizeConstraint] (Min=7, Max=24)
           - UIStroke [UIStroke]
         - UIGradient [UIGradient]
         - UIStroke [UIStroke]
       - StarsLabel [TextLabel] (Visible=true, Size={0.300000012, 0}, {0.860000014, 0}, Pos={0.330000013, 0}, {0.479999989, 0}, Anchor=0, 0.5)
-        - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=32)
+        - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=51)
         - UIStroke [UIStroke]
       - PayoutBadge [Frame] (Visible=true, Size={0.349999994, 0}, {0.839999974, 0}, Pos={0.99000001, 0}, {0.5, 0}, Anchor=1, 0.5)
         - UICorner [UICorner]
         - UIStroke [UIStroke]
         - UIPadding [UIPadding]
         - PayoutLabel [TextLabel] (Visible=true, Size={1, 0}, {1, 0}, Pos={0, 0}, {0, 0}, Anchor=0, 0)
-          - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=22)
+          - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=35)
           - UIStroke [UIStroke]
         - UIGradient [UIGradient]
       - UIGradient [UIGradient]
@@ -392,45 +385,156 @@ ScreenGui properties: `Enabled = true`, `ResetOnSpawn = false`, `IgnoreGuiInset 
         - UICorner [UICorner]
         - UIGradient [UIGradient]
     - ReviewTextLabel [TextLabel] (Visible=true, Size={0.970000029, 0}, {0.469999999, 0}, Pos={0.5, 0}, {0.560000002, 0}, Anchor=0.5, 0.5)
-      - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=17)
+      - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=27)
       - UIStroke [UIStroke]
     - Footer [Frame] (Visible=true, Size={0.970000029, 0}, {0.150000006, 0}, Pos={0.5, 0}, {1, 0}, Anchor=0.5, 1)
       - AuthorLabel [TextLabel] (Visible=true, Size={0.550000012, 0}, {1, 0}, Pos={0, 0}, {0.5, 0}, Anchor=0, 0.5)
-        - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=16)
+        - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=26)
         - UIStroke [UIStroke]
       - AppNameLabel [TextLabel] (Visible=true, Size={0.430000007, 0}, {1, 0}, Pos={1, 0}, {0.5, 0}, Anchor=1, 0.5)
-        - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=16)
+        - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=26)
         - UIStroke [UIStroke]
-    - UISizeConstraint [UISizeConstraint] (Min=0, 0, Max=570, 190)
-  - OpenPickerButton [TextButton] (Visible=true, Size={0.400000006, 0}, {0.200000003, 0}, Pos={0.5, 0}, {0.970000029, 0}, Anchor=0.5, 1)
+    - UISizeConstraint [UISizeConstraint] (Min=0, 0, Max=740, 240)
+  - HudJuice [LocalScript]
+  - OpenPickerButton [TextButton] (Visible=false, Size={0.340000004, 0}, {0.159999996, 0}, Pos={0.5, 0}, {0.819999993, 0}, Anchor=0.5, 1)
     - UIAspectRatioConstraint [UIAspectRatioConstraint] (AspectRatio=3.00, DominantAxis=Width)
-    - UISizeConstraint [UISizeConstraint] (Min=0, 0, Max=300, 100)
+    - UISizeConstraint [UISizeConstraint] (Min=0, 0, Max=480, 160)
     - UIGradient [UIGradient]
     - UIStroke [UIStroke]
     - UICorner [UICorner]
     - Label [TextLabel] (Visible=true, Size={0.860000014, 0}, {0.600000024, 0}, Pos={0.5, 0}, {0.419999987, 0}, Anchor=0.5, 0.5)
       - UIStroke [UIStroke]
-      - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=48)
+      - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=77)
+  - Wallpaper [Frame] (Visible=true, Size={1, 0}, {1, 0}, Pos={0, 0}, {0, 0}, Anchor=0, 0)
+    - UIGradient [UIGradient]
+    - Logo [TextLabel] (Visible=true, Size={0.800000012, 0}, {0.800000012, 0}, Pos={0.5, 0}, {0.449999988, 0}, Anchor=0.5, 0.5)
+  - Taskbar [Frame] (Visible=true, Size={1, 0}, {0.119999997, 0}, Pos={0.5, 0}, {1, 0}, Anchor=0.5, 1)
+    - UIStroke [UIStroke]
+  - RebirthPanel [Frame] (Visible=true, Size={0.294999987, 0}, {0.100000001, 0}, Pos={0.0149999997, 0}, {0.99000001, 0}, Anchor=0, 1)
+    - Title [TextLabel] (Visible=true, Size={1, 0}, {0.439999998, 0}, Pos={0, 0}, {0, 0}, Anchor=0, 0)
+      - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=26)
+      - UIStroke [UIStroke]
+    - Bar [Frame] (Visible=true, Size={1, 0}, {0.460000008, 0}, Pos={0, 0}, {0.959999979, 0}, Anchor=0, 1)
+      - UICorner [UICorner]
+      - UIStroke [UIStroke]
+      - Fill [Frame] (Visible=true, Size={0, 0}, {1, 0}, Pos={0, 0}, {0, 0}, Anchor=0, 0)
+        - UICorner [UICorner]
+        - UIGradient [UIGradient]
+      - Amount [TextLabel] (Visible=true, Size={1, 0}, {0.860000014, 0}, Pos={0, 0}, {0.0700000003, 0}, Anchor=0, 0)
+        - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=24)
+        - UIStroke [UIStroke]
+  - GoalPanel [Frame] (Visible=true, Size={0.294999987, 0}, {0.100000001, 0}, Pos={0.985000014, 0}, {0.99000001, 0}, Anchor=1, 1)
+    - Title [TextLabel] (Visible=true, Size={1, 0}, {0.439999998, 0}, Pos={0, 0}, {0, 0}, Anchor=0, 0)
+      - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=26)
+      - UIStroke [UIStroke]
+    - Bar [Frame] (Visible=true, Size={1, 0}, {0.460000008, 0}, Pos={0, 0}, {0.959999979, 0}, Anchor=0, 1)
+      - UICorner [UICorner]
+      - UIStroke [UIStroke]
+      - Fill [Frame] (Visible=true, Size={0, 0}, {1, 0}, Pos={0, 0}, {0, 0}, Anchor=0, 0)
+        - UICorner [UICorner]
+        - UIGradient [UIGradient]
+      - Amount [TextLabel] (Visible=true, Size={1, 0}, {0.860000014, 0}, Pos={0, 0}, {0.0700000003, 0}, Anchor=0, 0)
+        - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=24)
+        - UIStroke [UIStroke]
+  - CoinsLayer [Frame] (Visible=true, Size={1, 0}, {1, 0}, Pos={0, 0}, {0, 0}, Anchor=0, 0)
+  - SideLeft [Frame] (Visible=true, Size={0.104999997, 0}, {0.419999987, 0}, Pos={0.0149999997, 0}, {0.479999989, 0}, Anchor=0, 0.5)
+    - UIListLayout [UIListLayout]
+    - ShopButton [TextButton] (Visible=true, Size={1, 0}, {0.460000008, 0}, Pos={0, 0}, {0, 0}, Anchor=0, 0)
+      - UIAspectRatioConstraint [UIAspectRatioConstraint] (AspectRatio=1.00, DominantAxis=Width)
+      - UICorner [UICorner]
+      - UIStroke [UIStroke]
+      - UIGradient [UIGradient]
+      - Icon [TextLabel] (Visible=true, Size={0.579999983, 0}, {0.519999981, 0}, Pos={0.5, 0}, {0.370000005, 0}, Anchor=0.5, 0.5)
+        - UITextSizeConstraint [UITextSizeConstraint] (Min=12, Max=54)
+      - Label [TextLabel] (Visible=true, Size={0.879999995, 0}, {0.280000001, 0}, Pos={0.5, 0}, {0.860000014, 0}, Anchor=0.5, 1)
+        - UITextSizeConstraint [UITextSizeConstraint] (Min=10, Max=26)
+        - UIStroke [UIStroke]
+    - PassesButton [TextButton] (Visible=true, Size={1, 0}, {0.460000008, 0}, Pos={0, 0}, {0, 0}, Anchor=0, 0)
+      - UIAspectRatioConstraint [UIAspectRatioConstraint] (AspectRatio=1.00, DominantAxis=Width)
+      - UICorner [UICorner]
+      - UIStroke [UIStroke]
+      - UIGradient [UIGradient]
+      - Icon [TextLabel] (Visible=true, Size={0.579999983, 0}, {0.519999981, 0}, Pos={0.5, 0}, {0.370000005, 0}, Anchor=0.5, 0.5)
+        - UITextSizeConstraint [UITextSizeConstraint] (Min=12, Max=54)
+      - Label [TextLabel] (Visible=true, Size={0.879999995, 0}, {0.280000001, 0}, Pos={0.5, 0}, {0.860000014, 0}, Anchor=0.5, 1)
+        - UITextSizeConstraint [UITextSizeConstraint] (Min=10, Max=26)
+        - UIStroke [UIStroke]
+  - SideRight [Frame] (Visible=true, Size={0.104999997, 0}, {0.419999987, 0}, Pos={0.985000014, 0}, {0.479999989, 0}, Anchor=1, 0.5)
+    - UIListLayout [UIListLayout]
+    - IncomePanel [Frame] (Visible=false, Size={1, 0}, {0.460000008, 0}, Pos={0, 0}, {0, 0}, Anchor=0, 0)
+      - UICorner [UICorner]
+      - UIStroke [UIStroke]
+      - Title [TextLabel] (Visible=true, Size={0.899999976, 0}, {0.239999995, 0}, Pos={0.5, 0}, {0.200000003, 0}, Anchor=0.5, 0.5)
+        - UITextSizeConstraint [UITextSizeConstraint] (Min=1, Max=26)
+      - RateLabel [TextLabel] (Visible=true, Size={0.899999976, 0}, {0.379999995, 0}, Pos={0.5, 0}, {0.519999981, 0}, Anchor=0.5, 0.5)
+        - UITextSizeConstraint [UITextSizeConstraint] (Min=1, Max=42)
+      - Hint [TextLabel] (Visible=true, Size={0.899999976, 0}, {0.219999999, 0}, Pos={0.5, 0}, {0.829999983, 0}, Anchor=0.5, 0.5)
+        - UITextSizeConstraint [UITextSizeConstraint] (Min=1, Max=24)
+  - ShopWindow [Frame] (Visible=false, Size={0.720000029, 0}, {0.745000005, 0}, Pos={0.5, 0}, {0.108000003, 0}, Anchor=0.5, 0)
+    - UIAspectRatioConstraint [UIAspectRatioConstraint] (AspectRatio=1.72, DominantAxis=Height)
+    - UICorner [UICorner]
+    - UIStroke [UIStroke]
+    - UIGradient [UIGradient]
+    - UIPadding [UIPadding]
+    - Header [Frame] (Visible=true, Size={1, 0}, {0.189999998, 0}, Pos={0, 0}, {0, 0}, Anchor=0, 0)
+      - UICorner [UICorner]
+      - UIStroke [UIStroke]
+      - UIGradient [UIGradient]
+      - Gloss [Frame] (Visible=true, Size={1, 0}, {1, 0}, Pos={0, 0}, {0, 0}, Anchor=0, 0)
+        - UICorner [UICorner]
+        - UIGradient [UIGradient]
+      - TitleLabel [TextLabel] (Visible=true, Size={0.75, 0}, {0.720000029, 0}, Pos={0.0199999996, 0}, {0.5, 0}, Anchor=0, 0.5)
+        - UITextSizeConstraint [UITextSizeConstraint] (Min=14, Max=44)
+        - UIStroke [UIStroke]
+      - CloseButton [TextButton] (Visible=true, Size={0.140000001, 0}, {0.920000017, 0}, Pos={0.987999976, 0}, {0.5, 0}, Anchor=1, 0.5)
+        - UIAspectRatioConstraint [UIAspectRatioConstraint] (AspectRatio=1.00, DominantAxis=Height)
+        - UICorner [UICorner]
+        - UIStroke [UIStroke]
+        - UIGradient [UIGradient]
+        - Glyph [TextLabel] (Visible=true, Size={0.699999988, 0}, {0.699999988, 0}, Pos={0.5, 0}, {0.439999998, 0}, Anchor=0.5, 0.5)
+          - UIStroke [UIStroke]
+    - Body [Frame] (Visible=true, Size={0.959999979, 0}, {0.75999999, 0}, Pos={0.5, 0}, {1, 0}, Anchor=0.5, 1)
+      - ComingSoonLabel [TextLabel] (Visible=true, Size={0.850000024, 0}, {0.239999995, 0}, Pos={0.5, 0}, {0.419999987, 0}, Anchor=0.5, 0.5)
+        - UITextSizeConstraint [UITextSizeConstraint] (Min=18, Max=56)
+        - UIStroke [UIStroke]
+      - DetailLabel [TextLabel] (Visible=true, Size={0.800000012, 0}, {0.159999996, 0}, Pos={0.5, 0}, {0.629999995, 0}, Anchor=0.5, 0.5)
+        - UITextSizeConstraint [UITextSizeConstraint] (Min=12, Max=26)
+  - PassesWindow [Frame] (Visible=false, Size={0.720000029, 0}, {0.745000005, 0}, Pos={0.5, 0}, {0.108000003, 0}, Anchor=0.5, 0)
+    - UIAspectRatioConstraint [UIAspectRatioConstraint] (AspectRatio=1.72, DominantAxis=Height)
+    - UICorner [UICorner]
+    - UIStroke [UIStroke]
+    - UIGradient [UIGradient]
+    - UIPadding [UIPadding]
+    - Header [Frame] (Visible=true, Size={1, 0}, {0.189999998, 0}, Pos={0, 0}, {0, 0}, Anchor=0, 0)
+      - UICorner [UICorner]
+      - UIStroke [UIStroke]
+      - UIGradient [UIGradient]
+      - Gloss [Frame] (Visible=true, Size={1, 0}, {1, 0}, Pos={0, 0}, {0, 0}, Anchor=0, 0)
+        - UICorner [UICorner]
+        - UIGradient [UIGradient]
+      - TitleLabel [TextLabel] (Visible=true, Size={0.75, 0}, {0.720000029, 0}, Pos={0.0199999996, 0}, {0.5, 0}, Anchor=0, 0.5)
+        - UITextSizeConstraint [UITextSizeConstraint] (Min=14, Max=44)
+        - UIStroke [UIStroke]
+      - CloseButton [TextButton] (Visible=true, Size={0.140000001, 0}, {0.920000017, 0}, Pos={0.987999976, 0}, {0.5, 0}, Anchor=1, 0.5)
+        - UIAspectRatioConstraint [UIAspectRatioConstraint] (AspectRatio=1.00, DominantAxis=Height)
+        - UICorner [UICorner]
+        - UIStroke [UIStroke]
+        - UIGradient [UIGradient]
+        - Glyph [TextLabel] (Visible=true, Size={0.699999988, 0}, {0.699999988, 0}, Pos={0.5, 0}, {0.439999998, 0}, Anchor=0.5, 0.5)
+          - UIStroke [UIStroke]
+    - Body [Frame] (Visible=true, Size={0.959999979, 0}, {0.75999999, 0}, Pos={0.5, 0}, {1, 0}, Anchor=0.5, 1)
+      - ComingSoonLabel [TextLabel] (Visible=true, Size={0.850000024, 0}, {0.239999995, 0}, Pos={0.5, 0}, {0.419999987, 0}, Anchor=0.5, 0.5)
+        - UITextSizeConstraint [UITextSizeConstraint] (Min=18, Max=56)
+        - UIStroke [UIStroke]
+      - DetailLabel [TextLabel] (Visible=true, Size={0.800000012, 0}, {0.159999996, 0}, Pos={0.5, 0}, {0.629999995, 0}, Anchor=0.5, 0.5)
+        - UITextSizeConstraint [UITextSizeConstraint] (Min=12, Max=26)
 ```
-
-## Card Button Attributes (`StarterGui.TycoonHUD.CardPickerFrame.CardsGrid`)
-
-| Button | CardId | Rarity | BuildTimeSeconds | UnlockCost |
-|---|---|---|---|---|
-| `Starter01` | `Starter01` | `Common` | 3 | 0 |
-| `Starter02` | `Starter02` | `Common` | 3 | 0 |
-| `Starter03` | `Starter03` | `Common` | 3 | 0 |
-| `Starter04` | `Starter04` | `Common` | 3 | 0 |
-| `Starter05` | `Starter05` | `Rare` | 8 | 1000 |
-| `Starter06` | `Starter06` | `Rare` | 8 | 2500 |
 
 ## StarterPlayer > StarterPlayerScripts
 
-- `StarterPlayer.StarterPlayerScripts.TycoonClient` (`LocalScript`)
+- `StarterPlayer.StarterPlayerScripts.TycoonClient` (`LocalScript`, 31836 bytes)
 
 ## SoundService > SFX
-
-Note: the `SoundService` instance in this place template is named `Soundscape`; scripts access it via `game:GetService("SoundService")`.
 
 | Name | SoundId | Volume | Looped |
 |---|---|---|---|
@@ -438,9 +542,16 @@ Note: the `SoundService` instance in this place template is named `Soundscape`; 
 | `BuildComplete` | `rbxassetid://96659579913194` | 0.60 | `false` |
 | `CoinChaChing` | `rbxassetid://1169806635` | 0.65 | `false` |
 
-## ReplicatedStorage > Modules & Remotes
+## ReplicatedStorage > Modules, Shared & Remotes
 
 - `ReplicatedStorage.Modules.CardConfig` (`ModuleScript`)
+- `ReplicatedStorage.Shared.GameConfig` (`ModuleScript`)
+- `ReplicatedStorage.Shared.Tiers` (`ModuleScript`)
+- `ReplicatedStorage.Shared.Cards` (`ModuleScript`)
+- `ReplicatedStorage.Shared.Reviews` (`ModuleScript`)
+- `ReplicatedStorage.Shared.UITheme` (`ModuleScript`)
+- `ReplicatedStorage.Shared.AppIncome` (`ModuleScript`)
+- `ReplicatedStorage.Remotes.OfferChanged` (`RemoteEvent`)
 - `ReplicatedStorage.Remotes.RequestBuild` (`RemoteFunction`)
 - `ReplicatedStorage.Remotes.GetState` (`RemoteFunction`)
 - `ReplicatedStorage.Remotes.DataChanged` (`RemoteEvent`)

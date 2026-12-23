@@ -9,7 +9,7 @@ Four random prompts are already on the screen. Pick one, watch it build, read th
 
 - Never make the player press a button just to reach the prompts.
 - One thing on screen at a time: prompts, then progress, then review.
-- The taskbar at the bottom is always there. It holds VibeCoin and Slots.
+- The taskbar at the bottom is always there. It holds Slots, Rebirth progress, and the next-unlock goal. VibeCoin sits at the top right so payout coins can fly up into it.
 
 ## Color tells the player where to look
 Keep most of the screen quiet so the one bright thing wins. Each color has one job.
