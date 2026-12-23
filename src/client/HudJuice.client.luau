@@ -98,6 +98,58 @@ popWhenShown(openButton, 0.8)
 popWhenShown(hud:WaitForChild("BuildProgressFrame"), 0.85)
 popWhenShown(toast, 0.7)
 
+-- Gentle rocket wobble while a build runs (stops automatically when hidden).
+local progressFrame = hud:WaitForChild("BuildProgressFrame") :: Frame
+local rocket = progressFrame:WaitForChild("ProgressBarBg"):WaitForChild("ProgressBarFill"):FindFirstChild("Rocket") :: GuiObject?
+local rocketBasePos = if rocket then rocket.Position else nil
+local rocketConn: RBXScriptConnection? = nil
+local function syncRocketMotion()
+	if rocketConn then
+		rocketConn:Disconnect()
+		rocketConn = nil
+	end
+	if not rocket or not rocketBasePos then
+		return
+	end
+	if not progressFrame.Visible or GuiService.ReducedMotionEnabled then
+		rocket.Position = rocketBasePos
+		rocket.Rotation = 0
+		return
+	end
+	local t0 = os.clock()
+	rocketConn = RunService.Heartbeat:Connect(function()
+		local elapsed = os.clock() - t0
+		rocket.Position = UDim2.new(rocketBasePos.X.Scale, rocketBasePos.X.Offset, rocketBasePos.Y.Scale, math.sin(elapsed * 9) * 3)
+		rocket.Rotation = math.sin(elapsed * 7) * 5
+	end)
+end
+progressFrame:GetPropertyChangedSignal("Visible"):Connect(syncRocketMotion)
+syncRocketMotion()
+
+-- Soft breathing pulse on NEXT while a review is open.
+local nextPulseConn: RBXScriptConnection? = nil
+local function syncNextPulse()
+	if nextPulseConn then
+		nextPulseConn:Disconnect()
+		nextPulseConn = nil
+	end
+	local scale = getScale(openButton)
+	if not openButton.Visible or GuiService.ReducedMotionEnabled then
+		return
+	end
+	local t0 = os.clock()
+	nextPulseConn = RunService.Heartbeat:Connect(function()
+		if not openButton.Visible then
+			if nextPulseConn then nextPulseConn:Disconnect(); nextPulseConn = nil end
+			return
+		end
+		scale.Scale = 1 + math.sin((os.clock() - t0) * 3.8) * 0.03
+	end)
+end
+openButton:GetPropertyChangedSignal("Visible"):Connect(function()
+	task.delay(0.36, syncNextPulse) -- let popWhenShown finish first
+end)
+
 -- The coin hops whenever the VibeCoin number changes.
 coinBadge:WaitForChild("VibeCoinLabel"):GetPropertyChangedSignal("Text"):Connect(function()
 	popFrom(coinIcon, 1.32)

@@ -170,6 +170,8 @@ local coinBurstEvent: BindableEvent? = if hudJuiceScript
 	else nil
 
 local openPickerButton = hud:WaitForChild("OpenPickerButton") :: TextButton
+local autoNextBar = openPickerButton:FindFirstChild("AutoNextBar") :: Frame?
+local autoNextFill = if autoNextBar then autoNextBar:FindFirstChild("Fill") :: Frame? else nil
 
 local cardPickerFrame = hud:WaitForChild("CardPickerFrame") :: Frame
 local cardsGrid = cardPickerFrame:WaitForChild("CardsGrid") :: Frame
@@ -184,7 +186,10 @@ local percentLabel = progressBarBg:WaitForChild("PercentLabel") :: TextLabel
 
 local reviewToastFrame = hud:WaitForChild("ReviewToastFrame") :: Frame
 local toastHeader = reviewToastFrame:WaitForChild("Header") :: Frame
+local toastHeaderGradient = toastHeader:FindFirstChildOfClass("UIGradient")
+local positiveHeaderGradient = if toastHeaderGradient then toastHeaderGradient.Color else nil
 local starsLabel = toastHeader:WaitForChild("StarsLabel") :: TextLabel
+starsLabel.RichText = true
 local payoutBadge = toastHeader:WaitForChild("PayoutBadge") :: Frame
 local payoutBadgeGradient = payoutBadge:FindFirstChildOfClass("UIGradient")
 local payoutLabel = payoutBadge:WaitForChild("PayoutLabel") :: TextLabel
@@ -201,6 +206,8 @@ local sfxFolder = SoundService:WaitForChild("SFX", REMOTE_WAIT_SECONDS)
 local buttonClickSfx = if sfxFolder then sfxFolder:FindFirstChild("ButtonClick") :: Sound? else nil
 local buildCompleteSfx = if sfxFolder then sfxFolder:FindFirstChild("BuildComplete") :: Sound? else nil
 local coinChaChingSfx = if sfxFolder then sfxFolder:FindFirstChild("CoinChaChing") :: Sound? else nil
+local unlockSuccessSfx = if sfxFolder then sfxFolder:FindFirstChild("UnlockSuccess") :: Sound? else nil
+local lockedBumpSfx = if sfxFolder then sfxFolder:FindFirstChild("LockedBump") :: Sound? else nil
 if not sfxFolder then
 	warn("[TycoonClient] SoundService.SFX folder not found; continuing muted.")
 end
@@ -217,6 +224,8 @@ local SFX_PROFILES: { [string]: SfxProfile } = {
 	ButtonClick = { pitchMin = 0.90, pitchMax = 1.12, volMin = 0.88, volMax = 1.04, minDelta = 0.05 },
 	BuildComplete = { pitchMin = 0.95, pitchMax = 1.07, volMin = 0.92, volMax = 1.04, minDelta = 0.03 },
 	CoinChaChing = { pitchMin = 0.93, pitchMax = 1.10, volMin = 0.90, volMax = 1.05, minDelta = 0.04 },
+	UnlockSuccess = { pitchMin = 0.97, pitchMax = 1.05, volMin = 0.94, volMax = 1.04, minDelta = 0.02 },
+	LockedBump = { pitchMin = 0.92, pitchMax = 1.08, volMin = 0.90, volMax = 1.05, minDelta = 0.04 },
 }
 
 local sfxRng = Random.new()
@@ -247,7 +256,7 @@ local function playSfx(sound: Sound?)
 
 	-- Clone so overlapping taps don't cut off or bend pitches of sounds already playing.
 	local instance = sound:Clone()
-	instance.PlaybackSpeed = pitch
+	instance.PlaybackSpeed = sound.PlaybackSpeed * pitch
 	instance.Volume = sound.Volume * sfxRng:NextNumber(profile.volMin, profile.volMax)
 	instance.Parent = sound.Parent
 	instance:Play()
@@ -512,7 +521,8 @@ local function refreshGoals()
 	end
 	goalPanel.Visible = nextCard ~= nil
 	if nextCard then
-		showProgress(goalPanel, "NEXT: " .. nextCard.name, coins, nextCard.unlockCost)
+		local goalPrefix = if playerData.VibeCoin >= nextCard.unlockCost then "READY: " else "NEXT: "
+		showProgress(goalPanel, goalPrefix .. nextCard.name, coins, nextCard.unlockCost)
 	end
 end
 
@@ -702,10 +712,13 @@ local function showReviewToast(payload: BuildCompletedPayload)
 
 	appNameLabel.Text = getCardDisplayName(payload.CardId)
 	authorLabel.Text = "- " .. author
-	starsLabel.Text = string.rep("★", stars) .. string.rep("☆", 5 - stars)
+	starsLabel.Text = string.rep('<font color="#FFF59D">★</font>', stars) .. string.rep('<font color="#6B5A38">☆</font>', 5 - stars)
 	reviewTextLabel.Text = string.format('"%s"', text)
 
 	if payout > 0 then
+		if toastHeaderGradient and positiveHeaderGradient then
+			toastHeaderGradient.Color = positiveHeaderGradient
+		end
 		payoutBadge.BackgroundColor3 = positivePayoutBg
 		payoutLabel.TextColor3 = positivePayoutText
 		if payoutBadgeGradient and positivePayoutGradient then
@@ -713,12 +726,15 @@ local function showReviewToast(payload: BuildCompletedPayload)
 		end
 		payoutLabel.Text = "+" .. formatNumber(payout) .. " VibeCoin"
 	else
+		if toastHeaderGradient then
+			toastHeaderGradient.Color = ZERO_PAYOUT_GRADIENT
+		end
 		payoutBadge.BackgroundColor3 = Color3.new(1, 1, 1)
 		payoutLabel.TextColor3 = Color3.fromRGB(226, 234, 248)
 		if payoutBadgeGradient then
 			payoutBadgeGradient.Color = ZERO_PAYOUT_GRADIENT
 		end
-		payoutLabel.Text = "0 VibeCoin"
+		payoutLabel.Text = "OOPS! 0 VC"
 	end
 
 	if toastTween then
@@ -742,6 +758,12 @@ local function showReviewToast(payload: BuildCompletedPayload)
 
 	reviewCount += 1
 	local thisReview = reviewCount
+	if autoNextFill then
+		autoNextFill.Size = UDim2.fromScale(1, 1)
+		TweenService:Create(autoNextFill, TweenInfo.new(REVIEW_SECONDS, Enum.EasingStyle.Linear), {
+			Size = UDim2.fromScale(0, 1),
+		}):Play()
+	end
 	task.delay(REVIEW_SECONDS, function()
 		if reviewOpen and reviewCount == thisReview then
 			dismissReviewToast()
@@ -809,8 +831,10 @@ local function handleCardTap(cardId: string, button: TextButton)
 			return
 		end
 		if result.Ok then
+			playSfx(unlockSuccessSfx)
 			flashCardStroke(button, FLASH_OK_COLOR)
 		elseif result.Reason == "NotEnoughVibeCoin" then
+			playSfx(lockedBumpSfx)
 			flashCardStroke(button, FLASH_WARN_COLOR)
 		elseif result.Reason ~= "AlreadyUnlocked" then
 			warn("[TycoonClient] UnlockCard rejected:", result.Reason)
@@ -838,6 +862,7 @@ local function handleCardTap(cardId: string, button: TextButton)
 		showOfferedCards()
 		startBuildProgress(build)
 	elseif result.Reason == "NoFreeSlot" or result.Reason == "CardLocked" or result.Reason == "NotOffered" then
+		playSfx(lockedBumpSfx)
 		flashCardStroke(button, FLASH_WARN_COLOR)
 	else
 		warn("[TycoonClient] RequestBuild rejected:", result.Reason)
