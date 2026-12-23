@@ -49,7 +49,7 @@ local otherFixes: { Fix } = {
 }
 
 function Fans.FixFor(cardId: string): Fix
-	return fixes[cardId] or otherFixes[#cardId % #otherFixes + 1]
+	return fixes[cardId] or otherFixes[cardId:byte(-1) % #otherFixes + 1]
 end
 
 -- The same customers come back with the next chapter. Building unlocks it, never paying.

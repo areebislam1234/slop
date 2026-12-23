@@ -19,7 +19,7 @@ type Data = Profile.Data
 export type Drop = { Tier: string, CardId: string?, Coins: number }
 export type Given = { Coins: number, Text: string, Drop: Drop? }
 export type Result = { Ok: boolean, Reason: string?, Reward: Given?, Slice: number? }
-export type Finished = { CardId: string, Daily: boolean, Golden: boolean, Skill: number, Review: any }
+export type Finished = { CardId: string, IdeaId: string?, Daily: boolean, Golden: boolean, Skill: number, Review: any }
 export type Extra = { Drop: Drop?, Combo: number, FiveStar: boolean, NewReview: boolean, CanFix: boolean, Mastery: number?, Coins: number }
 
 local GREAT_SCORE = 0.7 -- of a perfect bug-squash game
@@ -175,7 +175,7 @@ function Extras.AfterBuild(data: Data, done: Finished, now: number, rng: Random)
 		Extras.Count(data, "NewReview")
 	end
 	data.CanReply = true
-	data.FixCard = if stars <= 2 and (data.DayCounts.Fix or 0) < Fans.FixesPerDay then done.CardId else ""
+	data.FixCard = if stars <= 2 and (data.DayCounts.Fix or 0) < Fans.FixesPerDay then done.IdeaId or done.CardId else ""
 
 	Extras.Count(data, "Build")
 	data.SeasonApps += 1

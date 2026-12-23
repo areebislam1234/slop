@@ -22,6 +22,7 @@ local BuildCompleted = ReplicatedStorage.Remotes.BuildCompleted
 export type Build = {
 	BuildId: number,
 	CardId: string,
+	IdeaId: string?, -- the prompt from Shared.Ideas; nil for the app's own one
 	PetId: string, -- pet equipped at the start; it gives every bonus for this build
 	StartTime: number, -- workspace:GetServerTimeNow()
 	EndTime: number,
@@ -71,9 +72,10 @@ local function finish(player: Player, build: Build)
 		bonus *= GameConfig.GoldenMult
 	end
 	local payout = math.floor(Payout.Roll(tier, rng, luck, skill) * bonus) + Swarm.PaysBack(build.SwarmCost)
-	local review = Extras.NextChapter(data) or Catalog.PickReview(build.CardId, rng)
+	local review = Extras.NextChapter(data) or Catalog.PickReview(build.IdeaId or build.CardId, rng)
 	local extra = Extras.AfterBuild(data, {
 		CardId = card.Id,
+		IdeaId = build.IdeaId,
 		Daily = Catalog.IsDaily(card.Id),
 		Golden = build.Golden,
 		Skill = skill,
@@ -89,6 +91,7 @@ local function finish(player: Player, build: Build)
 	BuildCompleted:FireClient(player, {
 		BuildId = build.BuildId,
 		CardId = build.CardId,
+		IdeaId = build.IdeaId,
 		Tier = build.Tier,
 		Payout = payout,
 		SkillBonus = skillBonus,
@@ -151,6 +154,7 @@ function Builds.Request(player: Player, cardId: unknown, swarm: unknown): Reques
 	local build: Build = {
 		BuildId = nextBuildId,
 		CardId = card.Id,
+		IdeaId = Offers.GetIdeas(player)[card.Id],
 		PetId = data.EquippedPet,
 		StartTime = now,
 		EndTime = now + seconds,

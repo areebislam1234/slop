@@ -6,6 +6,7 @@ local HttpService = game:GetService("HttpService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Services = script.Parent.Services
+local Catalog = require(Services.Catalog)
 local Extras = require(Services.Extras)
 local Passes = require(Services.Passes)
 local Profile = require(Services.Profile)
@@ -13,12 +14,14 @@ local Purchases = require(Services.Purchases)
 local SaveStore = require(Services.SaveStore)
 local AppIncome = require(ReplicatedStorage.Shared.AppIncome)
 local BugGame = require(ReplicatedStorage.Shared.BugGame)
+local Cards = require(ReplicatedStorage.Shared.Cards)
 local BuildStats = require(ReplicatedStorage.Shared.BuildStats)
 local Daily = require(ReplicatedStorage.Shared.Daily)
 local Drops = require(ReplicatedStorage.Shared.Drops)
 local Fans = require(ReplicatedStorage.Shared.Fans)
 local GameConfig = require(ReplicatedStorage.Shared.GameConfig)
 local Goals = require(ReplicatedStorage.Shared.Goals)
+local Ideas = require(ReplicatedStorage.Shared.Ideas)
 local Tiers = require(ReplicatedStorage.Shared.Tiers)
 
 local tests: { [string]: () -> () } = {}
@@ -460,6 +463,37 @@ tests["Tapping a friend or a junk lane never helps"] = function()
 		assert(BugGame.Tap(game, 2.5 + i * 0.1, lane) == "Miss")
 	end
 	assert(BugGame.Score(game) == 0)
+end
+
+tests["Every idea has an app, a short prompt and its own reviews"] = function()
+	local seen: { [string]: boolean } = {}
+	for _, card in Cards do
+		assert(Ideas.For[card.Id] and #Ideas.For[card.Id] >= 8, card.Id)
+		seen[card.Prompt] = true
+	end
+	for _, idea in Ideas.List do
+		assert(not seen[idea.Prompt] and #idea.Prompt <= 44, idea.Id)
+		seen[idea.Prompt] = true
+		assert(Ideas.Get(idea.Id) == idea and Catalog.PickReview(idea.Id, Random.new()).CardId == idea.Of)
+		assert(not Catalog.GetCard(idea.Id)) -- an idea can't be asked for or unlocked as if it were an app
+	end
+end
+
+tests["An app never shows the same prompt twice in a row"] = function()
+	local rng = Random.new(1)
+	local last: string? = nil
+	local seen: { [string]: boolean } = {}
+	for _ = 1, 300 do
+		local pick = Ideas.Pick("Starter01", last, rng)
+		assert(pick ~= last)
+		seen[pick or "own"] = true
+		last = pick
+	end
+	local count = 0
+	for _ in seen do
+		count += 1
+	end
+	assert(count == #Ideas.For.Starter01 + 1)
 end
 
 return function()

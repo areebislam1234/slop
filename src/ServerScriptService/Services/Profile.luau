@@ -43,7 +43,7 @@ export type Data = {
 	StarBuilds: number, -- and for how many more builds
 	ReviewCombo: number, -- good reviews in a row
 	CanReply: boolean, -- the last review hasn't been answered yet
-	FixCard: string, -- the app with an open fix-it, or ""
+	FixCard: string, -- the app or idea with an open fix-it, or ""
 	SlowBuilds: number, -- temporary fix-it costs
 	LowPayBuilds: number,
 	GiftTimes: { [string]: number }, -- os.time() each gift's timer started
@@ -65,6 +65,7 @@ export type Data = {
 	EquippedLooks: { [string]: string }, -- one per kind
 	CodesUsed: { [string]: boolean },
 	Secrets: { [string]: boolean }, -- hidden things found on the desk
+	TutorialDone: boolean, -- finished or skipped
 	Premium: boolean, -- checked with Roblox on every join
 	Passes: { [string]: boolean }, -- the same
 	PassGifts: { [string]: boolean }, -- one-time contents already given
@@ -129,6 +130,7 @@ function Profile.New(): Data
 		EquippedLooks = table.clone(Looks.Start) :: { [string]: string },
 		CodesUsed = {},
 		Secrets = {},
+		TutorialDone = false,
 		Premium = false,
 		Passes = {},
 		PassGifts = {},

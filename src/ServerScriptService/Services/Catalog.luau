@@ -6,6 +6,7 @@ local Shared = ReplicatedStorage.Shared
 local Tiers = require(Shared.Tiers)
 local Cards = require(Shared.Cards)
 local Daily = require(Shared.Daily)
+local Ideas = require(Shared.Ideas)
 local Reviews = require(Shared.Reviews)
 
 local Catalog = {}
@@ -34,6 +35,16 @@ for _, daily in Daily.Prompts do
 	end
 end
 
+for appId in Ideas.For do
+	assert(cardsById[appId], `Ideas: unknown app "{appId}"`)
+end
+for _, idea in Ideas.List do
+	reviewsByCard[idea.Id] = {}
+	for _, review in idea.Reviews do
+		table.insert(reviewsByCard[idea.Id], { Id = review.Id, CardId = idea.Of, Author = review.Author, Stars = review.Stars, Text = review.Text })
+	end
+end
+
 local seenReviewIds: { [string]: boolean } = {}
 for _, review in Reviews do
 	assert(not seenReviewIds[review.Id], `Reviews: duplicate Id "{review.Id}"`)
@@ -58,6 +69,7 @@ function Catalog.IsDaily(cardId: string): boolean
 	return dailyIds[cardId] == true
 end
 
+-- Takes the Id of a card or of an idea.
 function Catalog.PickReview(cardId: string, rng: Random): Reviews.Review
 	local reviews = reviewsByCard[cardId]
 	return reviews[rng:NextInteger(1, #reviews)]

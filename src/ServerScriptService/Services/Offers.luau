@@ -6,6 +6,7 @@ local Services = script.Parent
 local Cards = require(ReplicatedStorage.Shared.Cards)
 local Daily = require(ReplicatedStorage.Shared.Daily)
 local GameConfig = require(ReplicatedStorage.Shared.GameConfig)
+local Ideas = require(ReplicatedStorage.Shared.Ideas)
 local PlayerData = require(Services.PlayerData)
 local Unlocks = require(Services.Unlocks)
 
@@ -15,8 +16,9 @@ local Offers = {}
 local rng = Random.new()
 local offerByPlayer: { [Player]: { string } } = {}
 local goldenByPlayer: { [Player]: string } = {} -- the one golden prompt in the offer, if any
+local ideasByPlayer: { [Player]: { [string]: string } } = {} -- by app: which of its prompts is on screen; none = its first one
 
-local BEST_CARDS = 5 -- offers come from the player's best cards, so old Commons make room for better apps
+local BEST_CARDS = 5 -- most seats come from the player's best cards, so old Commons make room for better apps
 
 local cheapestFirst = table.clone(Cards)
 table.sort(cheapestFirst, function(a, b)
@@ -70,9 +72,10 @@ function Offers.Deal(player: Player)
 	if goal then
 		table.insert(offer, goal.Id) -- the next goal is always in sight
 	end
-	while #offer < math.min(GameConfig.OfferSize, #pool) do
+	while #offer < math.min(GameConfig.OfferSize - 1, #pool) do
 		addRandom(offer, pool)
 	end
+	addRandom(offer, unlocked) -- the last seat can be any app, so no prompt is ever gone for good
 	local golden = ""
 	for _, cardId in offer do
 		if table.find(unlocked, cardId) and rng:NextNumber() < GameConfig.GoldenChance then
@@ -85,10 +88,18 @@ function Offers.Deal(player: Player)
 		offer[math.min(#offer + 1, GameConfig.OfferSize)] = Daily.PromptToday(now).Id
 		golden = Daily.PromptToday(now).Id
 	end
+	local ideas: { [string]: string } = {}
+	local lastIdeas = Offers.GetIdeas(player)
+	for _, cardId in offer do
+		if data.AppsShipped[cardId] and Ideas.For[cardId] then -- the first build is always the app's own prompt
+			ideas[cardId] = Ideas.Pick(cardId, lastIdeas[cardId], rng) :: any
+		end
+	end
 	rng:Shuffle(offer) -- so the guaranteed cards aren't always first
 	offerByPlayer[player] = offer
 	goldenByPlayer[player] = golden
-	OfferChanged:FireClient(player, offer, golden)
+	ideasByPlayer[player] = ideas
+	OfferChanged:FireClient(player, offer, golden, ideas)
 end
 
 -- After an unlock, the offer on screen has no goal in it. Deal again if a payout already made the next one affordable.
@@ -109,7 +120,13 @@ function Offers.GetGolden(player: Player): string
 	return goldenByPlayer[player] or ""
 end
 
+-- { [cardId]: ideaId } for the offer on screen.
+function Offers.GetIdeas(player: Player): { [string]: string }
+	return ideasByPlayer[player] or {}
+end
+
 function Offers.RemovePlayer(player: Player)
+	ideasByPlayer[player] = nil
 	goldenByPlayer[player] = nil
 	offerByPlayer[player] = nil
 end

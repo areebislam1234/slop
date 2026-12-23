@@ -24,11 +24,12 @@ The server decides everything. The client only sends a card Id and shows what co
 | UseCode | RemoteFunction | client to server | `code: string` | `Result` |
 | FindSecret | RemoteFunction | client to server | `name: string` (`Duck`, `Mug`, `Plant`) | `Result` |
 | GetLeaders | RemoteFunction | client to server | `board: string` (`CoinsEarned`, `BuildsDone`, `Rebirths`) | `{ { UserId, Name, Score } }`, or nil |
+| FinishTutorial | RemoteFunction | client to server | nothing. The tutorial was finished or skipped | `Result` |
 | BuildTap | RemoteEvent | client to server | `buildId: number, tapTime: number, lane: number` | |
 | GetState | RemoteFunction | client to server | nothing | `State`, or nil if not ready or called too fast |
 | DataChanged | RemoteEvent | server to client | `Data` (the full table) | |
 | BuildCompleted | RemoteEvent | server to client | `BuildResult` | |
-| OfferChanged | RemoteEvent | server to client | `Offer, golden: string` (card Id, or `""`) | |
+| OfferChanged | RemoteEvent | server to client | `Offer, golden: string` (card Id, or `""`), `ideas: { [cardId]: ideaId }` (which prompt each card shows; a missing one shows its own) | |
 
 - When a build ends, `DataChanged` fires first, then `BuildCompleted`. `DataChanged` fires even if the payout is 0.
 - `DataChanged` also fires when a card is unlocked.
@@ -56,13 +57,13 @@ UnlockResult = { Ok: boolean, Reason: string? }
     "UnknownCard", "NotReady", "TooFast"  same as above
 
 Build       = { BuildId: number, CardId: string, PetId: string, StartTime: number, EndTime: number, SwarmCost: number,
-                Tier: string, Boosted: boolean, UsesBoostBuild: boolean, Golden: boolean, Bugs: {Bug} }
+                Tier: string, Boosted: boolean, UsesBoostBuild: boolean, Golden: boolean, Bugs: {Bug}, IdeaId: string? }
               SwarmCost: paid for an agent swarm, 0 without one
               Bugs: the mini-game. Bug: { At: seconds after StartTime when it reaches the ring, Lane: 1 to 3,
                     Friend: boolean (don't tap), Crawl: seconds from appearing to the ring }
 Offer       = { cardId, ... }   4 different card Ids in display order, at least 1 usable now, and always the cheapest unlock the player can afford
-State       = { Data: Data, ActiveBuilds: {Build}, Offer: Offer, Golden: string }
-BuildResult = { BuildId: number, CardId: string, Tier: string, Payout: number, SkillBonus: number, Review: Review, Extra: Extra }
+State       = { Data: Data, ActiveBuilds: {Build}, Offer: Offer, Golden: string, Ideas: { [cardId]: ideaId } }
+BuildResult = { BuildId: number, CardId: string, IdeaId: string?, Tier: string, Payout: number, SkillBonus: number, Review: Review, Extra: Extra }
 Extra       = { Drop: Drop?, Combo: number, FiveStar: boolean, NewReview: boolean, CanFix: boolean, Mastery: number?, Coins: number }
               Mastery: the star just earned (1 to 3); Coins: what it paid
 Drop        = { Tier: string, CardId: string?, Coins: number }   CardId for a new app, Coins for a spare
@@ -85,7 +86,8 @@ StartTime and EndTime use `workspace:GetServerTimeNow()`. Compare them with that
 | BugGame | Rules of the bug-squash mini-game: `Level(tierOrder)`, `Plan`, `New`, `Tap`, `Score`. The server scores with it; the client shows hits with it. |
 | Tiers | Dictionary by tier name: `{ Order, MinPayout, MaxPayout, ZeroChance, BuildSeconds }`. All 11 tiers. |
 | Cards | List: `{ Id, Name, Icon, Prompt, Description, Tier, UnlockCost }`. All 24 cards. `Prompt` is the text the player picks. |
-| Reviews | List: `{ Id, CardId, Author, Stars, Text }`. 3 per card, 18 total. |
+| Ideas | 192 more prompts, 8 per card, with 2 reviews each: `For[cardId]`, `List`, `Get(ideaId)`, `Pick(cardId, last, rng)`. Add new ones only at the end of a card's list: their Ids (`Starter01_I1`) are saved. |
+| Reviews | List: `{ Id, CardId, Author, Stars, Text }`. The reviews of each card's own prompt, 3 per card. The others are in `Ideas`. |
 | Rewards | What a reward is: `{ Builds?, BoostBuilds?, BoostSeconds?, LookId?, Drop? }`. `Builds` = coins worth that many average builds. |
 | Daily | Gifts, wheel slices, overnight build, and the Prompts of the Day with their reviews |
 | Drops | Drop chances and pity |
@@ -139,7 +141,8 @@ StartTime and EndTime use `workspace:GetServerTimeNow()`. Compare them with that
 | StoryProgress | 0 | Customer story chapters read |
 | StarStack, StarBuilds | 0 | Five-star boost: how strong, and for how many more builds |
 | ReviewCombo | 0 | Good reviews in a row |
-| CanReply, FixCard | false, "" | Whether the last review can be answered; the app with an open fix-it |
+| CanReply, FixCard | false, "" | Whether the last review can be answered; the app or idea with an open fix-it |
+| TutorialDone | false | The tutorial was finished or skipped |
 | SlowBuilds, LowPayBuilds | 0 | Builds left with a fix-it cost |
 | GiftTimes | {} | `{ [giftId]: os.time() }` when its timer started |
 | WheelDay, DailyPromptDay | 0 | Day number of the last spin and the last Prompt of the Day |
@@ -191,6 +194,7 @@ Roblox does not copy StarterGui without a character, so `Main` copies everything
 | TycoonHUD > ShopWindow, PassesWindow, LooksWindow | Boosts and codes, passes, looks (`ShopClient`) |
 | TycoonHUD > ClaimWindow, WheelWindow, OvernightWindow, QuestsWindow, SeasonWindow | Free rewards (`RewardsClient`) |
 | TycoonHUD > ReviewsWindow, AppsWindow, LeadersWindow, ReplyWindow, FixWindow | Reviews, apps and drop chances, top 10, answers (`FansClient`) |
+| TycoonHUD > Coach, CoachRing, CoachMouse, CoachDone | The tutorial: what the pet says, the green ring, the moving mouse, the goodbye (`Tutorial`) |
 | TycoonHUD > TabStrip, NewsBanner | Tabs between windows that belong together; news at the top (`HudExtras`) |
 | TycoonHUD > SideRight > IncomePanel | App Income per second. Hidden at 0. Not a button. |
 | TycoonHUD > GoalPanel | Cheapest locked app and progress to its price. Hidden when everything is unlocked. |
@@ -303,7 +307,11 @@ Bought with VibeCoin, one level at a time. All numbers are drafts.
 - 24 cards: 4 Common, then 2 per tier from Uncommon to Transcendental. `Icon` is the emoji on the card.
 - Cards without a button in Studio get one from TycoonClient, painted with `UITheme.Tier(tierName)`.
 - `StarterPlayerScripts > RareCards` makes Rare and better cards glow, shine, hop and throw 3D sparkles, stronger per tier. Off with reduced motion.
-- Each offer: one of the player's two best cards, the next card to unlock, and two more from their five best (or any they never built).
+- Each offer: one of the player's two best cards, the next card to unlock, one more from their five best (or any they never built), and one from any app they own.
+- Once an app has shipped, its seat shows a random prompt from `Shared.Ideas` (never the same one twice in a row). Building it counts as building that app: same tier, pay, App Income and mastery. `Build` and `BuildResult` carry `IdeaId`; the client still only sends the card Id.
+
+## Tutorial
+`StarterPlayerScripts > Tutorial` runs for new players (`TutorialDone` false, under 15 builds, no rebirth). First it follows what the player does: build, unlock, upgrade, daily gift. Then it explains 12 parts of the screen, one per tap on NEXT. A mouse pointer glides to each thing. SKIP ends it at any time.
 
 ## App Income (passive, works while AFK)
 Each app shipped at least once earns 1/500 of its tier's MaxPayout per second (draft): Common 1/s, Rare 4/s. The server pays it every 5 seconds through `DataChanged`, only while the player is in the game.

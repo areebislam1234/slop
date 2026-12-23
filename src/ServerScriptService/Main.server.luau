@@ -266,6 +266,10 @@ local actions: { [string]: (PlayerData.Data, unknown) -> Extras.Result } = {
 	FindSecret = function(data, name)
 		return Extras.FindSecret(data, name, rng)
 	end,
+	FinishTutorial = function(data)
+		data.TutorialDone = true
+		return { Ok = true }
+	end,
 }
 for name, action in actions do
 	(Remotes:FindFirstChild(name) :: RemoteFunction).OnServerInvoke = function(player: Player, value: unknown)
@@ -299,5 +303,5 @@ Remotes.GetState.OnServerInvoke = function(player: Player)
 	if not data or not RateLimiter.Allow(player, "GetState") then
 		return nil
 	end
-	return { Data = data, ActiveBuilds = Builds.GetActive(player), Offer = Offers.Get(player), Golden = Offers.GetGolden(player) }
+	return { Data = data, ActiveBuilds = Builds.GetActive(player), Offer = Offers.Get(player), Golden = Offers.GetGolden(player), Ideas = Offers.GetIdeas(player) }
 end

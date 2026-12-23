@@ -19,6 +19,7 @@ local DATA_SYNC_FALLBACK_SECONDS = 0.25
 type BuildInfo = {
 	BuildId: number,
 	CardId: string,
+	IdeaId: string?,
 	StartTime: number,
 	EndTime: number,
 	SwarmCost: number,
@@ -59,6 +60,7 @@ type ReviewPayload = {
 type BuildCompletedPayload = {
 	BuildId: number?,
 	CardId: string,
+	IdeaId: string?,
 	Payout: number,
 	Review: ReviewPayload?,
 }
@@ -86,6 +88,7 @@ local Daily = require(ReplicatedStorage.Shared:WaitForChild("Daily"))
 local BuildStats = require(ReplicatedStorage.Shared:WaitForChild("BuildStats"))
 local GameConfig = require(ReplicatedStorage.Shared:WaitForChild("GameConfig"))
 local Streak = require(ReplicatedStorage.Shared:WaitForChild("Streak"))
+local Ideas = require(ReplicatedStorage.Shared:WaitForChild("Ideas"))
 local Swarm = require(ReplicatedStorage.Shared:WaitForChild("Swarm"))
 local Tiers = require(ReplicatedStorage.Shared:WaitForChild("Tiers"))
 local AFFORDABLE_GRADIENT = UITheme.Button("Reward")
@@ -395,10 +398,12 @@ local fallbackSyncToken = 0
 
 local activeBuilds: { [number]: BuildInfo } = {}
 local cardButtons: { [string]: TextButton } = {}
+local cardIcons: { [string]: string } = {} -- each card's own icon
 local baseStrokeColors: { [TextButton]: Color3 } = {}
 local baseLockedStyles: { [string]: FooterStyle } = {}
 local inFlightByCard: { [string]: boolean } = {}
 local offer: { string } = {} -- card ids the server dealt, in display order
+local offerIdeas: { [string]: string } = {} -- by card: which of its prompts to show
 local goldenCard = "" -- the one in the offer that pays double
 local dailyIds: { [string]: boolean } = {}
 local reviewOpen = false
@@ -468,7 +473,11 @@ local function flashCardStroke(button: TextButton, color: Color3)
 	}):Play()
 end
 
-local function getCardDisplayName(cardId: string): string
+local function getCardDisplayName(cardId: string, ideaId: string?): string
+	local idea = Ideas.Get(ideaId)
+	if idea then
+		return idea.Name
+	end
 	local meta = cardMetaById[cardId]
 	if meta and meta.name ~= "" then
 		return meta.name
@@ -512,6 +521,13 @@ local function showOfferedCards()
 		local index = table.find(offer, cardId)
 		button.Visible = index ~= nil
 		button.LayoutOrder = index or 0
+		local meta = cardMetaById[cardId]
+		local iconLabel = button:FindFirstChild("Glyph", true)
+		if index and meta and iconLabel then
+			local idea = Ideas.Get(offerIdeas[cardId]);
+			(button :: any).CardTitle.Text = if idea then idea.Prompt else meta.prompt;
+			(iconLabel :: TextLabel).Text = if idea then idea.Icon else cardIcons[cardId]
+		end
 	end
 end
 
@@ -873,7 +889,7 @@ local function startBuildProgress(build: BuildInfo)
 	local progress = elapsed / totalDuration
 	local remaining = math.max(0, build.EndTime - now)
 
-	activeAppLabel.Text = (if build.Boosted then "⚡ " else "") .. (if build.SwarmCost > 0 then "Swarming: " else "Building: ") .. getCardDisplayName(build.CardId)
+	activeAppLabel.Text = (if build.Boosted then "⚡ " else "") .. (if build.SwarmCost > 0 then "Swarming: " else "Building: ") .. getCardDisplayName(build.CardId, build.IdeaId)
 	timerLabel.Text = string.format("%.1fs / %.1fs", elapsed, totalDuration)
 	percentLabel.Text = string.format("%d%%", math.floor(progress * 100 + 0.5))
 	progressBarFill.Size = UDim2.new(progress, 0, 1, 0)
@@ -926,7 +942,7 @@ local function showReviewToast(payload: BuildCompletedPayload)
 	local stars = math.clamp(math.floor((tonumber(review.Stars) or 5) + 0.5), 1, 5)
 	local text = review.Text or "Thanks for shipping this app!"
 
-	appNameLabel.Text = getCardDisplayName(payload.CardId)
+	appNameLabel.Text = getCardDisplayName(payload.CardId, payload.IdeaId)
 	authorLabel.Text = "- " .. author
 	starsLabel.Text = string.rep('<font color="#FFF59D">★</font>', stars) .. string.rep('<font color="#6B5A38">☆</font>', 5 - stars)
 	reviewTextLabel.Text = string.format('"%s"', text)
@@ -1152,6 +1168,8 @@ for _, child in ipairs(cardsGrid:GetChildren()) do
 		local attrCardId = child:GetAttribute("CardId")
 		local cardId = if typeof(attrCardId) == "string" then attrCardId else child.Name
 		cardButtons[cardId] = child
+		local iconLabel = child:FindFirstChild("Glyph", true) :: TextLabel?
+		cardIcons[cardId] = if iconLabel then iconLabel.Text else ""
 
 		local stroke = child:FindFirstChildOfClass("UIStroke")
 		if stroke then
@@ -1263,12 +1281,13 @@ if dataChangedRemote then
 end
 
 if offerChangedRemote then
-	offerChangedRemote.OnClientEvent:Connect(function(newOffer: any, newGolden: string)
+	offerChangedRemote.OnClientEvent:Connect(function(newOffer: any, newGolden: string, newIdeas: { [string]: string })
 		if typeof(newOffer) ~= "table" then
 			return
 		end
 		offer = newOffer
 		goldenCard = newGolden
+		offerIdeas = newIdeas
 		refreshCardStates()
 		-- A tapped card is still waiting on the server, so don't swap the cards under the player's finger.
 		if next(inFlightByCard) == nil then
@@ -1312,6 +1331,7 @@ if getStateRemote then
 				if typeof(state.Offer) == "table" then
 					offer = state.Offer
 					goldenCard = state.Golden
+					offerIdeas = state.Ideas
 					showOfferedCards()
 				end
 				if state.Data then

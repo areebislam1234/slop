@@ -10,6 +10,7 @@ local Daily = require(Shared:WaitForChild("Daily"))
 local Drops = require(Shared:WaitForChild("Drops"))
 local Fans = require(Shared:WaitForChild("Fans"))
 local Goals = require(Shared:WaitForChild("Goals"))
+local Ideas = require(Shared:WaitForChild("Ideas"))
 local Kit = require(Shared:WaitForChild("UIKit"))
 local Reviews = require(Shared:WaitForChild("Reviews"))
 local Rewards = require(Shared:WaitForChild("Rewards"))
@@ -43,6 +44,11 @@ end
 local allReviews: { any } = {}
 for _, review in Reviews do
 	table.insert(allReviews, review)
+end
+for _, idea in Ideas.List do
+	for _, review in idea.Reviews do
+		table.insert(allReviews, review)
+	end
 end
 for _, prompt in Daily.Prompts do
 	for _, review in prompt.Reviews do
@@ -259,6 +265,7 @@ whenOpened("LeadersWindow", function()
 	end
 end)
 
+local wallShown = ""
 Kit.OnData(function(data)
 	local seen = 0
 	for _ in data.ReviewsSeen do
@@ -271,7 +278,12 @@ Kit.OnData(function(data)
 		ready = ready or Goals.IsReady(data, goal)
 	end
 	hud:SetAttribute("ReadyReviews", ready)
-	if hud.ReviewsWindow.Visible then
+	local claimed = 0
+	for _ in data.GoalsClaimed do
+		claimed += 1
+	end
+	local wall = seen .. "/" .. claimed
+	if hud.ReviewsWindow.Visible and wall ~= wallShown then -- the wall can be hundreds of rows, so only when it changed
 		fillReviews()
 	end
 end)
