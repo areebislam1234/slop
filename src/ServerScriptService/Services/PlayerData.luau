@@ -1,56 +1,106 @@
 --!strict
--- Owns every player's data. In memory only during Phase 1; Phase 2 adds saving here.
+-- Owns every player's data: loads it when they join, saves it every minute, when they leave, and when the server closes.
+local DataStoreService = game:GetService("DataStoreService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
-local GameConfig = require(ReplicatedStorage.Shared.GameConfig)
-local Pets = require(ReplicatedStorage.Shared.Pets)
+local Profile = require(script.Parent.Profile)
+local SaveStore = require(script.Parent.SaveStore)
 local DataChanged = ReplicatedStorage.Remotes.DataChanged
 
--- Key names match design/p2.md so Phase 2 can save this table as it is.
-export type Data = {
-	VibeCoin: number,
-	Rebirths: number,
-	Upgrades: {
-		BuildSpeedLevel: number,
-		CoinMultLevel: number,
-		DeskTier: number,
-	},
-	UnlockedCards: { [string]: boolean }, -- cards the player bought; free cards are not listed
-	AppSlots: number,
-	RebirthTokens: number,
-	TokenPerks: { [string]: number }, -- level of each perk in Shared.Rebirths
-	BuildsDone: number, -- finished builds ever; never reset by a rebirth
-	AppsShipped: { [string]: boolean }, -- cards finished at least once; each one earns App Income
-	OwnedPets: { [string]: boolean },
-	EquippedPet: string, -- one pet at a time
-}
+export type Data = Profile.Data
 
 local PlayerData = {}
 local dataByPlayer: { [Player]: Data } = {}
+local lockByPlayer: { [Player]: string } = {}
+local closing = 0 -- last saves still being written
 
-function PlayerData.Load(player: Player)
-	dataByPlayer[player] = {
-		VibeCoin = GameConfig.StartingVibeCoin,
-		Rebirths = 0,
-		Upgrades = {
-			BuildSpeedLevel = 0,
-			CoinMultLevel = 0,
-			DeskTier = 1,
-		},
-		UnlockedCards = {},
-		AppSlots = GameConfig.StartingAppSlots,
-		RebirthTokens = 0,
-		TokenPerks = { StartingCoin = 0, StartingSpeed = 0, ExtraSlot = 0 },
-		BuildsDone = 0,
-		AppsShipped = {},
-		OwnedPets = { [Pets.Starter] = true },
-		EquippedPet = Pets.Starter,
-	}
+local SAVE_EVERY_SECONDS = 60
+local RETRY_SECONDS = 1
+local CLOSE_SECONDS = 25 -- Roblox gives a closing server 30
+local KICK_TEXT = {
+	Busy = "Your progress is still being saved from your last game. Please rejoin in a minute!",
+	Failed = "We couldn't load your progress. It's safe! Please rejoin in a minute.",
+	LockLost = "Your game was opened somewhere else, so this one closed. Your progress is safe!",
+}
+
+-- Studio gets its own saves, so testing never touches real players. Nil when Studio isn't allowed to save.
+local function openStore(): any
+	if not RunService:IsStudio() then
+		return DataStoreService:GetDataStore("PlayerData")
+	end
+	local ok, store = pcall(function()
+		local studioStore = DataStoreService:GetDataStore("PlayerData_Studio")
+		studioStore:GetAsync("Probe")
+		return studioStore
+	end)
+	if ok then
+		return store
+	end
+	warn("Saving is off in this playtest. To test it: Game Settings > Security > Enable Studio Access to API Services.")
+	return nil
+end
+local store = openStore()
+
+-- Waits for the save. False if the player can't play now (they get kicked with the reason) or already left.
+function PlayerData.Load(player: Player): boolean
+	if not store then
+		dataByPlayer[player] = Profile.New()
+		return true
+	end
+	local lockId, saved, problem = SaveStore.Open(store, player.UserId, RETRY_SECONDS)
+	if not lockId then
+		player:Kick(KICK_TEXT[problem :: string])
+		return false
+	end
+	local data = Profile.FromSave(saved)
+	if not player.Parent then
+		closing += 1
+		SaveStore.Save(store, player.UserId, lockId, data, true, RETRY_SECONDS)
+		closing -= 1
+		return false
+	end
+	dataByPlayer[player] = data
+	lockByPlayer[player] = lockId
+
+	task.spawn(function()
+		while true do
+			task.wait(SAVE_EVERY_SECONDS)
+			if dataByPlayer[player] ~= data then
+				return -- they left
+			end
+			local result = SaveStore.Save(store, player.UserId, lockId, data, false, RETRY_SECONDS)
+			if result == "LockLost" and dataByPlayer[player] == data then
+				player:Kick(KICK_TEXT.LockLost)
+				return
+			end
+		end
+	end)
+	return true
 end
 
+-- Saves for the last time. Safe to call twice.
 function PlayerData.Unload(player: Player)
+	local data, lockId = dataByPlayer[player], lockByPlayer[player]
 	dataByPlayer[player] = nil
+	lockByPlayer[player] = nil
+	if data and lockId then
+		closing += 1
+		SaveStore.Save(store, player.UserId, lockId, data, true, RETRY_SECONDS)
+		closing -= 1
+	end
 end
+
+-- Saves everyone at once and waits for it.
+game:BindToClose(function()
+	for player in table.clone(dataByPlayer) do
+		task.spawn(PlayerData.Unload, player)
+	end
+	local start = os.clock()
+	while closing > 0 and os.clock() - start < CLOSE_SECONDS do
+		task.wait()
+	end
+end)
 
 -- Nil before the player has loaded and after they leave.
 function PlayerData.Get(player: Player): Data?
@@ -103,35 +153,20 @@ function PlayerData.BuyPet(player: Player, petId: string, cost: number): boolean
 	return true
 end
 
--- Takes the cost and starts the player over with a bigger coin multiplier. False if they can't afford it.
--- Pets, shipped apps and BuildsDone stay.
 function PlayerData.Rebirth(player: Player, cost: number, startingVibeCoin: number, keptCards: { [string]: boolean }): boolean
 	local data = dataByPlayer[player]
-	if not data or data.VibeCoin < cost then
+	if not data or not Profile.Rebirth(data, cost, startingVibeCoin, keptCards) then
 		return false
 	end
-	data.VibeCoin = startingVibeCoin
-	for cardId in data.UnlockedCards do
-		if not keptCards[cardId] then
-			data.UnlockedCards[cardId] = nil
-		end
-	end
-	data.Upgrades = { BuildSpeedLevel = 0, CoinMultLevel = 0, DeskTier = 1 }
-	data.Rebirths += 1
-	data.RebirthTokens += 1
 	DataChanged:FireClient(player, data)
 	return true
 end
 
--- Takes the tokens and raises the perk by one level. False if the player can't afford it.
 function PlayerData.BuyTokenPerk(player: Player, perkId: string, cost: number): boolean
 	local data = dataByPlayer[player]
-	if not data or data.RebirthTokens < cost then
+	if not data or not Profile.BuyTokenPerk(data, perkId, cost) then
 		return false
 	end
-	data.RebirthTokens -= cost
-	data.TokenPerks[perkId] += 1
-	data.AppSlots = GameConfig.StartingAppSlots + data.TokenPerks.ExtraSlot
 	DataChanged:FireClient(player, data)
 	return true
 end

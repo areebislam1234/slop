@@ -59,7 +59,7 @@ function Desks.Release(player: Player)
 	end
 end
 
--- The rebirth-only cosmetic: a shiny monitor that everyone in the office can see (drawn by MonitorSkins on the client).
+-- The rebirth-only cosmetic: a gemstone monitor (drawn by MonitorSkins on the owner's client).
 function Desks.ShowRebirths(player: Player, rebirths: number)
 	for _, desk in desks do
 		if desk:GetAttribute("OwnerUserId") == player.UserId then

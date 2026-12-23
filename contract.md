@@ -21,7 +21,7 @@ The server decides everything. The client only sends a card Id and shows what co
 - When a build ends, `DataChanged` fires first, then `BuildCompleted`. `DataChanged` fires even if the payout is 0.
 - `DataChanged` also fires when a card is unlocked.
 - `OfferChanged` fires on join, after every successful `RequestBuild`, and when a payout makes a missing unlock affordable. Only cards in the current offer can be built.
-- Call `GetState` once on join. If it returns nil, wait 1 second and try again.
+- Call `GetState` once on join. If it returns nil, the save is still loading: wait 1 second and try again, for as long as it takes.
 - Rate limit, per player and per remote: 10 calls at once, then 5 per second.
 
 ### Payload shapes
@@ -74,7 +74,7 @@ StartTime and EndTime use `workspace:GetServerTimeNow()`. Compare them with that
 - Every card needs at least one review. Stars is a whole number from 1 to 5.
 - `Services > Catalog` checks this content at startup. A mistake stops the server scripts, with the reason in Output.
 
-## Player data keys (in memory only during Phase 1)
+## Player data keys (all saved)
 
 | Key | Start value | Changes in |
 |---|---|---|
@@ -86,13 +86,13 @@ StartTime and EndTime use `workspace:GetServerTimeNow()`. Compare them with that
 | UnlockedCards | empty | Step 1 |
 | AppSlots | 1 | Rebirth perk `ExtraSlot` |
 | RebirthTokens | 0 | Rebirth |
-| TokenPerks | `{ StartingCoin = 0, StartingSpeed = 0, ExtraSlot = 0 }` | Rebirth. Level of each perk. New key: Phase 2 must save it. |
+| TokenPerks | `{ StartingCoin = 0, StartingSpeed = 0, ExtraSlot = 0 }` | Rebirth. Level of each perk. |
 | AppsShipped | `{}` | Step 1. `{ [cardId]: true }`: apps finished at least once. Each one earns App Income. |
 | OwnedPets | `{ Byte = true }` | `{ [petId]: true }` |
 | EquippedPet | `"Byte"` | One pet at a time |
 | BuildsDone | 0 | Step 1. Finished builds ever. Never reset by a rebirth. |
 
-- `Upgrades` is a nested table because Phase 2 saves one key called `Upgrades`. design/p1.md lists its three fields separately.
+- `Upgrades` is a nested table because it is saved as one key called `Upgrades`. design/p1.md lists its three fields separately.
 - Phase 2 keys that do not exist yet: StreakDay, StreakBadges, LastLoginTime, LastClaimTime, PityEpic, PityMythical, PityLegendary, ReviewsSeen, ProcessedReceipts, SeasonProgress.
 - `UnlockedCards` is `{ [cardId]: true }` and lists only bought cards. A card is usable if `UnlockCost == 0` or `UnlockedCards[cardId]` is true.
 
@@ -180,8 +180,18 @@ Played while an app builds, in `TycoonHUD > BugPanel` (`StarterPlayerScripts > B
 - Gives: +1 to the coin multiplier for builds and App Income (x2, x3...), 1 Rebirth Token, and the next gemstone monitor (Topaz, Ruby, Emerald, Sapphire, Amethyst, Diamond, then repeats).
 - Keeps: pets, AppsShipped (App Income), tokens and perks, BuildsDone, and the 2 cheapest unlocks.
 - Resets: VibeCoin, all other unlocks, `Upgrades`.
-- Perks (draft): `StartingCoin` +2,500 VibeCoin after each rebirth (1 token, max 5), `StartingSpeed` builds 5% faster (1 token, max 5), `ExtraSlot` +1 app slot (3 tokens, max 2). Speed and slots work right away.
+- Perks (draft): `StartingCoin` +50,000 VibeCoin after each rebirth (1 token, max 5), `StartingSpeed` builds 5% faster (1 token, max 5), `ExtraSlot` +1 app slot (3 tokens, max 2). Speed and slots work right away.
 - `RequestRebirth` reasons: `TooFast`, `NotReady`, `NotEnoughVibeCoin`. `SpendRebirthToken` reasons: `TooFast`, `NotReady`, `UnknownPerk`, `MaxLevel`, `NotEnoughTokens`.
+
+## Saving
+- `Services > Profile` holds the data shape and the rules that change many keys at once. `Services > SaveStore` reads and writes. `Services > PlayerData` decides when.
+- Data store `PlayerData`, key `Player_<UserId>`, value `{ Version, Data, Lock }`. Studio uses its own store, `PlayerData_Studio`.
+- Saves every 60 seconds, on leave, and when the server closes.
+- `Lock` lets only one server use a save. It runs out 180 seconds after the last save, in case a server crashed.
+- If a save can't load, the player is kicked with a friendly message. They never start over by accident.
+- New data keys: add them to `Profile.New()`. Old saves get the start value. Never rename a key.
+- `ServerScriptService > Tests` checks saving and rebirth. How to run it is at the top of the script.
+- `studio-backup/*.rbxm` are copies of what lives only in Studio (screens, office, pets, sounds, remotes). To restore one, drag it into Studio.
 
 ## Upgrades
 Bought with VibeCoin, one level at a time. All numbers are drafts.

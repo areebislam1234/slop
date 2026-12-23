@@ -11,7 +11,7 @@ export type Skin = { Name: string, Color: Color3 }
 
 local FIRST_COST = 10_000_000
 local COST_GROWTH = 2 -- 10M, 20M, 40M...
-local START_COIN_PER_LEVEL = 2_500
+local START_COIN_PER_LEVEL = 50_000 -- about the first 6 minutes of a new run
 local TIME_CUT_PER_LEVEL = 0.05
 
 -- One gemstone monitor per rebirth, then they repeat. You can only get them by rebirthing.
@@ -28,7 +28,7 @@ local Rebirths = {}
 
 Rebirths.KeptUnlocks = 2 -- the cheapest unlocks stay after a rebirth
 Rebirths.Perks = {
-	{ Id = "StartingCoin", Name = "HEAD START", Text = "+2,500 coins per rebirth", Cost = 1, MaxLevel = 5 },
+	{ Id = "StartingCoin", Name = "HEAD START", Text = "+50,000 coins per rebirth", Cost = 1, MaxLevel = 5 },
 	{ Id = "StartingSpeed", Name = "FAST FINGERS", Text = "Builds 5% faster", Cost = 1, MaxLevel = 5 },
 	{ Id = "ExtraSlot", Name = "EXTRA SLOT", Text = "+1 app at a time", Cost = 3, MaxLevel = 2 },
 } :: { Perk }

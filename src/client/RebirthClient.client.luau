@@ -29,10 +29,12 @@ local successSfx = sfx:WaitForChild("UnlockSuccess") :: Sound
 local bumpSfx = sfx:WaitForChild("LockedBump") :: Sound
 
 local CONFIRM_SECONDS = 4 -- the second tap must come within this time
+local DOUBLE_TAP_SECONDS = 0.6 -- a second tap this soon is an accident, not a yes
 
 local rng = Random.new()
 local data: any = nil
 local confirming = false
+local confirmingSince = 0
 local confirmToken = 0
 local busy = false
 
@@ -101,6 +103,7 @@ rebirthButton.Activated:Connect(function()
 	if not confirming then
 		playSfx(clickSfx)
 		confirming = true
+		confirmingSince = os.clock()
 		confirmToken += 1
 		local myToken = confirmToken
 		refresh()
@@ -110,6 +113,9 @@ rebirthButton.Activated:Connect(function()
 				refresh()
 			end
 		end)
+		return
+	end
+	if os.clock() - confirmingSince < DOUBLE_TAP_SECONDS then
 		return
 	end
 	confirmToken += 1

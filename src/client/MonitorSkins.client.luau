@@ -1,7 +1,8 @@
 --!strict
 -- Rebirth monitors: a frame of cut gemstones with a sparkle of light running around it, and a glow on the wall.
--- Every player sees everyone's. The server only sets the desk's Rebirths attribute.
+-- Only on the player's own desk: the camera never sees the others. The server only sets the desk's Rebirths attribute.
 local GuiService = game:GetService("GuiService")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
@@ -89,7 +90,8 @@ local function dress(desk: Instance)
 			effects:Destroy()
 			effects = nil
 		end
-		local rebirths = desk:GetAttribute("Rebirths") or 0
+		local mine = desk:GetAttribute("OwnerUserId") == Players.LocalPlayer.UserId
+		local rebirths = if mine then desk:GetAttribute("Rebirths") or 0 else 0
 		if rebirths == 0 then
 			monitor.Color = plainColor
 			return

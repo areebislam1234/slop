@@ -19,15 +19,15 @@ local GameConfig = require(ReplicatedStorage.Shared.GameConfig)
 
 local Remotes = ReplicatedStorage.Remotes
 
+local joined: { [Player]: boolean } = {}
+
 local function addPlayer(player: Player)
-	if PlayerData.Get(player) then
+	if joined[player] then
 		return -- already added by the loop below
 	end
+	joined[player] = true
 	RateLimiter.AddPlayer(player)
-	PlayerData.Load(player)
-	Builds.AddPlayer(player)
 	Desks.Assign(player)
-	Offers.Deal(player)
 
 	-- Roblox only copies StarterGui when a character spawns, and Players.CharacterAutoLoads is off.
 	local playerGui = player:WaitForChild("PlayerGui")
@@ -36,6 +36,15 @@ local function addPlayer(player: Player)
 			gui:Clone().Parent = playerGui
 		end
 	end
+
+	-- Last, because it can take a while. Until then GetState returns nil and every request is refused.
+	if PlayerData.Load(player) then
+		local data = PlayerData.Get(player) :: PlayerData.Data
+		Builds.AddPlayer(player)
+		Desks.ShowRebirths(player, data.Rebirths)
+		Desks.ShowTier(player, data.Upgrades.DeskTier)
+		Offers.Deal(player)
+	end
 end
 
 Players.PlayerAdded:Connect(addPlayer)
@@ -43,8 +52,9 @@ Players.PlayerRemoving:Connect(function(player: Player)
 	Builds.RemovePlayer(player)
 	Desks.Release(player)
 	Offers.RemovePlayer(player)
-	PlayerData.Unload(player)
 	RateLimiter.RemovePlayer(player)
+	joined[player] = nil
+	PlayerData.Unload(player) -- waits for the last save
 end)
 for _, player in Players:GetPlayers() do
 	task.spawn(addPlayer, player)

@@ -10,7 +10,6 @@ local TweenService = game:GetService("TweenService")
 local LOCAL_PLAYER = Players.LocalPlayer
 local REMOTE_WAIT_SECONDS = 5
 local REVIEW_SECONDS = 8 -- then the next prompts appear on their own
-local GET_STATE_MAX_ATTEMPTS = 30
 local COIN_STAGGER_SECONDS = 0.045
 local COIN_FLIGHT_SECONDS = 0.55
 local MAX_COIN_SFX_PLAYS = 5
@@ -1133,7 +1132,7 @@ end
 
 if getStateRemote then
 	task.spawn(function()
-		for _ = 1, GET_STATE_MAX_ATTEMPTS do
+		while true do -- the server answers once the player's save has loaded
 			local ok, state = pcall(function()
 				return getStateRemote:InvokeServer()
 			end)
@@ -1158,6 +1157,5 @@ if getStateRemote then
 			end
 			task.wait(1)
 		end
-		warn("[TycoonClient] GetState returned nil after repeated attempts.")
 	end)
 end

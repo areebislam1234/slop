@@ -1,8 +1,9 @@
 # design/p2a.md: Phase 2, Steps 1–2 (Saves, Welcome-Back, Streak)
 
 ## Step 1: Saves
+Built (see contract.md, Saving), except `ProcessReceipt`, which comes with the shop. Keys of later steps get added when they are built.
 - `DataStoreService` with `pcall`, retries, `BindToClose`. Save on leave and every 60s. Per-player only.
-- Keys: `VibeCoin`, `Rebirths`, `Upgrades`, `UnlockedCards`, `AppSlots`, `RebirthTokens`, `StreakDay`, `StreakBadges`, `LastLoginTime`, `LastClaimTime`, `PityEpic`, `PityMythical`, `PityLegendary`, `ReviewsSeen`, `ProcessedReceipts`, `SeasonProgress`, `BuildsDone`, `AppsShipped`, `OwnedPets`, `EquippedPet`.
+- Keys: `VibeCoin`, `Rebirths`, `Upgrades`, `UnlockedCards`, `AppSlots`, `RebirthTokens`, `TokenPerks`, `StreakDay`, `StreakBadges`, `LastLoginTime`, `LastClaimTime`, `PityEpic`, `PityMythical`, `PityLegendary`, `ReviewsSeen`, `ProcessedReceipts`, `SeasonProgress`, `BuildsDone`, `AppsShipped`, `OwnedPets`, `EquippedPet`.
 - `ProcessReceipt`: idempotent via `ProcessedReceipts`. Grant before returning `PurchaseGranted`.
 - Premium perks: check `Player.MembershipType`, not a pass.
 
