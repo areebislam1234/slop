@@ -4,32 +4,35 @@ local hex = Color3.fromHex
 
 local UITheme = {}
 
-UITheme.Ink = hex("0f1016") -- every outline
+UITheme.Ink = hex("060a1c") -- text outlines and the darkest boxes
+UITheme.Edge = hex("4f7dff") -- the thin lit edge around buttons, cards and boxes
+UITheme.Neon = hex("35e6ff") -- glows and small tech details
 UITheme.Text = hex("ffffff")
-UITheme.Muted = hex("a9b0c3") -- small print
+UITheme.Muted = hex("a9bde8") -- small print
 UITheme.Gold = hex("ffd23f") -- VibeCoin amounts only
 UITheme.Good = hex("58f05c") -- success flash
 UITheme.Bad = hex("ff4b55") -- "not yet" flash
-UITheme.Font = Font.new("rbxasset://fonts/families/GothamSSm.json", Enum.FontWeight.Heavy)
+UITheme.Font = Font.new("rbxasset://fonts/families/GothamSSm.json", Enum.FontWeight.Heavy) -- anything to read
+UITheme.TitleFont = Font.new("rbxasset://fonts/families/Sarpanch.json", Enum.FontWeight.Heavy) -- big titles and numbers; blotchy when small
 
--- top color, bottom color, and the darker lip that makes a button look 3D
+-- top color, bottom color, and the light strip along the bottom that makes a button look switched on
 local BUTTONS = {
-	Go = { hex("7dff5a"), hex("2fc728"), hex("15761a") }, -- the next thing to do
-	Reward = { hex("ffe75c"), hex("ffb01f"), hex("b06a00") }, -- earning or spending VibeCoin
-	Stop = { hex("ff6b6b"), hex("e02436"), hex("8c0f1e") }, -- close only
-	Off = { hex("5b6172"), hex("474c5b"), hex("2d303b") }, -- can't do this yet
+	Go = { hex("3df07a"), hex("0b9a4c"), hex("b6ffd0") }, -- the next thing to do
+	Reward = { hex("ffd84a"), hex("f08a12"), hex("fff3b0") }, -- earning or spending VibeCoin
+	Stop = { hex("ff5a7a"), hex("c4123f"), hex("ffb3c4") }, -- close only
+	Off = { hex("2b3a78"), hex("161f4c"), hex("4a78e0") }, -- can't do this yet
 }
 
 -- Left to right title bar colors, one per moment of the core loop
 local HEADERS = {
-	Choose = { hex("22c1ff"), hex("7a4dff") },
-	Working = { hex("ffb02e"), hex("ff5b2e") },
+	Choose = { hex("00b8f5"), hex("7a2dff") },
+	Working = { hex("ff9a1f"), hex("ff2e7e") },
 	Reward = { hex("ffe14a"), hex("ff9d1f") },
 }
 
 -- Card colors per tier (top, bottom), then the tier tag's. Green, gold and red stay free for go, coins and stop.
 local TIERS: { [string]: { Color3 } } = {
-	Common = { hex("4b5264"), hex("363b49"), hex("4fd0ff"), hex("2c7dff") },
+	Common = { hex("27356f"), hex("131b44"), hex("4fd0ff"), hex("2c7dff") },
 	Uncommon = { hex("1fa8a0"), hex("0f6470"), hex("5cf0dc"), hex("16a9a0") },
 	Rare = { hex("a35bff"), hex("5a25c9"), hex("ff7be5"), hex("d92fc0") },
 	Epic = { hex("f0479f"), hex("9b1b74"), hex("ff9bd0"), hex("e8418f") },
@@ -50,8 +53,8 @@ function UITheme.Button(kind: ButtonKind): ColorSequence
 	local c = BUTTONS[kind]
 	return ColorSequence.new({
 		ColorSequenceKeypoint.new(0, c[1]),
-		ColorSequenceKeypoint.new(0.82, c[2]),
-		ColorSequenceKeypoint.new(0.825, c[3]),
+		ColorSequenceKeypoint.new(0.9, c[2]),
+		ColorSequenceKeypoint.new(0.905, c[3]),
 		ColorSequenceKeypoint.new(1, c[3]),
 	})
 end
@@ -61,6 +64,16 @@ function UITheme.Header(kind: HeaderKind): ColorSequence
 	local c = HEADERS[kind]
 	return ColorSequence.new(c[1], c[2])
 end
+
+-- Dark glass, for the back of windows and panels. For a UIGradient with Rotation 90 on a white background.
+UITheme.Glass = ColorSequence.new(hex("1b2660"), hex("0a0f2c"))
+
+-- The light that runs around a window. For a UIGradient inside a white UIStroke; HudJuice turns the ones named "Neon".
+UITheme.NeonEdge = ColorSequence.new({
+	ColorSequenceKeypoint.new(0, hex("35e6ff")),
+	ColorSequenceKeypoint.new(0.5, hex("8a4dff")),
+	ColorSequenceKeypoint.new(1, hex("ff4fd8")),
+})
 
 -- For UIGradients with Rotation 90: the card, then its tier tag.
 function UITheme.Tier(tierName: string): (ColorSequence, ColorSequence)

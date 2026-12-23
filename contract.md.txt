@@ -24,7 +24,7 @@ The server decides everything. The client only sends a card Id and shows what co
 | UseCode | RemoteFunction | client to server | `code: string` | `Result` |
 | FindSecret | RemoteFunction | client to server | `name: string` (`Duck`, `Mug`, `Plant`) | `Result` |
 | GetLeaders | RemoteFunction | client to server | `board: string` (`CoinsEarned`, `BuildsDone`, `Rebirths`) | `{ { UserId, Name, Score } }`, or nil |
-| BuildTap | RemoteEvent | client to server | `buildId: number, tapTime: number` | |
+| BuildTap | RemoteEvent | client to server | `buildId: number, tapTime: number, lane: number` | |
 | GetState | RemoteFunction | client to server | nothing | `State`, or nil if not ready or called too fast |
 | DataChanged | RemoteEvent | server to client | `Data` (the full table) | |
 | BuildCompleted | RemoteEvent | server to client | `BuildResult` | |
@@ -56,9 +56,10 @@ UnlockResult = { Ok: boolean, Reason: string? }
     "UnknownCard", "NotReady", "TooFast"  same as above
 
 Build       = { BuildId: number, CardId: string, PetId: string, StartTime: number, EndTime: number, SwarmCost: number,
-                Tier: string, Boosted: boolean, UsesBoostBuild: boolean, Golden: boolean, Bugs: {number} }
+                Tier: string, Boosted: boolean, UsesBoostBuild: boolean, Golden: boolean, Bugs: {Bug} }
               SwarmCost: paid for an agent swarm, 0 without one
-              Bugs: when each bug reaches the ring, in seconds after StartTime
+              Bugs: the mini-game. Bug: { At: seconds after StartTime when it reaches the ring, Lane: 1 to 3,
+                    Friend: boolean (don't tap), Crawl: seconds from appearing to the ring }
 Offer       = { cardId, ... }   4 different card Ids in display order, at least 1 usable now, and always the cheapest unlock the player can afford
 State       = { Data: Data, ActiveBuilds: {Build}, Offer: Offer, Golden: string }
 BuildResult = { BuildId: number, CardId: string, Tier: string, Payout: number, SkillBonus: number, Review: Review, Extra: Extra }
@@ -239,9 +240,11 @@ Roblox does not copy StarterGui without a character, so `Main` copies everything
 - Client: `StarterPlayerScripts > PetClient`, `TycoonHUD > PetsWindow`, `TycoonHUD > SideRight > PetsButton`.
 
 ## Squash the bugs (mini-game)
-Played while an app builds, in `TycoonHUD > BugPanel` (`StarterPlayerScripts > BugSquash`). Tap, click or press Space as each bug reaches the ring.
-- Rarer tiers have more bugs (Common 2, Rare 4, Transcendental 12), faster crawling and tighter timing (all draft, in `BugGame.Level`).
-- Each tap sends `BuildTap` with `workspace:GetServerTimeNow()`. The server refuses taps more than 1 second old and keeps the real score. Perfect = 1 point, good = 0.6, a tap with no bug = -0.3.
+Played while an app builds, in `TycoonHUD > BugPanel` (`StarterPlayerScripts > BugSquash`). Tap or click the lane as each bug reaches its ring. Keys: Space with one lane, 1 / 2 / 3 with more.
+- The bugs keep coming for the whole build, from about 0.9 s after it starts to 0.35 s before it ends.
+- Every tier plays differently (`TWISTS` in `BugGame`): Common one lane, Uncommon hopping bugs, Rare two lanes, Epic ghosts that fade, Mythical robots you must not tap, Legendary three lanes with hoppers, Exotic racers, Astronomical twins, Celestial ghosts and robots, Improbable and Transcendental mix them.
+- Rarer tiers also have less time between bugs, faster crawling and tighter timing (all draft, in `BugGame.Level`).
+- Each tap sends `BuildTap` with `workspace:GetServerTimeNow()`. The server refuses taps more than 1 second old and keeps the real score. Perfect = 1 point, good = 0.6, a tap with no bug = -0.3, tapping a robot = -0.5.
 - Score 0 to 1 gives up to +50% payout and lowers the chance of a 0 (a perfect game never pays 0). Not playing costs nothing.
 - `TycoonHUD > BuildShown` (BindableEvent): TycoonClient fires it with the `Build` it puts on screen.
 
@@ -256,7 +259,7 @@ Played while an app builds, in `TycoonHUD > BugPanel` (`StarterPlayerScripts > B
 ## Agent swarm (from Rebirth 2)
 - The switch `CardPickerFrame > Header > SwarmButton` sets the attribute `SwarmOn` on `TycoonHUD`. `SwarmClient` runs the switch and the agents that fly around the monitor.
 - Costs 25% of the build's average payout. The build takes half the time and pays double the cost back on top of its normal payout, so it can never lose coins. All numbers are drafts.
-- The catch: the same number of bugs in half the time.
+- The catch: half the time to earn it, and the mini-game is just as fast.
 
 ## Welcome back
 - While a player is away, their apps earn 25% of App Income, for up to 4 hours (8 with Roblox Premium). Breaks under 5 minutes don't count. All numbers are drafts.

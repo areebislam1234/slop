@@ -72,7 +72,7 @@ for _, upgrade in Upgrades.List do
 		local sound = if bought then successSfx else bumpSfx
 		sound:Play()
 		stroke.Color = if bought then UITheme.Good else UITheme.Bad
-		TweenService:Create(stroke, TweenInfo.new(0.5), { Color = UITheme.Ink }):Play()
+		TweenService:Create(stroke, TweenInfo.new(0.5), { Color = UITheme.Edge }):Play()
 	end)
 end
 

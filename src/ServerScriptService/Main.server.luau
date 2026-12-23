@@ -142,9 +142,9 @@ Remotes.RequestBuild.OnServerInvoke = function(player: Player, cardId: unknown, 
 	return Builds.Request(player, cardId, swarm)
 end
 
-Remotes.BuildTap.OnServerEvent:Connect(function(player: Player, buildId: unknown, tapTime: unknown)
+Remotes.BuildTap.OnServerEvent:Connect(function(player: Player, buildId: unknown, tapTime: unknown, lane: unknown)
 	if RateLimiter.Allow(player, "BuildTap") then
-		Builds.Tap(player, buildId, tapTime)
+		Builds.Tap(player, buildId, tapTime, lane)
 	end
 end)
 

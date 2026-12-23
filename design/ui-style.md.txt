@@ -22,7 +22,8 @@ Keep most of the screen quiet so the one bright thing wins. Each color has one j
 | Purple | Rare card | Common cards |
 | Red | Close, or "not yet" flash | Anything good |
 | Gray | Can't do this yet | Something tappable now |
-| Charcoal and slate | Panels, Common cards, taskbar | |
+| Dark blue glass (`UITheme.Glass`) | Panels, Common cards, taskbar | |
+| Cyan and blue edges | Lit edges and glow, nothing to tap by itself | Amounts |
 
 The title bar changes with the moment, so the mood changes too:
 - Choosing: blue to violet (calm, curious)
@@ -32,9 +33,11 @@ The title bar changes with the moment, so the mood changes too:
 Quick test: squint at a screenshot. The first thing you notice must be the next thing to do. If two things compete, make one quieter.
 
 ## Shapes and text
-- Charcoal panel, thick near-black outline, small rounded corners.
+- The look is a friendly computer from the future: dark blue glass, thin lit edges, soft neon glow (`UIShadow`), small rounded corners.
+- Windows have a moving cyan-violet-pink edge: a white UIStroke with a UIGradient named `Neon` and `UITheme.NeonEdge`. HudJuice turns it.
 - Bright title strip with a diagonal shine.
-- Buttons have a darker lip along the bottom so they look 3D.
+- Buttons have a light strip along the bottom so they look switched on.
+- Big window titles use `UITheme.TitleFont` (Sarpanch). Everything else uses `UITheme.Font`: Sarpanch turns blotchy when small.
 - Heavy white text with a dark outline. Tilt badges and icons a few degrees for personality.
 - Never rely on color alone. Add a word or an icon (lock, price, stars).
 

@@ -22,7 +22,7 @@ export type Result = { Ok: boolean, Reason: string?, Reward: Given?, Slice: numb
 export type Finished = { CardId: string, Daily: boolean, Golden: boolean, Skill: number, Review: any }
 export type Extra = { Drop: Drop?, Combo: number, FiveStar: boolean, NewReview: boolean, CanFix: boolean, Mastery: number?, Coins: number }
 
-local GREAT_SCORE = 0.8 -- of a perfect bug-squash game
+local GREAT_SCORE = 0.7 -- of a perfect bug-squash game
 local SECRETS = { Duck = true, Mug = true, Plant = true }
 local SECRET_REWARD: Rewards.Reward = { Builds = 1 }
 -- Written without spaces, in capitals. Each works once per player.

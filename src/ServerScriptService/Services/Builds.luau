@@ -30,7 +30,7 @@ export type Build = {
 	Boosted: boolean, -- pays GameConfig.BoostMult times as much
 	UsesBoostBuild: boolean, -- the boost comes from BoostBuilds, not from boost time
 	Golden: boolean, -- pays GameConfig.GoldenMult times as much
-	Bugs: { number }, -- when each bug reaches the ring, in seconds after StartTime
+	Bugs: { BugGame.Bug }, -- the mini-game, from the start of the build to its end
 }
 export type RequestResult = {
 	Ok: boolean,
@@ -168,10 +168,10 @@ function Builds.Request(player: Player, cardId: unknown, swarm: unknown): Reques
 	return { Ok = true, Build = build }
 end
 
--- One tap in the bug-squash game. Both values come from the client, so they can be anything.
+-- One tap in the bug-squash game. All values come from the client, so they can be anything.
 -- The client says when it tapped, so slow internet doesn't cost hits; the server does the judging.
-function Builds.Tap(player: Player, buildId: unknown, tapTime: unknown)
-	if typeof(buildId) ~= "number" or typeof(tapTime) ~= "number" then
+function Builds.Tap(player: Player, buildId: unknown, tapTime: unknown, lane: unknown)
+	if typeof(buildId) ~= "number" or typeof(tapTime) ~= "number" or typeof(lane) ~= "number" then
 		return
 	end
 	local lag = workspace:GetServerTimeNow() - tapTime
@@ -180,7 +180,7 @@ function Builds.Tap(player: Player, buildId: unknown, tapTime: unknown)
 	end
 	for _, build in activeByPlayer[player] or {} do
 		if build.BuildId == buildId then
-			BugGame.Tap(gameByBuild[build], tapTime - build.StartTime)
+			BugGame.Tap(gameByBuild[build], tapTime - build.StartTime, lane)
 		end
 	end
 end

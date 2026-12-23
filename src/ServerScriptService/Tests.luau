@@ -12,12 +12,14 @@ local Profile = require(Services.Profile)
 local Purchases = require(Services.Purchases)
 local SaveStore = require(Services.SaveStore)
 local AppIncome = require(ReplicatedStorage.Shared.AppIncome)
+local BugGame = require(ReplicatedStorage.Shared.BugGame)
 local BuildStats = require(ReplicatedStorage.Shared.BuildStats)
 local Daily = require(ReplicatedStorage.Shared.Daily)
 local Drops = require(ReplicatedStorage.Shared.Drops)
 local Fans = require(ReplicatedStorage.Shared.Fans)
 local GameConfig = require(ReplicatedStorage.Shared.GameConfig)
 local Goals = require(ReplicatedStorage.Shared.Goals)
+local Tiers = require(ReplicatedStorage.Shared.Tiers)
 
 local tests: { [string]: () -> () } = {}
 
@@ -419,6 +421,45 @@ tests["Customer stories come back in order and end"] = function()
 		end
 	end
 	assert(seen == Fans.ChapterCount)
+end
+
+tests["The bug game fills the whole build and can be won"] = function()
+	local rng = Random.new(1)
+	for _, tier in Tiers do
+		for _, share in { 1, 0.5, 0.1 } do -- upgrades and swarms make builds much shorter
+			for _ = 1, 30 do
+				local seconds = tier.BuildSeconds * share
+				local bugs = BugGame.Plan(tier.Order, seconds, rng)
+				assert(bugs[1].At <= 0.91 and bugs[#bugs].At < seconds and bugs[#bugs].At > seconds - 0.36)
+				local perfect, wild, wrongLane = BugGame.New(tier.Order, bugs), BugGame.New(tier.Order, bugs), BugGame.New(tier.Order, bugs)
+				for i, bug in bugs do
+					assert(i == 1 or bug.At >= bugs[i - 1].At)
+					if not bug.Friend then
+						local hit, index = BugGame.Tap(perfect, bug.At, bug.Lane)
+						assert(hit == "Perfect" and index == i)
+					end
+					BugGame.Tap(wrongLane, bug.At, 9)
+				end
+				assert(BugGame.Score(perfect) == 1 and BugGame.Score(wrongLane) == 0)
+				for at = 0, seconds, 0.06 do
+					BugGame.Tap(wild, at, 1)
+				end
+				assert(share < 1 or BugGame.Score(wild) < 0.35)
+			end
+		end
+	end
+end
+
+tests["Tapping a friend or a junk lane never helps"] = function()
+	local bugs = { { At = 1, Lane = 1, Friend = false, Crawl = 1 }, { At = 2, Lane = 1, Friend = true, Crawl = 1 }, { At = 3, Lane = 1, Friend = false, Crawl = 1 } }
+	local game = BugGame.New(Tiers.Mythical.Order, bugs)
+	BugGame.Tap(game, 1, 1)
+	assert(BugGame.Score(game) == 0.5)
+	assert(BugGame.Tap(game, 2, 1) == "Friend" and BugGame.Score(game) == 0.25)
+	for i, lane in { 0 / 0, math.huge, -1, 1.5 } do
+		assert(BugGame.Tap(game, 2.5 + i * 0.1, lane) == "Miss")
+	end
+	assert(BugGame.Score(game) == 0)
 end
 
 return function()

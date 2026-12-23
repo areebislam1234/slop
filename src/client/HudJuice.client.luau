@@ -355,6 +355,24 @@ if guide then
 	syncGuide()
 end
 
+-- Light runs around the edge of every window that is open.
+if not GuiService.ReducedMotionEnabled then
+	local edges: { { Gradient: UIGradient, Window: GuiObject } } = {}
+	for _, thing in hud:GetDescendants() do
+		if thing.Name == "Neon" and thing:IsA("UIGradient") then
+			table.insert(edges, { Gradient = thing, Window = thing:FindFirstAncestorWhichIsA("GuiObject") :: GuiObject })
+		end
+	end
+	RunService.RenderStepped:Connect(function()
+		local angle = os.clock() * 70 % 360
+		for _, edge in edges do
+			if edge.Window.Visible then
+				edge.Gradient.Rotation = angle
+			end
+		end
+	end)
+end
+
 -- The wallpaper is alive too: code symbols float gently and the city's lights blink.
 if not GuiService.ReducedMotionEnabled then
 	local lights: { Frame } = {}

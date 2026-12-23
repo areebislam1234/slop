@@ -120,11 +120,6 @@ for i, pass in Products.Passes do
 		end)
 	end
 end
-do
-	local note = Kit.Text(passList, "Everything here is optional. The whole game is free to play.", 26, UITheme.Muted)
-	note.Size = UDim2.new(1, 0, 0, 40)
-	note.LayoutOrder = 100
-end
 
 -- Looks
 local SECTIONS = { City = { Order = 0, Title = "YOUR CITY" }, Mug = { Order = 50, Title = "YOUR MUG" } }

@@ -3,7 +3,7 @@ Step 1: Core Loop
 6 starter cards (Common, Rare). Pick one, 3s build (Common), fake review, payout.
 Payout rolls server-side within the card's range on completion.
 Builds cost no VibeCoin.
-Squash the bugs: a mini-game while an app builds. Harder for rarer tiers. A perfect game pays +50% (draft); skipping it costs nothing.
+Squash the bugs: a mini-game while an app builds. Every tier plays differently, rarer is harder, and it lasts as long as the build. A perfect game pays +50% (draft); skipping it costs nothing.
 Pets: 4 neon AI pets, one equipped at a time, each with its own bonus (list in contract.md).
 App Income: every app shipped at least once keeps earning 1/500 of its tier's top payout per second (draft), even while AFK in the game.
 Only Common can pay 0 (10%). Other tiers always pay.

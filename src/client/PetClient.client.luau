@@ -238,7 +238,7 @@ for _, pet in Pets.List do
 			local stroke = card:FindFirstChildOfClass("UIStroke") :: UIStroke
 			stroke.Color = UITheme.Bad
 			task.delay(0.35, function()
-				stroke.Color = UITheme.Ink
+				stroke.Color = UITheme.Edge
 			end)
 		end
 	end)

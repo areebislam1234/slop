@@ -138,7 +138,7 @@ local function refresh()
 		end
 		cell.BackgroundColor3 = if claimed then CLAIMED_TINT else Color3.new(1, 1, 1);
 		(cell:WaitForChild("CheckBadge") :: TextLabel).Visible = claimed;
-		(cell:WaitForChild("UIStroke") :: UIStroke).Color = if isNext and ready then UITheme.Good else UITheme.Ink
+		(cell:WaitForChild("UIStroke") :: UIStroke).Color = if isNext and ready then UITheme.Good else UITheme.Edge
 		if isNext and ready then
 			setPulse(cell)
 		end

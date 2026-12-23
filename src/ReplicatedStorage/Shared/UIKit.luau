@@ -128,7 +128,7 @@ local function round(gui: GuiObject, radius: number, outline: number?)
 	if outline then
 		local stroke = Instance.new("UIStroke")
 		stroke.Thickness = outline
-		stroke.Color = UITheme.Ink
+		stroke.Color = UITheme.Edge
 		stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 		stroke.Parent = gui
 	end
@@ -165,14 +165,14 @@ function UIKit.Button(parent: Instance, text: string, kind: UITheme.ButtonKind, 
 	button.Text = ""
 	button.AutoButtonColor = false
 	button.ZIndex = 2
-	round(button, 16, 4)
+	round(button, 12, 2.5)
 	paint(button, UITheme.Button(kind))
-	local label = UIKit.Text(button, text, 32)
+	local label = UIKit.Text(button, text, 34)
 	label.AnchorPoint = Vector2.new(0.5, 0.5)
-	label.Position = UDim2.fromScale(0.5, 0.43)
+	label.Position = UDim2.fromScale(0.5, 0.46)
 	label.Size = UDim2.fromScale(0.9, 0.62)
 	local outline = Instance.new("UIStroke")
-	outline.Thickness = 2.5
+	outline.Thickness = 2
 	outline.Color = UITheme.Ink
 	outline.Parent = label
 	local scale = Instance.new("UIScale")
@@ -224,7 +224,7 @@ function UIKit.Row(list: Instance, order: number, info: RowInfo): Row
 	local frame = Instance.new("Frame")
 	frame.Size = UDim2.new(1, 0, 0, ROW_HEIGHT)
 	frame.LayoutOrder = order
-	round(frame, 16, 4)
+	round(frame, 12, 2)
 	paint(frame, UITheme.Tier("Common"))
 
 	local tile = Instance.new("Frame")
@@ -232,7 +232,7 @@ function UIKit.Row(list: Instance, order: number, info: RowInfo): Row
 	tile.Position = UDim2.new(0, 14, 0.5, 0)
 	tile.Size = UDim2.fromOffset(76, 76)
 	tile.Rotation = if order % 2 == 0 then 3 else -3
-	round(tile, 18, 3)
+	round(tile, 14, 2.5)
 	local _, tagColors = UITheme.Tier("Common")
 	paint(tile, info.Tint or tagColors)
 	tile.Parent = frame
