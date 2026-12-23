@@ -15,6 +15,7 @@ local Kit = require(Shared:WaitForChild("UIKit"))
 local Reviews = require(Shared:WaitForChild("Reviews"))
 local Rewards = require(Shared:WaitForChild("Rewards"))
 local UITheme = require(Shared:WaitForChild("UITheme"))
+local Versions = require(Shared:WaitForChild("Versions"))
 local Remotes = ReplicatedStorage:WaitForChild("Remotes") :: any
 
 local hud = Players.LocalPlayer:WaitForChild("PlayerGui"):WaitForChild("TycoonHUD") :: any
@@ -140,6 +141,10 @@ Remotes.BuildCompleted.OnClientEvent:Connect(function(result: any)
 	if extra.Drop and extra.Drop.CardId then
 		Kit.Play("UnlockSuccess")
 		Kit.News(drop :: string)
+	elseif extra.Version then
+		local version = Versions.Get(extra.Version) :: any
+		Kit.Play("StreakClaim")
+		Kit.News(string.format("%s %s APP! It earns %dx forever!", version.Icon, version.Id:upper(), version.IncomeMult))
 	elseif extra.Mastery then
 		Kit.Play("StreakClaim")
 		Kit.News(string.format("%s MASTERY! +%s VibeCoin", string.rep("★", extra.Mastery), Rewards.Short(extra.Coins)))
@@ -182,6 +187,21 @@ local function fillReviews()
 end
 whenOpened("ReviewsWindow", fillReviews)
 
+-- The next prize of each album page: first ship all its apps, then find them all as Shiny or Rainbow
+local albumRows: { (any) -> boolean } = {}
+local albumClaimed = -1
+local function nextPrizes(data: any): { Goals.Goal }
+	local prizes, seen = {}, {}
+	for _, goal in Goals.Lists.Album do
+		local page = (goal.Cards :: { string })[1]
+		if not seen[page] and not data.GoalsClaimed[goal.Id] then
+			seen[page] = true
+			table.insert(prizes, goal)
+		end
+	end
+	return prizes
+end
+
 -- My Apps: every app, its mastery stars, and how lucky drops work
 local function percent(chance: number): string
 	local text = string.format("%.7f", chance * 100):gsub("0+$", ""):gsub("%.$", "")
@@ -191,6 +211,23 @@ local function fillApps()
 	local list = listOf("AppsWindow")
 	local data = Kit.Data()
 	Kit.Clear(list)
+	albumRows, albumClaimed = {}, 0
+	for _ in data.GoalsClaimed do
+		albumClaimed += 1
+	end
+	Kit.Section(list, "📖 ALBUM PRIZES", -100)
+	for i, goal in nextPrizes(data) do
+		local row = Kit.GoalRow(list, i - 100, goal)
+		row(data)
+		table.insert(albumRows, row)
+	end
+	Kit.Section(list, "HOW TO FIND APPS", 0)
+	local shine = {}
+	for i = #Versions.List, 1, -1 do
+		local version = Versions.List[i]
+		table.insert(shine, string.format("%s %s: %s of builds, earns %dx", version.Icon, version.Id, percent(version.Chance), version.IncomeMult))
+	end
+	Kit.Row(list, 1, { Icon = "✨", Title = "SHINY AND RAINBOW APPS", Sub = table.concat(shine, ". ") .. ". Swap spares in TRADE!", Tint = UITheme.Button("Reward") })
 	local odds = {}
 	for i = #Drops.Chances, 1, -1 do
 		table.insert(odds, Drops.Chances[i].Tier .. " " .. percent(Drops.Chances[i].Chance))
@@ -219,10 +256,17 @@ local function fillApps()
 		local nextStar = Fans.MasteryBuilds[math.min(stars + 1, #Fans.MasteryBuilds)]
 		local _, tint = UITheme.Tier(card.Tier)
 		local owned = card.UnlockCost == 0 or data.UnlockedCards[card.Id]
+		local special = ""
+		for _, version in Versions.List do
+			local copies = Versions.Copies(data, version, card.Id)
+			if copies > 0 then
+				special ..= string.format(".  %s %s x%d", version.Icon, version.Id, copies)
+			end
+		end
 		local row = Kit.Row(list, 10 + i, {
 			Icon = if owned or builds > 0 then card.Icon else "🔒",
 			Title = card.Name .. "  " .. string.rep("★", stars) .. string.rep("☆", #Fans.MasteryBuilds - stars),
-			Sub = card.Tier .. (if owned then ". Build it to earn stars" else ". Not unlocked yet"),
+			Sub = card.Tier .. (if owned then ". Build it to earn stars" else ". Not unlocked yet") .. special,
 			Tint = tint,
 			Bar = true,
 		})
@@ -281,6 +325,19 @@ Kit.OnData(function(data)
 	local claimed = 0
 	for _ in data.GoalsClaimed do
 		claimed += 1
+	end
+	local prizeReady = false
+	for _, goal in nextPrizes(data) do
+		prizeReady = prizeReady or Goals.IsReady(data, goal)
+	end
+	hud:SetAttribute("ReadyApps", prizeReady)
+	if hud.AppsWindow.Visible then
+		if claimed ~= albumClaimed then
+			fillApps() -- the page's next prize takes its place
+		end
+		for _, row in albumRows do
+			row(data)
+		end
 	end
 	local wall = seen .. "/" .. claimed
 	if hud.ReviewsWindow.Visible and wall ~= wallShown then -- the wall can be hundreds of rows, so only when it changed

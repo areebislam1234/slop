@@ -2,7 +2,6 @@
 -- The daily streak: fills in the 7-day window and its side panel, and celebrates a claim. Show only: the server gives the rewards.
 -- TycoonClient opens and closes the window and flies the coins.
 local Debris = game:GetService("Debris")
-local Debris = game:GetService("Debris")
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")

@@ -2,9 +2,11 @@
 -- Quests, first steps, review milestones and the season: do something a number of times, then claim a fixed reward.
 -- The server counts; the windows show. All numbers are drafts. Never rename an Id: claimed ones are saved.
 local Daily = require(script.Parent.Daily)
+local Events = require(script.Parent.Events)
 local Rewards = require(script.Parent.Rewards)
+local Versions = require(script.Parent.Versions)
 
-export type Kind = "Daily" | "Weekly" | "Start" | "Reviews" | "Season"
+export type Kind = "Daily" | "Weekly" | "Start" | "Reviews" | "Season" | "Event" | "Album"
 export type Goal = {
 	Id: string,
 	Kind: Kind,
@@ -13,6 +15,8 @@ export type Goal = {
 	Text: string,
 	Reward: Rewards.Reward,
 	Paid: boolean?, -- needs the Season Pass
+	Cards: { string }?, -- Album: the apps on this page
+	Special: boolean?, -- Album: only Shiny and Rainbow ones count
 }
 type Counter = {
 	DayCounts: { [string]: number },
@@ -24,6 +28,9 @@ type Counter = {
 	SeasonClaimed: { [string]: boolean },
 	SeasonApps: number,
 	ReviewsSeen: { [string]: boolean },
+	AppsShipped: { [string]: boolean },
+	ShinyApps: { [string]: number },
+	RainbowApps: { [string]: number },
 }
 
 local DAILY_SHOWN = 3
@@ -75,10 +82,29 @@ for step = 1, SEASON_STEPS do
 	table.insert(season, extra)
 end
 
+-- Every rarity is a page of the album: ship all its apps, then find them all as Shiny or Rainbow.
+local album = {}
+for i, page in Versions.Pages() do
+	local normal = goal("Album", "AL_" .. page.Tier, "Album", #page.Cards, "Ship every " .. page.Tier .. " app", { Builds = 5 + 2 * i })
+	local special = goal("Album", "AS_" .. page.Tier, "Album", #page.Cards, "Every " .. page.Tier .. " app as Shiny or Rainbow", { Builds = 20 + 5 * i, BoostBuilds = 10 })
+	normal.Cards, special.Cards, special.Special = page.Cards, page.Cards, true
+	table.insert(album, normal)
+	table.insert(album, special)
+end
+
+local eventGoals: { [string]: { Goal } } = {}
+for _, theme in Events.Themes do
+	local list = {}
+	for i, item in theme.Goals do
+		table.insert(list, goal("Event", "EV_" .. theme.Id .. i, item.Event, item.Count, item.Text, item.Reward))
+	end
+	eventGoals[theme.Id] = list
+end
+
 local Goals = {
 	Season = 1, -- raise it to start a new season; progress and claims start over
 	SeasonName = "SEASON 1: CITY LIGHTS",
-	Lists = { Daily = daily, Weekly = weekly, Start = start, Reviews = reviews, Season = season } :: { [string]: { Goal } },
+	Lists = { Daily = daily, Weekly = weekly, Start = start, Reviews = reviews, Season = season, Album = album } :: { [string]: { Goal } },
 }
 
 -- Everyone gets the same three daily quests on the same day.
@@ -88,11 +114,24 @@ function Goals.DailyToday(now: number): { Goal }
 	return table.move(list, 1, DAILY_SHOWN, 1, {})
 end
 
+-- This week's event. Its counts and claims start over with the week.
+function Goals.EventNow(now: number): { Goal }
+	return eventGoals[Events.Theme(now).Id]
+end
+
 function Goals.Progress(data: Counter, item: Goal): number
 	if item.Kind == "Daily" then
 		return data.DayCounts[item.Event] or 0
-	elseif item.Kind == "Weekly" then
+	elseif item.Kind == "Weekly" or item.Kind == "Event" then
 		return data.WeekCounts[item.Event] or 0
+	elseif item.Kind == "Album" then
+		local have = 0
+		for _, cardId in item.Cards :: { string } do
+			if (if item.Special then Versions.IncomeMult(data, cardId) > 1 else data.AppsShipped[cardId]) then
+				have += 1
+			end
+		end
+		return have
 	elseif item.Kind == "Season" then
 		return data.SeasonApps
 	elseif item.Kind == "Reviews" then
@@ -108,7 +147,7 @@ end
 function Goals.Claimed(data: Counter, item: Goal): { [string]: boolean }
 	return if item.Kind == "Daily"
 		then data.DayClaimed
-		elseif item.Kind == "Weekly" then data.WeekClaimed
+		elseif item.Kind == "Weekly" or item.Kind == "Event" then data.WeekClaimed
 		elseif item.Kind == "Season" then data.SeasonClaimed
 		else data.GoalsClaimed
 end
@@ -121,6 +160,11 @@ end
 
 -- Nil for ids that don't exist or aren't one of today's quests.
 function Goals.Find(id: string, now: number): Goal?
+	for _, item in Goals.EventNow(now) do
+		if item.Id == id then
+			return item
+		end
+	end
 	for kind, list in Goals.Lists do
 		for _, item in if kind == "Daily" then Goals.DailyToday(now) else list do
 			if item.Id == id then

@@ -7,6 +7,7 @@ local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Daily = require(Shared:WaitForChild("Daily"))
+local Events = require(Shared:WaitForChild("Events"))
 local Goals = require(Shared:WaitForChild("Goals"))
 local Kit = require(Shared:WaitForChild("UIKit"))
 local Rewards = require(Shared:WaitForChild("Rewards"))
@@ -123,25 +124,29 @@ hud.SeasonWindow.Header.TitleLabel.Text = "🎟️ " .. Goals.SeasonName
 type Refresh = (any) -> boolean
 local startRows: { Refresh }, dailyRows: { Refresh }, weeklyRows: { Refresh }, seasonRows: { Refresh } = {}, {}, {}, {}
 local questsDay = -1
+local eventRows: { Refresh } = {}
+local eventTitle: TextLabel, dailyTitle: TextLabel, weeklyTitle: TextLabel
 
 local function buildQuests(data: any)
 	Kit.Clear(questList)
-	startRows, dailyRows, weeklyRows = {}, {}, {}
+	startRows, dailyRows, weeklyRows, eventRows = {}, {}, {}, {}
 	local allStarted = true
 	for _, goal in Goals.Lists.Start do
 		allStarted = allStarted and data.GoalsClaimed[goal.Id] == true
 	end
-	local function add(rows: { Refresh }, order: number, title: string, goals: { Goals.Goal })
-		Kit.Section(questList, title, order)
+	local function add(rows: { Refresh }, order: number, title: string, goals: { Goals.Goal }): TextLabel
+		local label = Kit.Section(questList, title, order)
 		for i, goal in goals do
 			table.insert(rows, Kit.GoalRow(questList, order + i, goal))
 		end
+		return label
 	end
 	if not allStarted then
 		add(startRows, 0, "FIRST STEPS", Goals.Lists.Start)
 	end
-	add(dailyRows, 100, "TODAY (new ones every day)", Goals.DailyToday(now()))
-	add(weeklyRows, 200, "THIS WEEK", Goals.Lists.Weekly)
+	eventTitle = add(eventRows, -50, "", Goals.EventNow(now()))
+	dailyTitle = add(dailyRows, 100, "", Goals.DailyToday(now()))
+	weeklyTitle = add(weeklyRows, 200, "", Goals.Lists.Weekly)
 end
 for i, goal in Goals.Lists.Season do
 	table.insert(seasonRows, Kit.GoalRow(seasonList, i, goal))
@@ -180,8 +185,13 @@ local function refresh(data: any)
 		questsDay = data.CountDay
 		buildQuests(data)
 	end
+	-- Real clocks: the event comes back in a few weeks, and new quests take the place of old ones.
+	local theme, weekLeft = Events.Theme(now()), Events.WeekLeft(now())
+	eventTitle.Text = string.format(if weekLeft <= Events.LastDaySeconds then "%s %s: LAST DAY! %s left" else "%s %s: %s left", theme.Icon, theme.Name, Kit.Clock(weekLeft))
+	dailyTitle.Text = "TODAY: new quests in " .. Kit.Clock(86400 - now() % 86400)
+	weeklyTitle.Text = "THIS WEEK: new quests in " .. Kit.Clock(weekLeft)
 	local questReady, dailyDone = false, 0
-	for _, rows in { startRows, weeklyRows } do
+	for _, rows in { startRows, eventRows, weeklyRows } do
 		for _, row in rows do
 			questReady = row(data) or questReady
 		end

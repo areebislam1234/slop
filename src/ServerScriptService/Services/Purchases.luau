@@ -20,7 +20,8 @@ function Purchases.Deliver(data: PlayerData.Data, product: Products.Product, rec
 	if table.find(data.ProcessedReceipts, receiptId) then
 		return nil
 	end
-	data.BoostSeconds += product.BoostSeconds
+	data.VibeCoin += product.Coins or 0 -- not Profile.Earn: bought coins don't count on the leaderboard
+	data.BoostSeconds += product.BoostSeconds or 0
 	table.insert(data.ProcessedReceipts, receiptId)
 	if #data.ProcessedReceipts > RECEIPTS_KEPT then
 		table.remove(data.ProcessedReceipts, 1)

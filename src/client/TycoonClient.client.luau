@@ -34,6 +34,8 @@ type PlayerData = {
 	UnlockedCards: { [string]: boolean },
 	Rebirths: number,
 	AppsShipped: { [string]: boolean },
+	ShinyApps: { [string]: number },
+	RainbowApps: { [string]: number },
 	EquippedPet: string,
 	RebirthTokens: number,
 	TokenPerks: { [string]: number },
@@ -89,6 +91,7 @@ local BuildStats = require(ReplicatedStorage.Shared:WaitForChild("BuildStats"))
 local GameConfig = require(ReplicatedStorage.Shared:WaitForChild("GameConfig"))
 local Streak = require(ReplicatedStorage.Shared:WaitForChild("Streak"))
 local Ideas = require(ReplicatedStorage.Shared:WaitForChild("Ideas"))
+local Events = require(ReplicatedStorage.Shared:WaitForChild("Events"))
 local Startup = require(ReplicatedStorage.Shared:WaitForChild("Startup"))
 local Swarm = require(ReplicatedStorage.Shared:WaitForChild("Swarm"))
 local Tiers = require(ReplicatedStorage.Shared:WaitForChild("Tiers"))
@@ -378,6 +381,8 @@ local playerData: PlayerData = {
 	UnlockedCards = {},
 	Rebirths = 0,
 	AppsShipped = {},
+	ShinyApps = {},
+	RainbowApps = {},
 	EquippedPet = "",
 	RebirthTokens = 0,
 	TokenPerks = { StartingCoin = 0, StartingSpeed = 0, ExtraSlot = 0 },
@@ -798,7 +803,8 @@ local function refreshBuildNumbers(button: TextButton, cardId: string)
 		* (if playerData.BoostSeconds > 0 or boostsLeft() > 0 then GameConfig.BoostMult else 1)
 		* (if cardId == goldenCard then GameConfig.GoldenMult else 1)
 		* Startup.CoinMult(hud:GetAttribute("Teammates") or 0) -- set by StartupClient
-	local seconds = BuildStats.Seconds(playerData, tierName)
+		* (if hud:GetAttribute("Rush") == "Viral" then Events.ViralMult else 1) -- set by EventsClient
+	local seconds = BuildStats.Seconds(playerData, tierName) * (if hud:GetAttribute("Rush") == "Turbo" then Events.TurboMult else 1)
 	local swarmCost = 0
 	if hud:GetAttribute("SwarmOn") then -- set by SwarmClient
 		swarmCost = Swarm.Cost(playerData, tierName)
@@ -1037,6 +1043,8 @@ local function applyServerData(rawData: any, snapCoins: boolean?)
 		BoostSeconds = rawData.BoostSeconds,
 		Passes = rawData.Passes,
 		Premium = rawData.Premium,
+		ShinyApps = rawData.ShinyApps,
+		RainbowApps = rawData.RainbowApps,
 		StarStack = rawData.StarStack,
 		StarBuilds = rawData.StarBuilds,
 		SlowBuilds = rawData.SlowBuilds,
@@ -1198,6 +1206,7 @@ end
 
 hud:GetAttributeChangedSignal("SwarmOn"):Connect(refreshCardStates)
 hud:GetAttributeChangedSignal("Teammates"):Connect(refreshCardStates)
+hud:GetAttributeChangedSignal("Rush"):Connect(refreshCardStates)
 
 openPickerButton.Activated:Connect(function()
 	playSfx(buttonClickSfx)

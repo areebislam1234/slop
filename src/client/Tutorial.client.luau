@@ -61,6 +61,7 @@ local TOUR: { { Text: string, Target: (data: any) -> GuiObject? } } = {
 	{ Text = "REVIEWS keeps what your customers say. Collect them for prizes!", Target = function() return sideRight.ReviewWallPanel end },
 	{ Text = "QUESTS are little jobs with prizes. A green dot means one is ready!", Target = function() return sideRight.QuestsPanel end },
 	{ Text = "UPGRADES make every build faster or pay more.", Target = function() return hud.SideLeft.UpgradesButton end },
+	{ Text = "TEAM up with friends! Every teammate means more coins.", Target = function() return hud.SideLeft.TeamButton end },
 	{ Text = "SHOP and PASSES have extras for Robux. Ask a grown-up first!", Target = function() return hud.SideLeft.ShopButton end },
 	{ Text = "Fill this bar to REBIRTH: you start over, but everything pays more!", Target = function() return hud.RebirthPanel end },
 }

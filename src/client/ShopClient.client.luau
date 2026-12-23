@@ -24,10 +24,11 @@ local function priceText(id: number, kind: Enum.InfoType): string
 	return if ok and info.PriceInRobux then info.PriceInRobux .. " R$" else "BUY"
 end
 
--- Shop: boost time, then codes
-Kit.Section(shopList, "2X COINS (time only runs while you play)", 0)
+-- Shop: VibeCoin, boost time, then codes
+Kit.Section(shopList, "VIBECOIN PACKS", 0)
+Kit.Section(shopList, "2X COINS (time only runs while you play)", 20)
 for i, product in Products.Products do
-	local row = Kit.Row(shopList, i, {
+	local row = Kit.Row(shopList, if product.Coins then i else 20 + i, {
 		Icon = product.Icon,
 		Title = product.Name .. (if product.Tag then "  •  " .. product.Tag else ""),
 		Sub = product.Text,

@@ -10,6 +10,7 @@ local Services = script.Parent.Services
 local Builds = require(Services.Builds)
 local Desks = require(Services.Desks)
 local Extras = require(Services.Extras)
+local Invites = require(Services.Invites)
 local Leaders = require(Services.Leaders)
 local Offers = require(Services.Offers)
 local PetShop = require(Services.PetShop)
@@ -17,6 +18,8 @@ local PlayerData = require(Services.PlayerData)
 local Purchases = require(Services.Purchases)
 local RateLimiter = require(Services.RateLimiter)
 local RebirthShop = require(Services.RebirthShop)
+local Startups = require(Services.Startups)
+local Trades = require(Services.Trades)
 local Unlocks = require(Services.Unlocks)
 local UpgradeShop = require(Services.UpgradeShop)
 local AppIncome = require(ReplicatedStorage.Shared.AppIncome)
@@ -51,6 +54,28 @@ local function count(player: Player, event: string)
 	end)
 end
 
+-- Startups: what each player's screen shows about their team and the other players here.
+local function describe(member: Player): { [string]: any }
+	local data = PlayerData.Get(member) :: PlayerData.Data
+	local active = Builds.GetActive(member)
+	local build = active[#active]
+	return {
+		PetId = data.EquippedPet,
+		City = data.EquippedLooks.City, -- everyone sees the host's city
+		Build = if build then { CardId = build.CardId, IdeaId = build.IdeaId, StartTime = build.StartTime, EndTime = build.EndTime } else nil,
+	}
+end
+local function startupState(player: Player): any
+	return Startups.StateFor(player, workspace:GetServerTimeNow(), describe)
+end
+Startups.OnChange = function(players: { Player })
+	for _, player in players do
+		if PlayerData.Get(player) then
+			Remotes.StartupChanged:FireClient(player, startupState(player))
+		end
+	end
+end
+
 local joined: { [Player]: boolean } = {}
 
 local function addPlayer(player: Player)
@@ -79,11 +104,17 @@ local function addPlayer(player: Player)
 		Desks.ShowRebirths(player, data.Rebirths)
 		Desks.ShowTier(player, data.Upgrades.DeskTier)
 		Offers.Deal(player)
+		Startups.AddPlayer(player)
+		Trades.AddPlayer(player, data)
+		Invites.AddPlayer(player)
 	end
 end
 
 Players.PlayerAdded:Connect(addPlayer)
 Players.PlayerRemoving:Connect(function(player: Player)
+	Startups.RemovePlayer(player)
+	Trades.RemovePlayer(player)
+	Invites.RemovePlayer(player)
 	Builds.RemovePlayer(player)
 	Desks.Release(player)
 	Offers.RemovePlayer(player)
@@ -115,6 +146,7 @@ task.spawn(function()
 				end
 				return if changed then true else nil
 			end)
+			task.spawn(Invites.Check, player)
 		end
 	end
 end)
@@ -174,7 +206,65 @@ Remotes.EquipPet.OnServerInvoke = function(player: Player, petId: unknown)
 	if not RateLimiter.Allow(player, "EquipPet") then
 		return { Ok = false, Reason = "TooFast" }
 	end
-	return PetShop.Equip(player, petId)
+	local result = PetShop.Equip(player, petId)
+	Startups.OnChange(Startups.Members(player)) -- teammates see the pet
+	return result
+end
+
+-- action: "Get", "Invite", "Join", "Leave", "First" or "Last". Both values come from the client, so they can be anything.
+Remotes.StartupAction.OnServerInvoke = function(player: Player, action: unknown, value: unknown): any
+	if not RateLimiter.Allow(player, "StartupAction") then
+		return { Ok = false, Reason = "TooFast" }
+	elseif not Startups.IsHere(player) then
+		return { Ok = false, Reason = "NotReady" }
+	end
+	local now = workspace:GetServerTimeNow()
+	if action == "Get" then
+		return { Ok = true, State = startupState(player) }
+	elseif action == "Invite" then
+		return Startups.Invite(player, value, now)
+	elseif action == "Join" then
+		return Startups.Join(player, value, now)
+	elseif action == "Leave" then
+		return Startups.Leave(player)
+	elseif action == "First" or action == "Last" then
+		return Startups.Rename(player, action, value)
+	end
+	return { Ok = false, Reason = "UnknownAction" }
+end
+
+-- action: "Get", "Offer" (userId, versionId, giveId, wantId) or "Accept" (offerId). All values come from the client.
+Remotes.TradeAction.OnServerInvoke = function(player: Player, action: unknown, a: unknown, b: unknown, c: unknown, d: unknown): any
+	if not RateLimiter.Allow(player, "TradeAction") then
+		return { Ok = false, Reason = "TooFast" }
+	elseif not PlayerData.Get(player) then
+		return { Ok = false, Reason = "NotReady" }
+	end
+	local now = workspace:GetServerTimeNow()
+	if action == "Get" then
+		return { Ok = true, State = Trades.StateFor(player, now) }
+	elseif action == "Offer" then
+		local result, offer = Trades.Offer(player, a, b, c, d, now)
+		if offer then
+			Remotes.TradeNews:FireClient(offer.To, "Offer", player.DisplayName, offer.Version, offer.Give)
+		end
+		return result
+	elseif action == "Accept" then
+		local result, offer = Trades.Accept(player, a, now)
+		if offer then
+			Remotes.TradeNews:FireClient(offer.From, "Done", player.DisplayName, offer.Version, offer.Want)
+			Remotes.TradeNews:FireClient(player, "Done", offer.From.DisplayName, offer.Version, offer.Give)
+			for _, trader in { offer.From, player } do
+				PlayerData.Change(trader, function()
+					return true
+				end)
+				-- shortcut: two separate saves, so a server crash right between them could copy or lose one spare
+				task.spawn(PlayerData.SaveNow, trader)
+			end
+		end
+		return result
+	end
+	return { Ok = false, Reason = "UnknownAction" }
 end
 
 Remotes.RequestRebirth.OnServerInvoke = function(player: Player)

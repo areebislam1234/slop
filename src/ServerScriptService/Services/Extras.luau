@@ -13,14 +13,15 @@ local Goals = require(Shared.Goals)
 local Looks = require(Shared.Looks)
 local Rewards = require(Shared.Rewards)
 local Tiers = require(Shared.Tiers)
+local Versions = require(Shared.Versions)
 local Profile = require(script.Parent.Profile)
 
 type Data = Profile.Data
 export type Drop = { Tier: string, CardId: string?, Coins: number }
 export type Given = { Coins: number, Text: string, Drop: Drop? }
 export type Result = { Ok: boolean, Reason: string?, Reward: Given?, Slice: number? }
-export type Finished = { CardId: string, IdeaId: string?, Daily: boolean, Golden: boolean, Skill: number, Review: any }
-export type Extra = { Drop: Drop?, Combo: number, FiveStar: boolean, NewReview: boolean, CanFix: boolean, Mastery: number?, Coins: number }
+export type Finished = { CardId: string, IdeaId: string?, Daily: boolean, Golden: boolean, Skill: number, Review: any, SpecialLuck: number? }
+export type Extra = { Drop: Drop?, Combo: number, FiveStar: boolean, NewReview: boolean, CanFix: boolean, Mastery: number?, Coins: number, Version: string? }
 
 local GREAT_SCORE = 0.7 -- of a perfect bug-squash game
 local SECRETS = { Duck = true, Mug = true, Plant = true }
@@ -121,6 +122,20 @@ function Extras.RollDrop(data: Data, rng: Random, atLeast: string?): Drop?
 	return { Tier = tierName, Coins = coins }
 end
 
+-- Did this build come out Shiny or Rainbow? Adds the copy. Best version first.
+function Extras.RollVersion(data: Data, cardId: string, luck: number, rng: Random): string?
+	local roll = rng:NextNumber()
+	for _, version in Versions.List do
+		if roll < version.Chance * luck then
+			local copies = (data :: any)[version.Key]
+			copies[cardId] = (copies[cardId] or 0) + 1
+			return version.Id
+		end
+		roll -= version.Chance * luck
+	end
+	return nil
+end
+
 local function give(data: Data, reward: Rewards.Reward, rng: Random): Given
 	local text = Rewards.Text(data, reward) -- before a drop can change the player's best app
 	local coins = Rewards.Coins(data, reward)
@@ -133,6 +148,8 @@ local function give(data: Data, reward: Rewards.Reward, rng: Random): Given
 	local drop = if reward.Drop then Extras.RollDrop(data, rng, reward.Drop) else nil
 	return { Coins = coins + (if drop then drop.Coins else 0), Text = text, Drop = drop }
 end
+
+Extras.Give = give
 
 -- Every few builds a customer comes back with the next part of their story, instead of a normal review.
 function Extras.NextChapter(data: Data): any
@@ -202,6 +219,9 @@ function Extras.AfterBuild(data: Data, done: Finished, now: number, rng: Random)
 			extra.Mastery = star
 			extra.Coins = give(data, { Builds = Fans.MasteryReward[star] }, rng).Coins
 		end
+	end
+	if not done.Daily then
+		extra.Version = Extras.RollVersion(data, done.CardId, done.SpecialLuck or 1, rng)
 	end
 	extra.Drop = Extras.RollDrop(data, rng)
 	return extra

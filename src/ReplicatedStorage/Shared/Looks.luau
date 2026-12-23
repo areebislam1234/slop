@@ -20,11 +20,16 @@ local List: { Look } = {
 	{ Id = "Morning", Kind = "City", Name = "Fresh Morning", Icon = "🌅", Colors = { hex("4aa8ff"), hex("8fd0ff"), hex("d8f0ff"), hex("fff3c0") }, From = "Finish the First Steps quests" },
 	{ Id = "Aurora", Kind = "City", Name = "Aurora Night", Icon = "🌌", Colors = { hex("0a0f3a"), hex("0f5a6e"), hex("2fd08f"), hex("8a5bff") }, From = "Season Pass, step 10" },
 	{ Id = "Golden", Kind = "City", Name = "Golden City", Icon = "🏆", Colors = { hex("6e2f0a"), hex("c4700f"), hex("ffb52e"), hex("fff0a0") }, From = "Roblox Premium" },
+	{ Id = "Friendship", Kind = "City", Name = "Friendship City", Icon = "💖", Colors = { hex("5a1fd0"), hex("ff4fa8"), hex("ff9ac8"), hex("9ff0ff") }, From = "Invite 3 new friends" },
 	{ Id = "Coral", Kind = "Mug", Name = "Coral Mug", Icon = "☕", Colors = { hex("ff7a4d") }, Cost = 0 },
 	{ Id = "Lime", Kind = "Mug", Name = "Lime Mug", Icon = "🍏", Colors = { hex("7de04a") }, Cost = 5_000 },
 	{ Id = "Sky", Kind = "Mug", Name = "Sky Mug", Icon = "💙", Colors = { hex("4fc4ff") }, Cost = 40_000 },
 	{ Id = "Grape", Kind = "Mug", Name = "Grape Mug", Icon = "🍇", Colors = { hex("9b4dff") }, From = "Collect 30 different reviews" },
 	{ Id = "Bubblegum", Kind = "Mug", Name = "Bubblegum Mug", Icon = "🌸", Colors = { hex("ff6fc4") }, From = "Season, step 10" },
+	{ Id = "SpaceJam", Kind = "Mug", Name = "Space Mug", Icon = "🪐", Colors = { hex("5b3fd6") }, From = "Space Jam Week. It comes back every 4 weeks" },
+	{ Id = "SnackAttack", Kind = "Mug", Name = "Waffle Mug", Icon = "🧇", Colors = { hex("e8a04a") }, From = "Snack Attack Week. It comes back every 4 weeks" },
+	{ Id = "RetroArcade", Kind = "Mug", Name = "Arcade Mug", Icon = "🕹️", Colors = { hex("ff3b6b") }, From = "Retro Arcade Week. It comes back every 4 weeks" },
+	{ Id = "PetParade", Kind = "Mug", Name = "Pawprint Mug", Icon = "🐾", Colors = { hex("2fd6a8") }, From = "Pet Parade Week. It comes back every 4 weeks" },
 	{ Id = "Sunshine", Kind = "Mug", Name = "Sunshine Mug", Icon = "🌻", Colors = { hex("ffd23f") }, From = "Founder Starter Pack" },
 }
 

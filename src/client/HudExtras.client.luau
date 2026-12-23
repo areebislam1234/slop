@@ -20,7 +20,7 @@ local NEWS_SECONDS = 4
 -- Tabs: windows that belong together
 local GROUPS = {
 	{ { "Streak", "DAILY" }, { "Claim", "GIFTS" }, { "Wheel", "SPIN" }, { "Overnight", "NIGHT" }, { "Quests", "QUESTS" }, { "Season", "SEASON" } },
-	{ { "Reviews", "REVIEWS" }, { "Apps", "APPS" }, { "Leaders", "TOP 10" } },
+	{ { "Reviews", "REVIEWS" }, { "Apps", "APPS" }, { "Trade", "TRADE" }, { "Leaders", "TOP 10" } },
 	{ { "Shop", "SHOP" }, { "Passes", "PASSES" }, { "Looks", "LOOKS" } },
 }
 local tabs: { { Button: TextButton, Window: string, Group: number, Dot: Frame } } = {}
@@ -69,7 +69,7 @@ hud:WaitForChild("News").Event:Connect(function(text: string)
 	local thisNews = newsCount
 	bannerLabel.Text = text
 	-- Over the window's title when one is open, so the tabs and the close button stay free.
-	banner.Position = UDim2.fromScale(0.4, if (hud:GetAttribute("WindowOpen") or "") == "" then 0.062 else 0.215)
+	banner.Position = UDim2.fromScale(0.5, if (hud:GetAttribute("WindowOpen") or "") == "" then 0.062 else 0.215)
 	banner.Visible = false -- so it pops again
 	banner.Visible = true
 	task.wait(NEWS_SECONDS)

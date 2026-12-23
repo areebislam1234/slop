@@ -64,8 +64,13 @@ export type Data = {
 	Looks: { [string]: boolean },
 	EquippedLooks: { [string]: string }, -- one per kind
 	CodesUsed: { [string]: boolean },
+	ShinyApps: { [string]: number }, -- copies of each app; see Shared.Versions
+	RainbowApps: { [string]: number },
 	Secrets: { [string]: boolean }, -- hidden things found on the desk
 	TutorialDone: boolean, -- finished or skipped
+	InvitedBy: number, -- UserId of the friend who brought this player, or 0
+	InviteDone: boolean, -- got the reward for being invited
+	InvitesPaid: number, -- friends this player was already paid for
 	Premium: boolean, -- checked with Roblox on every join
 	Passes: { [string]: boolean }, -- the same
 	PassGifts: { [string]: boolean }, -- one-time contents already given
@@ -123,6 +128,8 @@ function Profile.New(): Data
 		DayClaimed = {},
 		WeekClaimed = {},
 		GoalsClaimed = {},
+		ShinyApps = {},
+		RainbowApps = {},
 		Season = 0,
 		SeasonApps = 0,
 		SeasonClaimed = {},
@@ -131,6 +138,9 @@ function Profile.New(): Data
 		CodesUsed = {},
 		Secrets = {},
 		TutorialDone = false,
+		InvitedBy = 0,
+		InviteDone = false,
+		InvitesPaid = 0,
 		Premium = false,
 		Passes = {},
 		PassGifts = {},

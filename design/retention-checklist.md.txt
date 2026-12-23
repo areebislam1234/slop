@@ -43,21 +43,26 @@ Coming back next week and next month
 - [x] Pets, looks, secrets, codes, leaderboards
 
 Friends
-- [ ] Co-op teams and Combo Builds: built, being tested
-- [ ] Rewards for inviting friends: built, being tested
+- [x] Co-op teams and Combo Builds: built, tested with 3 fake players
+- [x] Rewards for inviting friends: built; the rules are tested, a real invite is not
+
+## Built and tested with fake players on 23 December
+
+- [x] **A new event every week**, by itself: 4 themes in turn, with goals and a mug. Real countdown and "LAST DAY".
+- [x] **A rush every 12 minutes**, for 90 seconds: 2x coins, 2x speed, or 5x shiny luck.
+- [x] **App album with prizes**, one page per rarity.
+- [x] **Shiny and Rainbow apps** that earn 3x or 10x forever. Free luck only.
+- [x] **Safe trading** of spare Shiny and Rainbow apps.
+- [x] **Timers** on daily quests, weekly quests and events.
 
 ## To add, best first
 
-1. [ ] **A new event every week.** Nearly every big game here updates weekly or close to it. Themes are ready in `Phase3ContentDraft` (Space Jam, Snack Attack...). Make them run on a schedule by themselves: Grow a Garden's team said weekly events were too hard to keep fresh by hand. (Phase 3 Step 3)
-2. [ ] **Server events every 10 to 15 minutes.** For example "Your apps went viral!": 60 seconds of 2x for everyone. Small, cheap, and a reason to stay a bit longer. (new)
-3. [ ] **App album with prizes.** Finish all apps of a rarity, get a reward. We have the collection, but no prize for completing a page. (new)
-4. [ ] **Special app versions.** A finished app is sometimes Gold or Rainbow and earns more forever. This is what mutations do in Grow a Garden. Free luck only. (new)
-5. [ ] **"Your overnight build is done!" notifications.** Players say yes first, and Roblox only sends them to ages 13 and up. (Phase 2 plan)
-6. [ ] **Visit offices, send a gift, Vibe Off races.** (Phase 3 Step 2)
-7. [ ] **Bigger goals after Rebirth 5:** Penthouse, Moon Base, more pets, Mythical apps. (Phase 3 Step 3)
-8. [ ] **Badges and titles** to show off. Bee Swarm has over 150 badges; we have 2, not created on Roblox yet. (Phase 3 Step 4)
-9. [ ] **Clans and a weekly server hackathon.** Strong for month-long play, but only worth it once there are enough players. (Phase 3 Step 4)
-10. [ ] **A Roblox group with a small joining gift,** and new codes with every update. (new)
+1. [ ] **"Your overnight build is done!" notifications.** Players say yes first, and Roblox only sends them to ages 13 and up. (Phase 2 plan)
+2. [ ] **Visit offices, send a gift, Vibe Off races.** (Phase 3 Step 2)
+3. [ ] **Bigger goals after Rebirth 5:** Penthouse, Moon Base, more pets, Mythical apps. (Phase 3 Step 3)
+4. [ ] **Badges and titles** to show off. Bee Swarm has over 150 badges; we have 2, not created on Roblox yet. (Phase 3 Step 4)
+5. [ ] **Clans and a weekly server hackathon.** Strong for month-long play, but only worth it once there are enough players. (Phase 3 Step 4)
+6. [ ] **A Roblox group with a small joining gift,** and new codes with every update. (new)
 
 Before launch
 - [ ] Raise the server size from 1, or nobody can team up
@@ -68,8 +73,8 @@ Before launch
 
 - **Stealing from other players.** Breaks our rule: nobody loses progress.
 - **Paid eggs, paid spins, paid luck.** Breaks our rule: random is always free.
-- **Trading.** It keeps people playing, but brings scams, and our players are kids. Gifts between friends give most of the good part.
-- **Fake timers and "last chance" pressure.** Events come back later instead.
+- **Open trading, where anything goes.** It brings scams, and our players are kids. Ours only swaps spares of the same rarity.
+- **Fake timers, and timers on things that cost Robux.** Ours are real, only on free things, and events come back.
 
 ## Sources
 

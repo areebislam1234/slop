@@ -12,6 +12,9 @@ local Passes = require(Services.Passes)
 local Profile = require(Services.Profile)
 local Purchases = require(Services.Purchases)
 local SaveStore = require(Services.SaveStore)
+local Startups = require(Services.Startups)
+local Invites = require(Services.Invites)
+local Trades = require(Services.Trades)
 local AppIncome = require(ReplicatedStorage.Shared.AppIncome)
 local BugGame = require(ReplicatedStorage.Shared.BugGame)
 local Cards = require(ReplicatedStorage.Shared.Cards)
@@ -19,9 +22,15 @@ local BuildStats = require(ReplicatedStorage.Shared.BuildStats)
 local Daily = require(ReplicatedStorage.Shared.Daily)
 local Drops = require(ReplicatedStorage.Shared.Drops)
 local Fans = require(ReplicatedStorage.Shared.Fans)
+local Products = require(ReplicatedStorage.Shared.Products)
 local GameConfig = require(ReplicatedStorage.Shared.GameConfig)
 local Goals = require(ReplicatedStorage.Shared.Goals)
 local Ideas = require(ReplicatedStorage.Shared.Ideas)
+local Events = require(ReplicatedStorage.Shared.Events)
+local Looks = require(ReplicatedStorage.Shared.Looks)
+local Startup = require(ReplicatedStorage.Shared.Startup)
+local Versions = require(ReplicatedStorage.Shared.Versions)
+local Invite = require(ReplicatedStorage.Shared.Invite)
 local Tiers = require(ReplicatedStorage.Shared.Tiers)
 
 local tests: { [string]: () -> () } = {}
@@ -389,6 +398,22 @@ tests["A Robux purchase is delivered exactly once, and pass contents survive a r
 	assert(Profile.Rebirth(data, 0, 0, {}) and data.UnlockedCards.Starter05)
 end
 
+tests["VibeCoin packs pay once, stay off the leaderboard, and get better value as they grow"] = function()
+	local data = started()
+	local coins, earned = data.VibeCoin, data.CoinsEarned
+	local pack: any = { Key = "Coins", Coins = 2_500 }
+	assert(Purchases.Deliver(data, pack, "A") and data.VibeCoin == coins + 2_500 and data.CoinsEarned == earned)
+	assert(Purchases.Deliver(data, pack, "A") == nil and data.VibeCoin == coins + 2_500)
+	local best = 0
+	for _, product in Products.Products do
+		assert(product.Coins or product.BoostSeconds, product.Key .. " gives nothing")
+		if product.Coins then
+			assert(product.Coins / product.Price > best, product.Key .. " is worse value than a smaller pack")
+			best = product.Coins / product.Price
+		end
+	end
+end
+
 tests["A slow retry never writes older progress over a newer save"] = function()
 	local record: any = nil
 	local failOnce = false
@@ -494,6 +519,217 @@ tests["An app never shows the same prompt twice in a row"] = function()
 		count += 1
 	end
 	assert(count == #Ideas.For.Starter01 + 1)
+end
+
+tests["Invites: only new players count, and each friend pays both sides once"] = function()
+	local friend = started()
+	for _, bad in { 0, -5, 7, "9", {} } :: { any } do
+		assert(not Invites.Accept(friend, bad, 7))
+	end
+	assert(not Invites.Accept(friend, nil, 7))
+	assert(Invites.Accept(friend, 9, 7) and friend.BoostBuilds == Invite.Welcome.BoostBuilds)
+	assert(not Invites.Accept(friend, 10, 7) and friend.InvitedBy == 9)
+	friend.BuildsDone = Invite.BuildsNeeded - 1
+	assert(not Invites.PayFriend(friend))
+	friend.BuildsDone += 1
+	assert(Invites.PayFriend(friend) and not Invites.PayFriend(friend))
+	local old = started()
+	old.BuildsDone = 1
+	assert(not Invites.Accept(old, 9, 7))
+
+	local inviter = started()
+	local one = (Invites.PayInviter(inviter, 1) :: any).Coins
+	assert(one > 0 and not Invites.PayInviter(inviter, 1) and not inviter.Looks[Invite.LookId])
+	assert(Invites.PayInviter(inviter, Invite.LookFriends) and inviter.Looks[Invite.LookId])
+	Invites.PayInviter(inviter, 500)
+	assert(inviter.InvitesPaid == Invite.MaxFriends and not Invites.PayInviter(inviter, 501))
+	assert(inviter.BoostBuilds == Invite.MaxFriends * (Invite.Reward.BoostBuilds :: number))
+end
+
+tests["Invites: the list keeps each friend once, stops at the maximum, and survives an outage"] = function()
+	local saved: any, down = nil, true
+	local fake = { UpdateAsync = function(_self, _key, transform)
+		if down then
+			error("fake outage")
+		end
+		saved = transform(saved) or saved
+	end }
+	assert(not Invites.Record(fake, 1, 2) and saved == nil)
+	down = false
+	assert(Invites.Record(fake, 1, 2) and Invites.Record(fake, 1, 2) and #saved == 1)
+	for id = 3, 40 do
+		Invites.Record(fake, 1, id)
+	end
+	assert(#saved == Invite.MaxFriends)
+end
+
+-- Fake players, added to the real service and removed again.
+local function withPlayers(amount: number, test: (...any) -> ())
+	local onChange = Startups.OnChange
+	Startups.OnChange = function() end
+	local fakes = {}
+	for i = 1, amount do
+		fakes[i] = { UserId = -1000 - i, DisplayName = "Fake" .. i } :: any
+		Startups.AddPlayer(fakes[i])
+	end
+	local ok, problem = pcall(test, table.unpack(fakes))
+	for _, fake in fakes do
+		Startups.RemovePlayer(fake)
+	end
+	Startups.OnChange = onChange
+	assert(ok, problem)
+end
+
+tests["Startups: only an invite gets you in, and four is the most"] = function()
+	withPlayers(6, function(a, b, c, d, e, f)
+		assert(not Startups.Join(b, a.UserId, 0).Ok) -- no invite
+		for _, bad in { a.UserId, 5, 0 / 0, "x", {} } :: { any } do
+			assert(not Startups.Invite(a, bad, 0).Ok)
+		end
+		for _, other in { b, c, d, e } do
+			assert(Startups.Invite(a, other.UserId, 0).Ok)
+		end
+		assert(Startups.Invite(a, b.UserId, 1).Reason == "AlreadyInvited")
+		assert(not Startups.Join(b, a.UserId, Startup.InviteSeconds).Ok) -- too late
+		assert(Startups.Join(b, a.UserId, 1).Ok and Startups.Join(c, a.UserId, 1).Ok and Startups.Join(d, a.UserId, 1).Ok)
+		assert(Startups.Join(e, a.UserId, 1).Reason == "Full" and Startups.Teammates(a) == 3 and Startups.Teammates(e) == 0)
+		assert(Startups.Invite(b, f.UserId, 1).Reason == "NotHost" and Startups.Invite(f, b.UserId, 1).Reason == "InAStartup")
+		assert(not Startups.Rename(b, "First", 2).Ok and Startups.Rename(a, "First", 2).Ok)
+		for _, bad in { 0, 1.5, 99, 0 / 0, "2" } :: { any } do
+			assert(not Startups.Rename(a, "Last", bad).Ok)
+		end
+	end)
+end
+
+tests["Startups: a host who leaves sends everyone home"] = function()
+	withPlayers(3, function(a, b, c)
+		Startups.Invite(a, b.UserId, 0)
+		Startups.Invite(a, c.UserId, 0)
+		Startups.Join(b, a.UserId, 1)
+		Startups.RemovePlayer(a)
+		assert(Startups.Teammates(b) == 0 and not Startups.Leave(b).Ok)
+		assert(not Startups.Join(c, a.UserId, 1).Ok) -- the old invite is gone too
+		assert(Startups.Invite(b, c.UserId, 1).Ok and Startups.Join(c, b.UserId, 2).Ok)
+		assert(Startups.Leave(c).Ok and Startups.Teammates(b) == 0)
+	end)
+end
+
+tests["Startups: a combo needs a teammate, 10 seconds, and works once per build"] = function()
+	withPlayers(3, function(a, b, c)
+		local function start(who: any, at: number): any
+			local build = { StartTime = at, Combo = false }
+			Startups.StartBuild(who, build)
+			return build
+		end
+		start(a, 0)
+		assert(not start(c, 1).Combo) -- not teammates
+		Startups.Invite(a, b.UserId, 0)
+		Startups.Join(b, a.UserId, 1)
+		assert(not start(b, 10.1).Combo) -- too late for the build at 0
+		local first = start(a, 20)
+		assert(first.Combo)
+		assert(not start(b, 21).Combo) -- a's build already had its combo
+		local late = start(a, 31)
+		assert(late.Combo and not start(a, 32).Combo) -- never with yourself
+	end)
+end
+
+tests["Events: rushes and weeks start and end on time"] = function()
+	local start = Events.RushEvery * 1000
+	local first, running, left = Events.Rush(start)
+	assert(running and left == Events.RushSeconds)
+	local upcoming, stillRunning, wait = Events.Rush(start + Events.RushSeconds)
+	assert(not stillRunning and wait == Events.RushEvery - Events.RushSeconds and upcoming ~= first)
+	assert(Events.Rush(start + Events.RushEvery) == upcoming)
+	local now = 1_700_000_000
+	local ends = now + Events.WeekLeft(now)
+	assert(Daily.Week(ends - 1) == Daily.Week(now) and Daily.Week(ends) == Daily.Week(now) + 1)
+	assert(Events.Theme(ends) ~= Events.Theme(now))
+	for _, theme in Events.Themes do
+		assert(Looks.Find(theme.Id), theme.Id)
+	end
+end
+
+tests["Events: goals pay once, only in their own week, and start over"] = function()
+	local rng, data, now = Random.new(5), Profile.New(), 1_700_000_000
+	Extras.Start(data, now)
+	local goal = Goals.EventNow(now)[1]
+	assert(not Extras.ClaimGoal(data, goal.Id, now, rng).Ok)
+	data.WeekCounts.Build = goal.Count
+	assert(Extras.ClaimGoal(data, goal.Id, now, rng).Ok and not Extras.ClaimGoal(data, goal.Id, now, rng).Ok)
+	local nextWeek = now + Events.WeekLeft(now)
+	assert(Extras.ClaimGoal(data, goal.Id, nextWeek, rng).Reason == "UnknownGoal" and data.WeekCounts.Build == nil)
+end
+
+tests["Versions: the chances are right, and a special app earns more"] = function()
+	local rng, data = Random.new(6), Profile.New()
+	local found = { Shiny = 0, Rainbow = 0 }
+	for _ = 1, 100_000 do
+		local version = Extras.RollVersion(data, Cards[1].Id, 1, rng)
+		if version then
+			found[version] += 1
+		end
+	end
+	assert(math.abs(found.Shiny / 2000 - 1) < 0.15 and math.abs(found.Rainbow / 200 - 1) < 0.35)
+	assert(data.ShinyApps[Cards[1].Id] == found.Shiny and data.RainbowApps[Cards[1].Id] == found.Rainbow)
+	local plain, shiny = Profile.New(), Profile.New()
+	plain.AppsShipped[Cards[1].Id] = true
+	shiny.AppsShipped[Cards[1].Id] = true
+	shiny.ShinyApps[Cards[1].Id] = 2
+	assert(AppIncome.PerSecond(shiny) == 3 * AppIncome.PerSecond(plain))
+end
+
+tests["Album: a page pays when every app on it is there"] = function()
+	local rng, data = Random.new(7), Profile.New()
+	Extras.Start(data, 1_700_000_000)
+	for _, card in Cards do
+		if card.Tier == "Common" then
+			assert(not Extras.ClaimGoal(data, "AL_Common", 1_700_000_000, rng).Ok)
+			data.AppsShipped[card.Id] = true
+			data.ShinyApps[card.Id] = 1
+		end
+	end
+	for _, id in { "AL_Common", "AS_Common" } do
+		assert(Extras.ClaimGoal(data, id, 1_700_000_000, rng).Ok and not Extras.ClaimGoal(data, id, 1_700_000_000, rng).Ok)
+	end
+end
+
+tests["Trades: only fair swaps of spares, and nothing is made or lost"] = function()
+	local common, uncommon = {}, ""
+	for _, card in Cards do
+		if card.Tier == "Common" then
+			table.insert(common, card.Id)
+		elseif card.Tier == "Uncommon" then
+			uncommon = card.Id
+		end
+	end
+	local x, y = common[1], common[2]
+	local a, b, c = { UserId = -1, DisplayName = "A" } :: any, { UserId = -2, DisplayName = "B" } :: any, { UserId = -3, DisplayName = "C" } :: any
+	local da, db, dc = Profile.New(), Profile.New(), Profile.New()
+	da.ShinyApps, db.ShinyApps = { [x] = 2 }, { [y] = 2, [uncommon] = 5 }
+	Trades.AddPlayer(a, da)
+	Trades.AddPlayer(b, db)
+	Trades.AddPlayer(c, dc)
+	local ok, problem = pcall(function()
+		for _, bad in { { -1, "Shiny", x, y }, { -9, "Shiny", x, y }, { -2, "Gold", x, y }, { -2, "Rainbow", x, y }, { -2, "Shiny", x, uncommon }, { -2, "Shiny", x, x }, { -2, "Shiny", y, x }, { {}, 0 / 0, {}, 5 } } :: { any } do
+			assert(not Trades.Offer(a, bad[1], bad[2], bad[3], bad[4], 0).Ok)
+		end
+		local _, offer = Trades.Offer(a, -2, "Shiny", x, y, 0)
+		assert(offer and Trades.Offer(a, -2, "Shiny", x, y, 1).Reason == "OfferOpen")
+		assert(not Trades.Accept(c, offer.Id, 1).Ok and not Trades.Accept(a, offer.Id, 1).Ok) -- it isn't theirs
+		assert(not Trades.Accept(b, offer.Id, Versions.TradeSeconds).Ok) -- too late
+		db.ShinyApps[y] = 1
+		assert(not Trades.Accept(b, offer.Id, 1).Ok and da.ShinyApps[x] == 2) -- no spare anymore
+		db.ShinyApps[y] = 2
+		local _, again = Trades.Offer(a, -2, "Shiny", x, y, 2)
+		assert(again and Trades.Accept(b, again.Id, 3).Ok and not Trades.Accept(b, again.Id, 3).Ok)
+		assert(da.ShinyApps[x] == 1 and da.ShinyApps[y] == 1 and db.ShinyApps[x] == 1 and db.ShinyApps[y] == 1)
+		assert(not Trades.Offer(a, -2, "Shiny", x, y, 4).Ok) -- the last copy always stays
+	end)
+	for _, player in { a, b, c } do
+		Trades.RemovePlayer(player)
+	end
+	assert(ok, problem)
 end
 
 return function()

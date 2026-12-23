@@ -11,13 +11,17 @@ local Payout = require(Services.Payout)
 local PlayerData = require(Services.PlayerData)
 local Unlocks = require(Services.Unlocks)
 local Extras = require(Services.Extras)
+local Startups = require(Services.Startups)
 local BugGame = require(ReplicatedStorage.Shared.BugGame)
 local BuildStats = require(ReplicatedStorage.Shared.BuildStats)
 local Daily = require(ReplicatedStorage.Shared.Daily)
+local Events = require(ReplicatedStorage.Shared.Events)
+local Startup = require(ReplicatedStorage.Shared.Startup)
 local Swarm = require(ReplicatedStorage.Shared.Swarm)
 local Tiers = require(ReplicatedStorage.Shared.Tiers)
 
 local BuildCompleted = ReplicatedStorage.Remotes.BuildCompleted
+local StartupChanged = ReplicatedStorage.Remotes.StartupChanged
 
 export type Build = {
 	BuildId: number,
@@ -31,6 +35,10 @@ export type Build = {
 	Boosted: boolean, -- pays GameConfig.BoostMult times as much
 	UsesBoostBuild: boolean, -- the boost comes from BoostBuilds, not from boost time
 	Golden: boolean, -- pays GameConfig.GoldenMult times as much
+	Teammates: number, -- in the player's startup when the build started; each one adds a bonus
+	Combo: boolean, -- pays Startup.ComboMult times as much
+	Rush: string?, -- the rush that was running when the build started
+	Paid: number?, -- set once it has paid
 	Bugs: { BugGame.Bug }, -- the mini-game, from the start of the build to its end
 }
 export type RequestResult = {
@@ -71,7 +79,16 @@ local function finish(player: Player, build: Build)
 	if build.Golden then
 		bonus *= GameConfig.GoldenMult
 	end
-	local payout = math.floor(Payout.Roll(tier, rng, luck, skill) * bonus) + Swarm.PaysBack(build.SwarmCost)
+	if build.Rush == "Viral" then
+		bonus *= Events.ViralMult
+	end
+	bonus *= Startup.CoinMult(build.Teammates)
+	if build.Combo then
+		bonus *= Startup.ComboMult
+	end
+	local payout = math.floor(Payout.Roll(tier, rng, luck, skill) * bonus)
+	build.Paid = payout
+	payout += Swarm.PaysBack(build.SwarmCost)
 	local review = Extras.NextChapter(data) or Catalog.PickReview(build.IdeaId or build.CardId, rng)
 	local extra = Extras.AfterBuild(data, {
 		CardId = card.Id,
@@ -80,6 +97,7 @@ local function finish(player: Player, build: Build)
 		Golden = build.Golden,
 		Skill = skill,
 		Review = review,
+		SpecialLuck = if build.Rush == "Sparkle" then Events.SparkleMult else 1,
 	}, os.time(), rng)
 	PlayerData.FinishSwarm(player, build.SwarmCost)
 	PlayerData.AddVibeCoin(player, payout)
@@ -124,6 +142,10 @@ function Builds.Request(player: Player, cardId: unknown, swarm: unknown): Reques
 	local isDaily = Catalog.IsDaily(card.Id)
 	local tierName = if isDaily then BuildStats.BestTier(data) else card.Tier
 	local seconds = BuildStats.Seconds(data, tierName)
+	local rush, running = Events.Rush(workspace:GetServerTimeNow())
+	if running and rush.Id == "Turbo" then
+		seconds *= Events.TurboMult
+	end
 	local swarmCost = 0
 	if swarm == true then
 		if not Swarm.IsUnlocked(data.Rebirths) then
@@ -163,11 +185,25 @@ function Builds.Request(player: Player, cardId: unknown, swarm: unknown): Reques
 		Boosted = data.BoostSeconds > 0 or boosts > 0,
 		UsesBoostBuild = data.BoostSeconds <= 0 and boosts > 0,
 		Golden = Offers.GetGolden(player) == card.Id,
+		Teammates = Startups.Teammates(player),
+		Combo = false,
+		Rush = if running then rush.Id else nil,
 		Bugs = BugGame.Plan(Tiers[tierName].Order, seconds, rng),
 	}
 	gameByBuild[build] = BugGame.New(Tiers[tierName].Order, build.Bugs)
 	table.insert(active, build)
 	task.delay(seconds, finish, player, build)
+	local mate, theirs = Startups.StartBuild(player, build :: any)
+	if mate and theirs then
+		-- Their build may be done already. Then the rest of the double pay comes now.
+		local late = if theirs.Paid then theirs.Paid * (Startup.ComboMult - 1) else 0
+		if late > 0 then
+			PlayerData.AddVibeCoin(mate, late)
+		end
+		StartupChanged:FireClient(player, nil, { With = mate.DisplayName, Coins = 0 })
+		StartupChanged:FireClient(mate, nil, { With = player.DisplayName, Coins = late })
+	end
+	Startups.OnChange(Startups.Members(player)) -- teammates see what is being built
 	Offers.Deal(player)
 	return { Ok = true, Build = build }
 end

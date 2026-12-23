@@ -3,7 +3,7 @@
 -- Id = 0 means it doesn't exist on Roblox yet: the shop shows "COMING SOON" and nothing can be bought.
 -- To open one: create it in the Creator Dashboard with the price below, then paste its number into Id. Prices are drafts.
 export type Pass = { Key: string, Id: number, Price: number, Name: string, Icon: string, Text: string, Cards: { string }?, LookId: string?, BoostSeconds: number? }
-export type Product = { Key: string, Id: number, Price: number, Name: string, Icon: string, Text: string, BoostSeconds: number, Tag: string? }
+export type Product = { Key: string, Id: number, Price: number, Name: string, Icon: string, Text: string, Coins: number?, BoostSeconds: number?, Tag: string? }
 
 local MINUTE, HOUR = 60, 3600
 local PRO_CARDS = { "Uncommon01", "Uncommon02", "Starter05", "Starter06", "Epic01", "Epic02" }
@@ -21,8 +21,15 @@ return table.freeze({
 		{ Key = "AutoNext", Id = 0, Price = 25, Name = "Auto-Next", Icon = "⏩", Text = "Reviews move on after 3 seconds. Free: 8, or tap NEXT" },
 		{ Key = "Season", Id = 0, Price = 99, Name = "Season Pass", Icon = "🎟️", Text = "Opens the second reward row of this season" },
 	} :: { Pass },
+	-- VibeCoin packs: fixed amounts, and a bigger pack always gives more per Robux (Tests checks it).
+	-- One Common build already pays up to 500, so the smallest pack is well above that.
 	-- Boost time only runs while the player is in the game. Bigger packs give more minutes per Robux.
 	Products = {
+		{ Key = "CoinsPocket", Id = 0, Price = 10, Name = "2,500 VibeCoin", Icon = "💰", Text = "Pocket Change", Coins = 2_500 },
+		{ Key = "CoinsStack", Id = 0, Price = 25, Name = "10,000 VibeCoin", Icon = "💵", Text = "Coin Stack", Coins = 10_000 },
+		{ Key = "CoinsBag", Id = 0, Price = 90, Name = "50,000 VibeCoin", Icon = "🎒", Text = "Backpack of Coins", Coins = 50_000 },
+		{ Key = "CoinsVault", Id = 0, Price = 140, Name = "100,000 VibeCoin", Icon = "🏦", Text = "Coin Vault", Coins = 100_000 },
+		{ Key = "CoinsMega", Id = 0, Price = 195, Name = "250,000 VibeCoin", Icon = "💎", Text = "Mega Vault", Coins = 250_000, Tag = "BEST VALUE" },
 		{ Key = "Boost30m", Id = 0, Price = 25, Name = "2x Coins: 30 min", Icon = "⚡", Text = "Builds pay double", BoostSeconds = 30 * MINUTE },
 		{ Key = "BoostSmall", Id = 0, Price = 90, Name = "2x Coins: 2 hours", Icon = "🔋", Text = "Builds pay double", BoostSeconds = 2 * HOUR },
 		{ Key = "BoostMedium", Id = 0, Price = 140, Name = "2x Coins: 3h 30m", Icon = "🔌", Text = "Builds pay double", BoostSeconds = 3.5 * HOUR },

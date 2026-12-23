@@ -1,6 +1,6 @@
 CLAUDE.md: Roblox tycoon for kids and teens
 
-Current step: design/p2.md, Phase 2. Built; saving, purchases and the numbers still need playtesting. Phase 3 is not started. Update when a step is done and playtested.
+Current step: design/p3.md, Phase 3 Step 1 (Co-Op Startups). Built, together with the weekly events and trading of Step 3; needs a playtest with real friends. Phase 2 is built; purchases and the numbers still need playtesting. Update when a step is done and playtested.
 
 Files
 design/p1.md: Phase 1 (Core Loop, Upgrades, Rebirth, Polish)

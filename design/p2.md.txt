@@ -65,6 +65,16 @@ Wheel, claims, and builds can roll a drop.
   - Server 2x VibeCoin Rush (15m, server-wide): 50 R$ (draft)
   - Instant Build Finish: 10 R$ (draft)
   - 30m 2x boost: 25 R$ (draft)
+  - VibeCoin packs (draft), fixed amounts. Bigger packs always give more per R$:
+
+    | Pack | Price | VibeCoin | VibeCoin per R$ |
+    |---|---|---|---|
+    | Pocket Change | 10 R$ | 2,500 | 250 |
+    | Coin Stack | 25 R$ | 10,000 | 400 |
+    | Backpack of Coins | 90 R$ | 50,000 | 556 |
+    | Coin Vault | 140 R$ | 100,000 | 714 |
+    | Mega Vault | 195 R$ | 250,000 | 1,282 |
+
   - Boost Packs, shown side by side (contents draft). Boost time only runs while the player is in the game:
 
     | Pack | Price | 2x boost time | Minutes per R$ |

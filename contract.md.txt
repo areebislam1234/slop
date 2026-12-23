@@ -1,6 +1,6 @@
 # contract.md: Shared remotes, modules, data keys
 
-Covers Phase 1 and Phase 2. Last updated 2026-12-23.
+Covers Phase 1, Phase 2 and Phase 3 Step 1. Last updated 2026-12-23.
 The server decides everything. The client only sends a card Id and shows what comes back.
 
 ## Remotes (ReplicatedStorage > Remotes)
@@ -25,6 +25,11 @@ The server decides everything. The client only sends a card Id and shows what co
 | FindSecret | RemoteFunction | client to server | `name: string` (`Duck`, `Mug`, `Plant`) | `Result` |
 | GetLeaders | RemoteFunction | client to server | `board: string` (`CoinsEarned`, `BuildsDone`, `Rebirths`) | `{ { UserId, Name, Score } }`, or nil |
 | FinishTutorial | RemoteFunction | client to server | nothing. The tutorial was finished or skipped | `Result` |
+| StartupAction | RemoteFunction | client to server | `action: string, value: any?`: `Get`; `Invite` (UserId); `Join` (the host's UserId); `Leave`; `First` or `Last` (place in the word list, host only) | `{ Ok, Reason?, State: StartupState? }` (`State` for `Get`) |
+| StartupChanged | RemoteEvent | server to client | `StartupState?, combo: { With: string, Coins: number }?`. `Coins` is the rest of the double pay if that build was already done, else 0 | |
+| InviteNews | RemoteEvent | server to client | `kind: "Welcome" or "Friend" or "Inviter", reward: Reward` (as in `Result`) | |
+| TradeAction | RemoteFunction | client to server | `action: "Get"`, `"Offer", userId, versionId, giveId, wantId` or `"Accept", offerId` | `{ Ok, Reason?, State? }`. Reasons: `TooFast`, `NotReady`, `NotHere`, `OfferOpen`, `NotFair`, `OfferGone`, `UnknownAction` |
+| TradeNews | RemoteEvent | server to client | `kind: "Offer" or "Done", name: string, versionId: string, cardId: string` (the app you get) | |
 | BuildTap | RemoteEvent | client to server | `buildId: number, tapTime: number, lane: number` | |
 | GetState | RemoteFunction | client to server | nothing | `State`, or nil if not ready or called too fast |
 | DataChanged | RemoteEvent | server to client | `Data` (the full table) | |
@@ -57,18 +62,27 @@ UnlockResult = { Ok: boolean, Reason: string? }
     "UnknownCard", "NotReady", "TooFast"  same as above
 
 Build       = { BuildId: number, CardId: string, PetId: string, StartTime: number, EndTime: number, SwarmCost: number,
-                Tier: string, Boosted: boolean, UsesBoostBuild: boolean, Golden: boolean, Bugs: {Bug}, IdeaId: string? }
+                Tier: string, Boosted: boolean, UsesBoostBuild: boolean, Golden: boolean, Bugs: {Bug}, IdeaId: string?,
+                Teammates: number, Combo: boolean, Rush: "Viral" or "Turbo" or "Sparkle" or nil }
               SwarmCost: paid for an agent swarm, 0 without one
               Bugs: the mini-game. Bug: { At: seconds after StartTime when it reaches the ring, Lane: 1 to 3,
                     Friend: boolean (don't tap), Crawl: seconds from appearing to the ring }
 Offer       = { cardId, ... }   4 different card Ids in display order, at least 1 usable now, and always the cheapest unlock the player can afford
 State       = { Data: Data, ActiveBuilds: {Build}, Offer: Offer, Golden: string, Ideas: { [cardId]: ideaId } }
 BuildResult = { BuildId: number, CardId: string, IdeaId: string?, Tier: string, Payout: number, SkillBonus: number, Review: Review, Extra: Extra }
-Extra       = { Drop: Drop?, Combo: number, FiveStar: boolean, NewReview: boolean, CanFix: boolean, Mastery: number?, Coins: number }
+Extra       = { Drop: Drop?, Combo: number, FiveStar: boolean, NewReview: boolean, CanFix: boolean, Mastery: number?, Coins: number,
+                Version: "Shiny" or "Rainbow" or nil }
               Mastery: the star just earned (1 to 3); Coins: what it paid
 Drop        = { Tier: string, CardId: string?, Coins: number }   CardId for a new app, Coins for a spare
 Result      = { Ok: boolean, Reason: string?, Slice: number?, Reward: { Coins: number, Text: string, Drop: Drop? }? }
               SkillBonus: 0 to 0.5, already included in Payout
+StartupState = { HostId: number, First: number, Last: number, Members: {Member}, Invites: {Invite}, Others: {Other} }
+              HostId is you when you are alone; Members always has you
+Member      = { UserId, Name, PetId, City, ComboUntil: number, Build: { CardId, IdeaId?, StartTime, EndTime }? }
+Invite      = { HostId, Name, First, Last, EndsAt }
+Other       = { UserId, Name, Busy: boolean, InvitedUntil: number }
+TradeState  = { People: { { UserId, Name, ShinyApps, RainbowApps } }, OpenUntil: number,
+                Incoming: { { Id, Name, Version, Give, Want, EndsAt } } }   OpenUntil: when your own offer ends, 0 without one
 ```
 StartTime and EndTime use `workspace:GetServerTimeNow()`. Compare them with that, not `os.time()`.
 
@@ -83,6 +97,10 @@ StartTime and EndTime use `workspace:GetServerTimeNow()`. Compare them with that
 | Upgrades | `List`, `Cost(id, level)`, `TimeCut(levels)`, `CoinBonus(levels)`, `IncomeMult(levels)`, `DeskName(tier)`, `Effect(id, level)` |
 | BuildStats | `Seconds(data, tierName)`, `CoinMult(data, petId)`: every build bonus in one place. The server builds with it; the cards show it. |
 | Swarm | `RebirthsNeeded`, `TimeMult`, `IsUnlocked(rebirths)`, `Cost(data, tierName)`, `PaysBack(cost)` |
+| Startup | Co-Op numbers (`MaxMembers`, `TeammateBonus`, `ComboSeconds`, `ComboMult`, `InviteSeconds`), the name words `FirstWords` and `LastWords`, `CoinMult(teammates)` |
+| Invite | Friend invite rewards: `BuildsNeeded`, `MaxFriends`, `Welcome`, `Reward`, `LookFriends`, `LookId` |
+| Events | `Rush(now)`: the rush, if it is running, and the seconds left. `Theme(now)`, `WeekLeft(now)`, and what each rush does |
+| Versions | Shiny and Rainbow apps: `List` (chance, income), `Copies`, `IncomeMult`, `CanSwap`, `Pages` |
 | BugGame | Rules of the bug-squash mini-game: `Level(tierOrder)`, `Plan`, `New`, `Tap`, `Score`. The server scores with it; the client shows hits with it. |
 | Tiers | Dictionary by tier name: `{ Order, MinPayout, MaxPayout, ZeroChance, BuildSeconds }`. All 11 tiers. |
 | Cards | List: `{ Id, Name, Icon, Prompt, Description, Tier, UnlockCost }`. All 24 cards. `Prompt` is the text the player picks. |
@@ -91,10 +109,10 @@ StartTime and EndTime use `workspace:GetServerTimeNow()`. Compare them with that
 | Rewards | What a reward is: `{ Builds?, BoostBuilds?, BoostSeconds?, LookId?, Drop? }`. `Builds` = coins worth that many average builds. |
 | Daily | Gifts, wheel slices, overnight build, and the Prompts of the Day with their reviews |
 | Drops | Drop chances and pity |
-| Goals | Quests, first steps, review milestones, the season |
+| Goals | Quests, first steps, review milestones, the season, the week's event, album pages |
 | Fans | Replies, fix-its, customer stories, star boost and mastery numbers |
 | Looks | City and mug looks |
-| Products | Everything sold for Robux, and the badge ids |
+| Products | Everything sold for Robux, and the badge ids. A product has `Coins` (VibeCoin pack) or `BoostSeconds` |
 | UIKit | Client only. Rows, buttons and sections for windows, `OnData`, `Ask`, `Celebrate`, `News` |
 | UITheme | HUD colors, `Button(kind)` and `Header(kind)` gradients. See design/ui-style.md. |
 
@@ -143,6 +161,10 @@ StartTime and EndTime use `workspace:GetServerTimeNow()`. Compare them with that
 | ReviewCombo | 0 | Good reviews in a row |
 | CanReply, FixCard | false, "" | Whether the last review can be answered; the app or idea with an open fix-it |
 | TutorialDone | false | The tutorial was finished or skipped |
+| InvitedBy | 0 | UserId of the friend who invited this new player |
+| InviteDone | false | Got the reward for being invited |
+| InvitesPaid | 0 | Friends this player was already paid for, up to `Invite.MaxFriends` |
+| ShinyApps, RainbowApps | {} | `{ [cardId]: copies }`. Kept through rebirths |
 | SlowBuilds, LowPayBuilds | 0 | Builds left with a fix-it cost |
 | GiftTimes | {} | `{ [giftId]: os.time() }` when its timer started |
 | WheelDay, DailyPromptDay | 0 | Day number of the last spin and the last Prompt of the Day |
@@ -173,7 +195,7 @@ StartTime and EndTime use `workspace:GetServerTimeNow()`. Compare them with that
 - There is no character: `Players.CharacterAutoLoads` is off. The camera sits at the player's own desk, facing `DeskXX > Screen`, and the HUD is drawn on that screen.
 - `DeskXX > Decor` (lamp, mug, plant, duck, notes) is only for looks. `BuildPrompt` was removed.
 - The view out of the window is `ReplicatedStorage > CityView` (a model built around the monitor's screen, kept in Studio only). `StarterPlayerScripts > CityView` puts a copy behind the player's own desk, hides that desk's `Decor > BackWall`, and runs the clouds, cars, blimp, lights and fireworks. Rarer apps get bigger fireworks. All of it is still when reduced motion is on.
-- One player per server for now (single player). That limit is a setting on Roblox, not in the code. Raise it in Phase 3, to 12 at most: one per desk.
+- Server size is a setting on Roblox, not in the code. Startups need more than 1. 12 at most: one per desk.
 - If all 12 desks are taken, extra players get no desk but can still build.
 
 ## HUD (StarterGui, never read by the server)
@@ -191,9 +213,13 @@ Roblox does not copy StarterGui without a character, so `Main` copies everything
 | TycoonHUD > VibeCoinBadge | Top right. The count and goal bars climb as each flying coin lands. |
 | TycoonHUD > CoinsLayer | Holds the flying coins (made by HudJuice) |
 | TycoonHUD > SideLeft | ShopButton, PassesButton |
-| TycoonHUD > ShopWindow, PassesWindow, LooksWindow | Boosts and codes, passes, looks (`ShopClient`) |
+| TycoonHUD > ShopWindow, PassesWindow, LooksWindow | VibeCoin packs, boosts and codes; passes; looks (`ShopClient`) |
 | TycoonHUD > ClaimWindow, WheelWindow, OvernightWindow, QuestsWindow, SeasonWindow | Free rewards (`RewardsClient`) |
 | TycoonHUD > ReviewsWindow, AppsWindow, LeadersWindow, ReplyWindow, FixWindow | Reviews, apps and drop chances, top 10, answers (`FansClient`) |
+| TycoonHUD > SideLeft > TeamButton, CoOpWindow, ComboToast | Startups (`StartupClient`). `CoOpWindow > Body > List` is page two: invites and the players here |
+| TycoonHUD > EventPill | The next rush or the week's event, with the time left (`EventsClient`). Tap: Quests |
+| TycoonHUD > TradeWindow | Swapping spares (`TradeClient`). A tab next to Apps |
+| TycoonHUD > SocialWindow, ClansWindow | Hidden shells for Phase 3 Steps 2 and 4. Not used yet |
 | TycoonHUD > Coach, CoachRing, CoachMouse, CoachDone | The tutorial: what the pet says, the green ring, the moving mouse, the goodbye (`Tutorial`) |
 | TycoonHUD > TabStrip, NewsBanner | Tabs between windows that belong together; news at the top (`HudExtras`) |
 | TycoonHUD > SideRight > IncomePanel | App Income per second. Hidden at 0. Not a button. |
@@ -311,7 +337,7 @@ Bought with VibeCoin, one level at a time. All numbers are drafts.
 - Once an app has shipped, its seat shows a random prompt from `Shared.Ideas` (never the same one twice in a row). Building it counts as building that app: same tier, pay, App Income and mastery. `Build` and `BuildResult` carry `IdeaId`; the client still only sends the card Id.
 
 ## Tutorial
-`StarterPlayerScripts > Tutorial` runs for new players (`TutorialDone` false, under 15 builds, no rebirth). First it follows what the player does: build, unlock, upgrade, daily gift. Then it explains 12 parts of the screen, one per tap on NEXT. A mouse pointer glides to each thing. SKIP ends it at any time.
+`StarterPlayerScripts > Tutorial` runs for new players (`TutorialDone` false, under 15 builds, no rebirth). First it follows what the player does: build, unlock, upgrade, daily gift. Then it explains 13 parts of the screen, one per tap on NEXT. A mouse pointer glides to each thing. SKIP ends it at any time.
 
 ## App Income (passive, works while AFK)
 Each app shipped at least once earns 1/500 of its tier's MaxPayout per second (draft): Common 1/s, Rare 4/s. The server pays it every 5 seconds through `DataChanged`, only while the player is in the game.
@@ -320,6 +346,36 @@ Each app shipped at least once earns 1/500 of its tier's MaxPayout per second (d
 Builds 1 to 3 of a new player use `WelcomeLuck`: 100%, then at least 50%, then at least 50% of MaxPayout, never 0. That always covers the first Rare unlock.
 After that, the server first checks `ZeroChance` (Common 10%, all others 0%). Otherwise it rolls a whole number from the tier's MinPayout (at least 1) to MaxPayout.
 
+## Co-Op Startups (Phase 3 Step 1)
+- `Services > Startups` owns the teams. They live in server memory only: nothing is saved, and there are no new data keys.
+- 2 to 4 players in one server. Only the host invites, and nobody joins without an invite (it lasts 60 seconds).
+- Everybody keeps their own coins, apps, slots and desk. Since there are no characters, the shared office is: the host's city in the window, and teammates' pets beside the monitor with what they are building.
+- Builds pay +15% per teammate, counted when the build starts. Income and gifts are not changed.
+- Combo Build: two teammates start builds within 10 seconds, and both pay 2x. Each build can combo once. If the first one was already done, that player gets the rest at once.
+- The host leaving closes the startup: the others are back in their own office. Nobody loses anything.
+- Names are two preset words. No free text.
+- `StartupClient` sets the attributes `Teammates` (number, used for the payouts on the cards) and `HostCity` (a look Id, or nil) on `TycoonHUD`.
+
+## Friend invites
+- `Services > Invites`. Roblox tells the server who sent the invite (`GetJoinData().ReferredByPlayerId`), so the client can't fake it.
+- Only someone who has never built anything counts. They get 2x for 10 builds at once. After 30 builds, both get coins worth 25 average builds and 2x for 10 builds.
+- 3 friends also unlock the look Friendship City. The inviter is paid for 10 friends at most.
+- The data store `Invites` (`Invites_Studio` in Studio) has one list of friend ids per inviter, `Friends_<UserId>`, so an inviter who is away is paid the next time they play.
+- To show the reward in Roblox's own invite menu, make a banner: Creator Hub > Engagement > Referral Rewards. It must say the same as `Shared > Invite`.
+
+## Events
+- Everything comes from the clock (`Shared > Events`), so all servers and players see the same event and nothing is sent.
+- Rush: every 12 minutes, 90 seconds long, in turn: Viral (2x coins), Turbo (builds take half the time), Sparkle (5x the chance of Shiny and Rainbow). A build counts if it started during the rush.
+- Week: 4 themes in turn, Monday to Sunday UTC. Three goals in the Quests window; the last one gives that week's mug. They use `WeekCounts` and `WeekClaimed`, so there are no new keys.
+- "LAST DAY" shows in the real last 24 hours. Every timer is true, everything comes back, and nothing sold for Robux has a timer.
+- `EventsClient` sets the attribute `Rush` on `TycoonHUD` (`""` when none is running) for the numbers on the prompts.
+
+## Shiny and Rainbow apps, album, trading
+- Every build of a normal app can come out Shiny (1 in 50, that app earns 3x App Income) or Rainbow (1 in 500, 10x). Free only, and the chances are shown in My Apps.
+- Album: one page per rarity. Ship every app on it, then own each as Shiny or Rainbow. These are goals of kind `Album`, claimed with `ClaimGoal`.
+- Trading (`Services > Trades`): one app for one app, same rarity and same version, and only spares (2 or more). So nobody can be tricked out of something rarer or lose their last copy.
+- One open offer per player, for 60 seconds. It can't be changed after sending, and the server checks everything again on accept. Offers are not saved; both players are saved right after a swap.
+
 ## Phase 2 extras
 All numbers are drafts. A new window needs only a Frame named `<Name>Window` with a `Header > CloseButton`; TycoonClient finds it.
 
@@ -327,6 +383,7 @@ All numbers are drafts. A new window needs only a Frame named `<Name>Window` wit
 - Every finished build rolls once. Chances and pity are in `Shared.Drops` and shown in the My Apps window.
 - The wheel and the overnight build can roll one too (at least the tier they promise). Gifts never do, because Auto-Collect is paid.
 - A drop gives a random locked app of that tier, kept through rebirths. With none left it pays coins.
+- VibeCoin packs add to `VibeCoin` only, not to `CoinsEarned`, so nobody can buy a place on the leaderboard.
 - Nothing sold for Robux gives, speeds up or improves a roll. Tests checks the season and the gifts.
 
 ### Prompts
@@ -344,4 +401,4 @@ All numbers are drafts. A new window needs only a Frame named `<Name>Window` wit
 - Codes are in `Services > Extras`, on the server only.
 
 ### Not built
-Prompt Queue and Pin, Instant Finish, single named cards, bundles, weekly themes and limited items, launch event, notifications. Friend features and the server-wide Rush need more than one player per server (Phase 3).
+Prompt Queue and Pin, Instant Finish, single named cards, bundles, limited items for sale, launch event, notifications. Friend features and trading need more than one player per server.

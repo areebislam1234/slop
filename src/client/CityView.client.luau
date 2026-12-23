@@ -137,9 +137,12 @@ city.Parent = workspace
 -- The equipped looks: the sky's colors and this player's mug.
 local skyGradient = (city :: any).Sky.SurfaceGui.Frame.UIGradient :: UIGradient
 local sunsetSky = skyGradient.Color -- hand-made, so it stays exactly as it is
-Kit.OnData(function(data)
-	local colors = Looks.Get(data.EquippedLooks.City).Colors
-	skyGradient.Color = if data.EquippedLooks.City == Looks.Start.City
+local hud = Players.LocalPlayer:WaitForChild("PlayerGui"):WaitForChild("TycoonHUD")
+local function paintLooks(data: any)
+	-- In someone's startup you sit in their office, so you see their city (set by StartupClient).
+	local cityLook = hud:GetAttribute("HostCity") or data.EquippedLooks.City
+	local colors = Looks.Get(cityLook).Colors
+	skyGradient.Color = if cityLook == Looks.Start.City
 		then sunsetSky
 		else ColorSequence.new({
 			ColorSequenceKeypoint.new(0, colors[1]),
@@ -150,6 +153,12 @@ Kit.OnData(function(data)
 		})
 	if openWall then
 		(openWall.Parent :: any).Mug.Color = Looks.Get(data.EquippedLooks.Mug).Colors[1]
+	end
+end
+Kit.OnData(paintLooks)
+hud:GetAttributeChangedSignal("HostCity"):Connect(function()
+	if Kit.Data() then
+		paintLooks(Kit.Data())
 	end
 end)
 
