@@ -1,0 +1,71 @@
+--!strict
+-- Owns every player's data. In memory only during Phase 1; Phase 2 adds saving here.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local GameConfig = require(ReplicatedStorage.Shared.GameConfig)
+local DataChanged = ReplicatedStorage.Remotes.DataChanged
+
+-- Key names match design/p2.md so Phase 2 can save this table as it is.
+export type Data = {
+	VibeCoin: number,
+	Rebirths: number,
+	Upgrades: {
+		BuildSpeedLevel: number,
+		CoinMultLevel: number,
+		DeskTier: number,
+	},
+	UnlockedCards: { [string]: boolean }, -- cards the player bought; free cards are not listed
+	AppSlots: number,
+	RebirthTokens: number,
+}
+
+local PlayerData = {}
+local dataByPlayer: { [Player]: Data } = {}
+
+function PlayerData.Load(player: Player)
+	dataByPlayer[player] = {
+		VibeCoin = GameConfig.StartingVibeCoin,
+		Rebirths = 0,
+		Upgrades = {
+			BuildSpeedLevel = 0,
+			CoinMultLevel = 0,
+			DeskTier = 1,
+		},
+		UnlockedCards = {},
+		AppSlots = GameConfig.StartingAppSlots,
+		RebirthTokens = 0,
+	}
+end
+
+function PlayerData.Unload(player: Player)
+	dataByPlayer[player] = nil
+end
+
+-- Nil before the player has loaded and after they leave.
+function PlayerData.Get(player: Player): Data?
+	return dataByPlayer[player]
+end
+
+function PlayerData.AddVibeCoin(player: Player, amount: number)
+	assert(amount >= 0 and amount % 1 == 0, "VibeCoin amount must be a whole number, 0 or more")
+	local data = dataByPlayer[player]
+	if not data then
+		return
+	end
+	data.VibeCoin += amount
+	DataChanged:FireClient(player, data)
+end
+
+-- Takes the cost and unlocks the card in one step. False if the player can't afford it.
+function PlayerData.BuyCard(player: Player, cardId: string, cost: number): boolean
+	local data = dataByPlayer[player]
+	if not data or data.VibeCoin < cost then
+		return false
+	end
+	data.VibeCoin -= cost
+	data.UnlockedCards[cardId] = true
+	DataChanged:FireClient(player, data)
+	return true
+end
+
+return PlayerData
