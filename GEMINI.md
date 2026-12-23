@@ -1,5 +1,19 @@
-# GEMINI.md: Client & Content Rules (Roblox Tycoon)
-- **Scope:** Edit ONLY `StarterGui`, `StarterPlayerScripts`, and `SoundService` (plus creative content modules/lists specified in a brief). Never modify `ServerScriptService` or `Workspace` unless explicitly instructed.
-- **Inspect first:** Always inspect the DataModel and `ReplicatedStorage` remotes/modules via `Roblox_Studio` before creating or editing instances.
-- **Code rules:** Luau only, built-in Roblox APIs only, comment only tricky lines, output exact Studio paths.
-- **Game rules:** Server controls all money, rolls, slots, upgrades, and purchases. SFX only (no music). Family-friendly (no real names, real brands, insults, or adult content). Mobile-friendly UI layouts.
+# GEMINI.md: Client, Audio & Content Rules (Roblox Tycoon)
+
+## Current Status
+- **Current Step:** `design/p1.md` — Step 1 (Core Loop complete in Studio; ready for final save/unlock QA) → preparing Step 2 (Upgrades & Rebirth) content & UI brief.
+- **No Background Loops:** Never create cron jobs, recurring schedules, or background Git polling timers. Execute tasks once and finish cleanly.
+
+## Strict Studio Boundaries
+- **Allowed Paths:** `StarterGui`, `StarterPlayer > StarterPlayerScripts`, `SoundService` (plus `ReplicatedStorage > Modules > CardConfig` ONLY when specified in a brief or missing).
+- **Forbidden Paths:** NEVER create, edit, or delete anything inside `ServerScriptService` or `Workspace`.
+
+## Sync & Contract Rules
+- **Inspect First:** Always inspect `ReplicatedStorage`, `StarterGui`, `StarterPlayerScripts`, and `SoundService` via `Roblox_Studio` before creating or modifying instances.
+- **Contract Sync:** Check `contract.md` and `contract.md.txt` before wiring remotes or data keys so every `RemoteEvent`, `RemoteFunction`, `ModuleScript`, and attribute matches 100%.
+
+## Code & Game Rules
+- **Technical:** Luau only, built-in Roblox APIs only, output exact Studio paths, comment only tricky lines.
+- **Server Authority:** Server decides all money (`VibeCoin`), rolls, slots, upgrades, and purchases. Never compute or grant money on the client.
+- **Audio:** SFX only (`Looped = false`). Zero background music. Subtle pitch/volume jitter on repeated UI SFX keeps taps fresh.
+- **Content & UX:** Strictly kid-friendly (no real names, real brands, insults, or adult content). Mobile-friendly UI using Scale sizing with `UIAspectRatioConstraint` and `UITextSizeConstraint`.
