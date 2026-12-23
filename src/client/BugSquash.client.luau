@@ -1,5 +1,7 @@
 --!strict
 -- The "Squash the bugs!" mini-game screen. Show only: hits appear right away, but the server keeps the real score.
+local Debris = game:GetService("Debris")
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -102,8 +104,10 @@ local function tap()
 
 	hitLabel.Text = HIT_TEXT[hit]
 	hitLabel.TextColor3 = HIT_COLOR[hit]
-	ringScale.Scale = if hit == "Miss" then 0.9 else 1.25
-	TweenService:Create(ringScale, TweenInfo.new(0.2, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+	if not GuiService.ReducedMotionEnabled then
+		ringScale.Scale = if hit == "Miss" then 0.9 else 1.25
+		TweenService:Create(ringScale, TweenInfo.new(0.2, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+	end
 	showBonus(game)
 	if index then
 		pips[index].BackgroundColor3 = HIT_COLOR[hit]
@@ -111,8 +115,15 @@ local function tap()
 		bug.Text = "💥"
 		bug.TextTransparency = 0.01 -- tells the crawl loop to leave it where it was squashed
 		TweenService:Create(bug, TweenInfo.new(0.25), { TextTransparency = 1, Size = UDim2.fromScale(1, 1) }):Play()
-		squashSound.PlaybackSpeed = 1 + index * 0.06 -- climbs with every bug
-		squashSound:Play()
+		-- Clone per hit so rapid squashes overlap cleanly without bending an active pop.
+		local pop = squashSound:Clone()
+		pop.PlaybackSpeed = squashSound.PlaybackSpeed * (1 + index * 0.06)
+		pop.Parent = squashSound.Parent
+		pop:Play()
+		Debris:AddItem(pop, if squashSound.TimeLength > 0 then squashSound.TimeLength + 0.5 else 2)
+		pop.Ended:Once(function()
+			pop:Destroy()
+		end)
 	end
 end
 
@@ -139,7 +150,7 @@ RunService.RenderStepped:Connect(function()
 		bug.Visible = untilRing < game.Level.CrawlSeconds
 		-- Same speed all the way: from the right edge, through the ring, and out on the left.
 		bug.Position = UDim2.fromScale(RING_X + untilRing / game.Level.CrawlSeconds * (1.08 - RING_X), 0.5)
-		bug.Rotation = math.sin(at * 14 + i) * 10
+		bug.Rotation = if GuiService.ReducedMotionEnabled then 0 else math.sin(at * 14 + i) * 10
 	end
 	if at > current.Bugs[#current.Bugs] + game.Level.Window then
 		titleLabel.Text = if BugGame.Score(game) == 1 then "PERFECT GAME!" else "BUGS DONE!"

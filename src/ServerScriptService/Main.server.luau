@@ -11,6 +11,7 @@ local Offers = require(Services.Offers)
 local PetShop = require(Services.PetShop)
 local PlayerData = require(Services.PlayerData)
 local RateLimiter = require(Services.RateLimiter)
+local RebirthShop = require(Services.RebirthShop)
 local Unlocks = require(Services.Unlocks)
 local AppIncome = require(ReplicatedStorage.Shared.AppIncome)
 local GameConfig = require(ReplicatedStorage.Shared.GameConfig)
@@ -55,7 +56,7 @@ task.spawn(function()
 		for _, player in Players:GetPlayers() do
 			local data = PlayerData.Get(player)
 			local earned = if data
-				then math.floor(AppIncome.PerSecond(data.AppsShipped, data.EquippedPet) * GameConfig.AppIncomeEverySeconds)
+				then math.floor(AppIncome.PerSecond(data.AppsShipped, data.EquippedPet, data.Rebirths) * GameConfig.AppIncomeEverySeconds)
 				else 0
 			if earned > 0 then
 				PlayerData.AddVibeCoin(player, earned)
@@ -96,6 +97,20 @@ Remotes.EquipPet.OnServerInvoke = function(player: Player, petId: unknown)
 		return { Ok = false, Reason = "TooFast" }
 	end
 	return PetShop.Equip(player, petId)
+end
+
+Remotes.RequestRebirth.OnServerInvoke = function(player: Player)
+	if not RateLimiter.Allow(player, "RequestRebirth") then
+		return { Ok = false, Reason = "TooFast" }
+	end
+	return RebirthShop.Rebirth(player)
+end
+
+Remotes.SpendRebirthToken.OnServerInvoke = function(player: Player, perkId: unknown)
+	if not RateLimiter.Allow(player, "SpendRebirthToken") then
+		return { Ok = false, Reason = "TooFast" }
+	end
+	return RebirthShop.BuyPerk(player, perkId)
 end
 
 -- Returns nil if the player isn't ready yet or is calling too fast.

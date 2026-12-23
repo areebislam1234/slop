@@ -80,7 +80,13 @@ for _, side in { hud:WaitForChild("SideLeft"), hud:WaitForChild("SideRight") } d
 	end
 end
 
-for _, winName in { "ShopWindow", "PassesWindow", "PetsWindow" } do
+local rebirthPanel = hud:FindFirstChild("RebirthPanel")
+local rebirthOpen = if rebirthPanel then rebirthPanel:FindFirstChild("OpenButton") else nil
+if rebirthOpen and rebirthOpen:IsA("GuiButton") then
+	react(rebirthOpen, rebirthPanel :: GuiObject)
+end
+
+for _, winName in { "ShopWindow", "PassesWindow", "PetsWindow", "RebirthWindow" } do
 	local win = hud:FindFirstChild(winName)
 	if win and win:IsA("GuiObject") then
 		popWhenShown(win, 0.85)
@@ -89,6 +95,16 @@ for _, winName in { "ShopWindow", "PassesWindow", "PetsWindow" } do
 		if closeBtn and closeBtn:IsA("GuiButton") then
 			local glyph = closeBtn:FindFirstChild("Glyph")
 			react(closeBtn, if glyph and glyph:IsA("GuiObject") then glyph else closeBtn)
+		end
+		if winName == "RebirthWindow" then
+			local body = win:FindFirstChild("Body")
+			if body then
+				for _, child in body:GetChildren() do
+					if child:IsA("GuiButton") then
+						react(child, child)
+					end
+				end
+			end
 		end
 	end
 end
@@ -128,6 +144,7 @@ syncRocketMotion()
 
 -- Soft breathing pulse on NEXT while a review is open.
 local nextPulseConn: RBXScriptConnection? = nil
+local nextPulseToken = 0
 local function syncNextPulse()
 	if nextPulseConn then
 		nextPulseConn:Disconnect()
@@ -135,19 +152,31 @@ local function syncNextPulse()
 	end
 	local scale = getScale(openButton)
 	if not openButton.Visible or GuiService.ReducedMotionEnabled then
+		scale.Scale = 1
 		return
 	end
 	local t0 = os.clock()
 	nextPulseConn = RunService.Heartbeat:Connect(function()
-		if not openButton.Visible then
+		if not openButton.Visible or GuiService.ReducedMotionEnabled then
 			if nextPulseConn then nextPulseConn:Disconnect(); nextPulseConn = nil end
+			scale.Scale = 1
 			return
 		end
 		scale.Scale = 1 + math.sin((os.clock() - t0) * 3.8) * 0.03
 	end)
 end
 openButton:GetPropertyChangedSignal("Visible"):Connect(function()
-	task.delay(0.36, syncNextPulse) -- let popWhenShown finish first
+	nextPulseToken += 1
+	local myToken = nextPulseToken
+	if not openButton.Visible then
+		syncNextPulse()
+		return
+	end
+	task.delay(0.36, function()
+		if myToken == nextPulseToken then
+			syncNextPulse()
+		end
+	end) -- let popWhenShown finish first
 end)
 
 -- The coin hops whenever the VibeCoin number changes.
@@ -160,6 +189,18 @@ local incomePanel = hud:WaitForChild("SideRight"):WaitForChild("IncomePanel") ::
 incomePanel:WaitForChild("RateLabel"):GetPropertyChangedSignal("Text"):Connect(function()
 	popFrom(incomePanel, 1.2)
 end)
+
+local coinMultBadge = hud:FindFirstChild("CoinMultBadge")
+if coinMultBadge and coinMultBadge:IsA("GuiObject") then
+	local val = coinMultBadge:FindFirstChild("ValueLabel")
+	if val then
+		val:GetPropertyChangedSignal("Text"):Connect(function()
+			if coinMultBadge.Visible then
+				popFrom(coinMultBadge, 1.25)
+			end
+		end)
+	end
+end
 
 -- BindableEvent fired by TycoonClient on positive payouts; coins always destroy on arrival.
 local coinBurst = script:FindFirstChild("CoinBurst") :: BindableEvent?

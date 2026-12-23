@@ -12,6 +12,7 @@ local PlayerData = require(Services.PlayerData)
 local Unlocks = require(Services.Unlocks)
 local BugGame = require(ReplicatedStorage.Shared.BugGame)
 local Pets = require(ReplicatedStorage.Shared.Pets)
+local Rebirths = require(ReplicatedStorage.Shared.Rebirths)
 local Tiers = require(ReplicatedStorage.Shared.Tiers)
 
 local BuildCompleted = ReplicatedStorage.Remotes.BuildCompleted
@@ -49,9 +50,10 @@ local function finish(player: Player, build: Build)
 
 	local card = Catalog.GetCard(build.CardId) :: any
 	local luck = GameConfig.WelcomeLuck[PlayerData.CountBuild(player, card.Id)]
-	local pet = Pets.Get(build.PetId)
 	local skillBonus = skill * GameConfig.SkillBonusMax
-	local payout = math.floor(Payout.Roll(Tiers[card.Tier], rng, luck, skill) * (1 + pet.CoinBonus) * (1 + skillBonus))
+	local data = PlayerData.Get(player) :: PlayerData.Data
+	local bonus = (1 + Pets.Get(build.PetId).CoinBonus) * (1 + skillBonus) * Rebirths.CoinMult(data.Rebirths)
+	local payout = math.floor(Payout.Roll(Tiers[card.Tier], rng, luck, skill) * bonus)
 	PlayerData.AddVibeCoin(player, payout)
 	Offers.ShowAffordableUnlock(player)
 	BuildCompleted:FireClient(player, {
@@ -84,7 +86,7 @@ function Builds.Request(player: Player, cardId: unknown): RequestResult
 		return { Ok = false, Reason = "NoFreeSlot" }
 	end
 
-	local seconds = Tiers[card.Tier].BuildSeconds * (1 - Pets.Get(data.EquippedPet).TimeCut)
+	local seconds = Tiers[card.Tier].BuildSeconds * (1 - Pets.Get(data.EquippedPet).TimeCut) * (1 - Rebirths.TimeCut(data.TokenPerks))
 	local now = workspace:GetServerTimeNow()
 	nextBuildId += 1
 	local build: Build = {

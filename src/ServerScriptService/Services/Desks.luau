@@ -22,6 +22,16 @@ function Desks.Release(player: Player)
 	for _, desk in desks do
 		if desk:GetAttribute("OwnerUserId") == player.UserId then
 			desk:SetAttribute("OwnerUserId", 0)
+			desk:SetAttribute("Rebirths", 0)
+		end
+	end
+end
+
+-- The rebirth-only cosmetic: a shiny monitor that everyone in the office can see (drawn by MonitorSkins on the client).
+function Desks.ShowRebirths(player: Player, rebirths: number)
+	for _, desk in desks do
+		if desk:GetAttribute("OwnerUserId") == player.UserId then
+			desk:SetAttribute("Rebirths", rebirths)
 		end
 	end
 end

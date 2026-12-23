@@ -1,0 +1,58 @@
+--!strict
+-- Rebirth prices, rewards and Rebirth Token perks. The server charges with these; the HUD shows them. All drafts.
+export type Perk = {
+	Id: string,
+	Name: string,
+	Text: string, -- shown to the player; keep it true to the numbers below
+	Cost: number, -- Rebirth Tokens per level
+	MaxLevel: number,
+}
+export type Skin = { Name: string, Color: Color3 }
+
+local FIRST_COST = 10_000_000
+local COST_GROWTH = 2 -- 10M, 20M, 40M...
+local START_COIN_PER_LEVEL = 2_500
+local TIME_CUT_PER_LEVEL = 0.05
+
+-- One gemstone monitor per rebirth, then they repeat. You can only get them by rebirthing.
+local MONITOR_SKINS: { Skin } = {
+	{ Name = "Topaz", Color = Color3.fromHex("ffb52e") },
+	{ Name = "Ruby", Color = Color3.fromHex("e0344b") },
+	{ Name = "Emerald", Color = Color3.fromHex("27b36a") },
+	{ Name = "Sapphire", Color = Color3.fromHex("2f7bff") },
+	{ Name = "Amethyst", Color = Color3.fromHex("9b4dff") },
+	{ Name = "Diamond", Color = Color3.fromHex("a8e6ff") },
+}
+
+local Rebirths = {}
+
+Rebirths.KeptUnlocks = 2 -- the cheapest unlocks stay after a rebirth
+Rebirths.Perks = {
+	{ Id = "StartingCoin", Name = "HEAD START", Text = "+2,500 coins per rebirth", Cost = 1, MaxLevel = 5 },
+	{ Id = "StartingSpeed", Name = "FAST FINGERS", Text = "Builds 5% faster", Cost = 1, MaxLevel = 5 },
+	{ Id = "ExtraSlot", Name = "EXTRA SLOT", Text = "+1 app at a time", Cost = 3, MaxLevel = 2 },
+} :: { Perk }
+
+function Rebirths.Cost(rebirths: number): number
+	return FIRST_COST * COST_GROWTH ^ rebirths
+end
+
+-- Every rebirth adds +1: x1, x2, x3... Used for builds and App Income.
+function Rebirths.CoinMult(rebirths: number): number
+	return 1 + rebirths
+end
+
+function Rebirths.StartingVibeCoin(perks: { [string]: number }): number
+	return perks.StartingCoin * START_COIN_PER_LEVEL
+end
+
+function Rebirths.TimeCut(perks: { [string]: number }): number
+	return perks.StartingSpeed * TIME_CUT_PER_LEVEL
+end
+
+-- For 1 rebirth or more.
+function Rebirths.MonitorSkin(rebirths: number): Skin
+	return MONITOR_SKINS[(rebirths - 1) % #MONITOR_SKINS + 1]
+end
+
+return table.freeze(Rebirths)

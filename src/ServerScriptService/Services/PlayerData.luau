@@ -18,6 +18,7 @@ export type Data = {
 	UnlockedCards: { [string]: boolean }, -- cards the player bought; free cards are not listed
 	AppSlots: number,
 	RebirthTokens: number,
+	TokenPerks: { [string]: number }, -- level of each perk in Shared.Rebirths
 	BuildsDone: number, -- finished builds ever; never reset by a rebirth
 	AppsShipped: { [string]: boolean }, -- cards finished at least once; each one earns App Income
 	OwnedPets: { [string]: boolean },
@@ -39,6 +40,7 @@ function PlayerData.Load(player: Player)
 		UnlockedCards = {},
 		AppSlots = GameConfig.StartingAppSlots,
 		RebirthTokens = 0,
+		TokenPerks = { StartingCoin = 0, StartingSpeed = 0, ExtraSlot = 0 },
 		BuildsDone = 0,
 		AppsShipped = {},
 		OwnedPets = { [Pets.Starter] = true },
@@ -97,6 +99,39 @@ function PlayerData.BuyPet(player: Player, petId: string, cost: number): boolean
 	data.VibeCoin -= cost
 	data.OwnedPets[petId] = true
 	data.EquippedPet = petId
+	DataChanged:FireClient(player, data)
+	return true
+end
+
+-- Takes the cost and starts the player over with a bigger coin multiplier. False if they can't afford it.
+-- Pets, shipped apps and BuildsDone stay.
+function PlayerData.Rebirth(player: Player, cost: number, startingVibeCoin: number, keptCards: { [string]: boolean }): boolean
+	local data = dataByPlayer[player]
+	if not data or data.VibeCoin < cost then
+		return false
+	end
+	data.VibeCoin = startingVibeCoin
+	for cardId in data.UnlockedCards do
+		if not keptCards[cardId] then
+			data.UnlockedCards[cardId] = nil
+		end
+	end
+	data.Upgrades = { BuildSpeedLevel = 0, CoinMultLevel = 0, DeskTier = 1 }
+	data.Rebirths += 1
+	data.RebirthTokens += 1
+	DataChanged:FireClient(player, data)
+	return true
+end
+
+-- Takes the tokens and raises the perk by one level. False if the player can't afford it.
+function PlayerData.BuyTokenPerk(player: Player, perkId: string, cost: number): boolean
+	local data = dataByPlayer[player]
+	if not data or data.RebirthTokens < cost then
+		return false
+	end
+	data.RebirthTokens -= cost
+	data.TokenPerks[perkId] += 1
+	data.AppSlots = GameConfig.StartingAppSlots + data.TokenPerks.ExtraSlot
 	DataChanged:FireClient(player, data)
 	return true
 end

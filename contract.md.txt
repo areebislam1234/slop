@@ -1,6 +1,6 @@
 # contract.md: Shared remotes, modules, data keys
 
-Covers Phase 1, Step 1 (Core Loop). Last updated 2026-12-23.
+Covers Phase 1, Step 1 (Core Loop) and the rebirth half of Step 2. Last updated 2026-12-23.
 The server decides everything. The client only sends a card Id and shows what comes back.
 
 ## Remotes (ReplicatedStorage > Remotes)
@@ -9,6 +9,8 @@ The server decides everything. The client only sends a card Id and shows what co
 |---|---|---|---|---|
 | RequestBuild | RemoteFunction | client to server | `cardId: string` | `RequestResult` |
 | UnlockCard | RemoteFunction | client to server | `cardId: string` | `UnlockResult` |
+| RequestRebirth | RemoteFunction | client to server | nothing | `{ Ok, Reason? }` |
+| SpendRebirthToken | RemoteFunction | client to server | `perkId: string` | `{ Ok, Reason? }` |
 | BuildTap | RemoteEvent | client to server | `buildId: number, tapTime: number` | |
 | GetState | RemoteFunction | client to server | nothing | `State`, or nil if not ready or called too fast |
 | DataChanged | RemoteEvent | server to client | `Data` (the full table) | |
@@ -51,9 +53,10 @@ StartTime and EndTime use `workspace:GetServerTimeNow()`. Compare them with that
 
 | Module | Returns |
 |---|---|
-| GameConfig | `{ StartingVibeCoin = 0, StartingAppSlots = 1, OfferSize = 4, WelcomeLuck = { 1, 0.5, 0.5 }, SkillBonusMax = 0.5, AppIncomeShare = 1/500, AppIncomeEverySeconds = 5, FirstRebirthCost = 10,000,000 }` |
-| | `WelcomeLuck`: a new player's first builds pay at least this share of the tier's MaxPayout. `FirstRebirthCost` is only shown so far; rebirth is Step 2 |
-| AppIncome | `PerSecond(appsShipped, petId)`: VibeCoin per second from shipped apps, with the pet's bonus. The server pays with it and the HUD shows it. |
+| GameConfig | `{ StartingVibeCoin = 0, StartingAppSlots = 1, OfferSize = 4, WelcomeLuck = { 1, 0.5, 0.5 }, SkillBonusMax = 0.5, AppIncomeShare = 1/500, AppIncomeEverySeconds = 5 }` |
+| | `WelcomeLuck`: a new player's first builds pay at least this share of the tier's MaxPayout. |
+| AppIncome | `PerSecond(appsShipped, petId, rebirths)`: VibeCoin per second from shipped apps, with the pet's bonus and the rebirth multiplier. The server pays with it and the HUD shows it. |
+| Rebirths | `Cost(rebirths)`, `CoinMult(rebirths)`, `StartingVibeCoin(perks)`, `TimeCut(perks)`, `MonitorSkin(rebirths)`, `Perks`, `KeptUnlocks` |
 | BugGame | Rules of the bug-squash mini-game: `Level(tierOrder)`, `Plan`, `New`, `Tap`, `Score`. The server scores with it; the client shows hits with it. |
 | Tiers | Dictionary by tier name: `{ Order, MinPayout, MaxPayout, ZeroChance, BuildSeconds }`. All 11 tiers. |
 | Cards | List: `{ Id, Name, Prompt, Description, Tier, UnlockCost }`. The 6 starter cards. `Prompt` is the text the player picks. |
@@ -73,13 +76,14 @@ StartTime and EndTime use `workspace:GetServerTimeNow()`. Compare them with that
 | Key | Start value | Changes in |
 |---|---|---|
 | VibeCoin | 0 | Step 1 |
-| Rebirths | 0 | Step 2 |
+| Rebirths | 0 | Rebirth |
 | Upgrades.BuildSpeedLevel | 0 | Step 2 |
 | Upgrades.CoinMultLevel | 0 | Step 2 |
 | Upgrades.DeskTier | 1 | Step 2 |
 | UnlockedCards | empty | Step 1 |
-| AppSlots | 1 | Step 2 (the slot limit is already enforced) |
-| RebirthTokens | 0 | Step 2 |
+| AppSlots | 1 | Rebirth perk `ExtraSlot` |
+| RebirthTokens | 0 | Rebirth |
+| TokenPerks | `{ StartingCoin = 0, StartingSpeed = 0, ExtraSlot = 0 }` | Rebirth. Level of each perk. New key: Phase 2 must save it. |
 | AppsShipped | `{}` | Step 1. `{ [cardId]: true }`: apps finished at least once. Each one earns App Income. |
 | OwnedPets | `{ Byte = true }` | `{ [petId]: true }` |
 | EquippedPet | `"Byte"` | One pet at a time |
@@ -97,6 +101,7 @@ StartTime and EndTime use `workspace:GetServerTimeNow()`. Compare them with that
 | Workspace > Office > Spawn | SpawnLocation |
 | Workspace > Office > Desks > Desk01 to Desk12 | One desk per player |
 
+- Desk attribute `Rebirths` (number): the owner's rebirths. `StarterPlayerScripts > MonitorSkins` draws the gemstone monitor from it, using `ReplicatedStorage > MonitorGem` (the cut gem, kept in Studio only).
 - Desk attribute `OwnerUserId` (number): the owner's UserId, or 0 if free. Set by the server.
 - There is no character: `Players.CharacterAutoLoads` is off. The camera sits at the player's own desk, facing `DeskXX > Screen`, and the HUD is drawn on that screen.
 - `DeskXX > Decor` (lamp, mug, plant, duck, notes) is only for looks. `BuildPrompt` was removed.
@@ -110,7 +115,8 @@ Roblox does not copy StarterGui without a character, so `Main` copies everything
 |---|---|
 | TycoonHUD (SurfaceGui) | Drawn on the monitor. Fixed 1280 x 720 canvas on every device. TycoonClient sets `Adornee`. |
 | TycoonHUD > Wallpaper | Desktop background |
-| TycoonHUD > RebirthPanel | Rebirth count and progress to the next rebirth |
+| TycoonHUD > RebirthPanel | Rebirth count and progress to the next rebirth. Tap it to open RebirthWindow. |
+| TycoonHUD > RebirthWindow | What a rebirth gives, keeps and resets, plus the token perks (`StarterPlayerScripts > RebirthClient`) |
 | TycoonHUD > VibeCoinBadge | Top right. The count and goal bars climb as each flying coin lands. |
 | TycoonHUD > CoinsLayer | Holds the flying coins (made by HudJuice) |
 | TycoonHUD > SideLeft | ShopButton, PassesButton |
@@ -136,7 +142,8 @@ Roblox does not copy StarterGui without a character, so `Main` copies everything
 | Services > Unlocks | `IsUnlocked(data, card)`, `Request(player, cardId)` |
 | Services > Payout | `Roll(tier, rng, minShare?)` |
 | Services > Catalog | `GetCard(cardId)`, `PickReview(cardId, rng)`, content checks |
-| Services > Desks | `Assign(player)`, `Release(player)` |
+| Services > RebirthShop | `Rebirth(player)`, `BuyPerk(player, perkId)` |
+| Services > Desks | `Assign(player)`, `Release(player)`, `ShowRebirths(player, rebirths)` |
 | Services > RateLimiter | `AddPlayer`, `RemovePlayer`, `Allow(player, remoteName)` |
 
 ## Pets
@@ -162,6 +169,14 @@ Played while an app builds, in `TycoonHUD > BugPanel` (`StarterPlayerScripts > B
 - Each tap sends `BuildTap` with `workspace:GetServerTimeNow()`. The server refuses taps more than 1 second old and keeps the real score. Perfect = 1 point, good = 0.6, a tap with no bug = -0.3.
 - Score 0 to 1 gives up to +50% payout and lowers the chance of a 0 (a perfect game never pays 0). Not playing costs nothing.
 - `TycoonHUD > BuildShown` (BindableEvent): TycoonClient fires it with the `Build` it puts on screen.
+
+## Rebirth
+- Costs 10M VibeCoin, then doubles each time (draft). The button asks for a second tap.
+- Gives: +1 to the coin multiplier for builds and App Income (x2, x3...), 1 Rebirth Token, and the next gemstone monitor (Topaz, Ruby, Emerald, Sapphire, Amethyst, Diamond, then repeats).
+- Keeps: pets, AppsShipped (App Income), tokens and perks, BuildsDone, and the 2 cheapest unlocks.
+- Resets: VibeCoin, all other unlocks, `Upgrades`.
+- Perks (draft): `StartingCoin` +2,500 VibeCoin after each rebirth (1 token, max 5), `StartingSpeed` builds 5% faster (1 token, max 5), `ExtraSlot` +1 app slot (3 tokens, max 2). Speed and slots work right away.
+- `RequestRebirth` reasons: `TooFast`, `NotReady`, `NotEnoughVibeCoin`. `SpendRebirthToken` reasons: `TooFast`, `NotReady`, `UnknownPerk`, `MaxLevel`, `NotEnoughTokens`.
 
 ## App Income (passive, works while AFK)
 Each app shipped at least once earns 1/500 of its tier's MaxPayout per second (draft): Common 1/s, Rare 4/s. The server pays it every 5 seconds through `DataChanged`, only while the player is in the game.

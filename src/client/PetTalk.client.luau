@@ -1,6 +1,7 @@
 --!strict
 -- The desk pet talks: a speech bubble, cute garbled babble, and a moving mouth. Show only.
 -- PetClient owns the pet itself (workspace.DeskPet) and nods it while its Talking attribute is true.
+local Debris = game:GetService("Debris")
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -37,6 +38,7 @@ local function syllable(pitchFrom: number, pitchTo: number, louder: number)
 	voice.PlaybackSpeed = pitchFrom
 	voice.Parent = sfx
 	voice:Play()
+	Debris:AddItem(voice, 0.5)
 	TweenService:Create(voice, TweenInfo.new(0.06), { PlaybackSpeed = pitchTo }):Play()
 	task.wait(0.06)
 	local fade = TweenService:Create(voice, TweenInfo.new(0.08), { Volume = 0 })
@@ -90,14 +92,26 @@ local function say(pet: Instance, kind: string)
 
 	task.wait(STAY_SECONDS)
 	if speechCount == thisSpeech then
-		bubble.Visible = false
+		if animate then
+			local hideTween = TweenService:Create(bubbleScale, TweenInfo.new(0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Scale = 0.8 })
+			hideTween.Completed:Once(function()
+				if speechCount == thisSpeech then
+					bubble.Visible = false
+					bubbleScale.Scale = 1
+				end
+			end)
+			hideTween:Play()
+		else
+			bubble.Visible = false
+		end
 	end
 end
 
 BuildCompleted.OnClientEvent:Connect(function(result: any)
 	local pet = workspace:FindFirstChild("DeskPet")
 	if pet then
-		local kind = if result.Payout == 0 then "Zero" elseif result.Review.Stars >= 3 then "Good" else "LowStars"
+		local stars = if typeof(result.Review) == "table" then (tonumber(result.Review.Stars) or 5) else 5
+		local kind = if result.Payout == 0 then "Zero" elseif stars >= 3 then "Good" else "LowStars"
 		task.delay(CHEER_SECONDS, say, pet, kind)
 	end
 end)
