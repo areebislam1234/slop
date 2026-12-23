@@ -748,6 +748,15 @@ Exported from Studio place `speedyo565's Place` (placeId `847972087`, universeId
 | `BugSquash` | `rbxasset://sounds/Kerplunk.wav` | 0.35 | 1.00 | `false` |
 | `WheelTick` | `rbxasset://sounds/electronicpingshort.wav` | 0.14 | 1.65 | `false` |
 | `StreakClaim` | `rbxassetid://134959003375403` | 0.52 | 1.12 | `false` |
+| `ComboBuild` | `rbxassetid://134959003375403` | 0.55 | 1.28 | `false` |
+| `RaceStart` | `rbxasset://sounds/electronicpingshort.wav` | 0.26 | 1.35 | `false` |
+
+## Phase 3 Hidden Multiplayer Windows (`StarterGui > TycoonHUD`, all `Visible = false`)
+
+- `CoOpWindow` (`Frame`, `ZIndex=4`, `UITheme.Glass` + rotating `NeonEdge`, `UITheme.Header("Choose")`) — preset Adjective+Noun name builder (`TURBO ▼` / `STUDIO ▼`), 4-seat strip, `LEAVE` / `CREATE`.
+- `SocialWindow` (`Frame`, `ZIndex=4`, `UITheme.Glass` + rotating `NeonEdge`, `UITheme.Header("Choose")`) — `VisitCard`, `GiftCard`, `RaceCard` (`Vibe Off 1v1`), `StatusLabel`.
+- `ClansWindow` (`Frame`, `ZIndex=4`, `UITheme.Glass` + rotating `NeonEdge`, `UITheme.Header("Working")`) — `ClanCard`, `HackathonCard`, `GlobalMilestoneCard.GlobalBar` (`0 / 500 Apps`).
+- `ComboToast` (`Frame`, `ZIndex=12`, `Pos={0.5, 0}, {0.015, 0}`, `UITheme.Glass` + `NeonEdge`) — `"⚡ 2x COMBO BUILD!"`.
 
 ## Phase 2 Step 2 Hidden Windows (`StarterGui > TycoonHUD`, all `Visible = false`)
 

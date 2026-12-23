@@ -106,7 +106,7 @@ for _, win in hud:GetChildren() do
 			local glyph = closeBtn:FindFirstChild("Glyph")
 			react(closeBtn, if glyph and glyph:IsA("GuiObject") then glyph else closeBtn)
 		end
-		if winName == "RebirthWindow" or winName == "UpgradesWindow" or winName == "WelcomeBackWindow" or winName == "StreakWindow" or winName == "ClaimWindow" or winName == "WheelWindow" then
+		if winName == "RebirthWindow" or winName == "UpgradesWindow" or winName == "WelcomeBackWindow" or winName == "StreakWindow" or winName == "ClaimWindow" or winName == "WheelWindow" or winName == "CoOpWindow" or winName == "SocialWindow" or winName == "ClansWindow" then
 			local body = win:FindFirstChild("Body")
 			if body then
 				for _, child in body:GetDescendants() do
