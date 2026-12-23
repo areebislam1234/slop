@@ -1,6 +1,6 @@
 # design/p3.md: Phase 3 (Multiplayer)
 
-Player saves stay per-player. Sessions, races, and clans live in server memory unless noted.
+Player saves stay per-player. Startups, races and running hackathon scores live in server memory. Clan membership and hackathon trophies are saved.
 
 ## Step 1: v2 Co-Op Startups
 - 2–4 players share host's office, personal wallets. +15% VibeCoin per teammate.
@@ -24,4 +24,4 @@ Player saves stay per-player. Sessions, races, and clans live in server memory u
 - No entry fees, betting, or loss mechanics. All competition is additive.
 
 ## Open
-- Clan membership and trophies: DataStore or server memory? TBD.
+- Decided 2026-12-23: clan membership and hackathon trophies are saved in the DataStore, so they are still there next time. Only live things (who is in a race, running hackathon scores) stay in server memory.
