@@ -25,12 +25,15 @@ local STAY_SECONDS = 2.5 -- after the last letter
 local CHEER_SECONDS = 0.8 -- the pet cheers first, then talks
 local TALK_PITCH: { [string]: number } = { Byte = 1.7, Zippy = 2.4, Dozer = 0.95, Nova = 1.3 }
 
+local LOUDER: { [string]: number } = { Byte = 2 } -- same as in PetClient
+
 local rng = Random.new()
 local speechCount = 0
 
 -- One tiny syllable that bends from one pitch to another.
-local function syllable(pitchFrom: number, pitchTo: number)
+local function syllable(pitchFrom: number, pitchTo: number, louder: number)
 	local voice = talkSound:Clone()
+	voice.Volume = talkSound.Volume * louder
 	voice.PlaybackSpeed = pitchFrom
 	voice.Parent = sfx
 	voice:Play()
@@ -75,7 +78,7 @@ local function say(pet: Instance, kind: string)
 		local letter = line:sub(i, i):lower()
 		if letter:match("%a") then
 			local pitch = TALK_PITCH[petId] * (0.8 + (letter:byte() - 97) / 25 * 0.55)
-			task.spawn(syllable, pitch, pitch * (if letter:match("[aeiou]") then 1.3 else 0.85))
+			task.spawn(syllable, pitch, pitch * (if letter:match("[aeiou]") then 1.3 else 0.85), LOUDER[petId] or 1)
 		end
 		task.wait(2 / LETTERS_PER_SECOND)
 		if speechCount ~= thisSpeech then

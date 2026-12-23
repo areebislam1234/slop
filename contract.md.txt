@@ -9,6 +9,7 @@ The server decides everything. The client only sends a card Id and shows what co
 |---|---|---|---|---|
 | RequestBuild | RemoteFunction | client to server | `cardId: string` | `RequestResult` |
 | UnlockCard | RemoteFunction | client to server | `cardId: string` | `UnlockResult` |
+| BuildTap | RemoteEvent | client to server | `buildId: number, tapTime: number` | |
 | GetState | RemoteFunction | client to server | nothing | `State`, or nil if not ready or called too fast |
 | DataChanged | RemoteEvent | server to client | `Data` (the full table) | |
 | BuildCompleted | RemoteEvent | server to client | `BuildResult` | |
@@ -37,10 +38,12 @@ UnlockResult = { Ok: boolean, Reason: string? }
     "AlreadyUnlocked"    already bought, or free from the start
     "UnknownCard", "NotReady", "TooFast"  same as above
 
-Build       = { BuildId: number, CardId: string, PetId: string, StartTime: number, EndTime: number }
+Build       = { BuildId: number, CardId: string, PetId: string, StartTime: number, EndTime: number, Bugs: {number} }
+              Bugs: when each bug reaches the ring, in seconds after StartTime
 Offer       = { cardId, ... }   4 different card Ids in display order, at least 1 usable now, and always the cheapest unlock the player can afford
 State       = { Data: Data, ActiveBuilds: {Build}, Offer: Offer }
-BuildResult = { BuildId: number, CardId: string, Payout: number, Review: Review }
+BuildResult = { BuildId: number, CardId: string, Payout: number, SkillBonus: number, Review: Review }
+              SkillBonus: 0 to 0.5, already included in Payout
 ```
 StartTime and EndTime use `workspace:GetServerTimeNow()`. Compare them with that, not `os.time()`.
 
@@ -48,9 +51,10 @@ StartTime and EndTime use `workspace:GetServerTimeNow()`. Compare them with that
 
 | Module | Returns |
 |---|---|
-| GameConfig | `{ StartingVibeCoin = 0, StartingAppSlots = 1, OfferSize = 4, WelcomeLuck = { 1, 0.5, 0.5 }, AppIncomeShare = 1/500, AppIncomeEverySeconds = 5, FirstRebirthCost = 10,000,000 }` |
+| GameConfig | `{ StartingVibeCoin = 0, StartingAppSlots = 1, OfferSize = 4, WelcomeLuck = { 1, 0.5, 0.5 }, SkillBonusMax = 0.5, AppIncomeShare = 1/500, AppIncomeEverySeconds = 5, FirstRebirthCost = 10,000,000 }` |
 | | `WelcomeLuck`: a new player's first builds pay at least this share of the tier's MaxPayout. `FirstRebirthCost` is only shown so far; rebirth is Step 2 |
 | AppIncome | `PerSecond(appsShipped, petId)`: VibeCoin per second from shipped apps, with the pet's bonus. The server pays with it and the HUD shows it. |
+| BugGame | Rules of the bug-squash mini-game: `Level(tierOrder)`, `Plan`, `New`, `Tap`, `Score`. The server scores with it; the client shows hits with it. |
 | Tiers | Dictionary by tier name: `{ Order, MinPayout, MaxPayout, ZeroChance, BuildSeconds }`. All 11 tiers. |
 | Cards | List: `{ Id, Name, Prompt, Description, Tier, UnlockCost }`. The 6 starter cards. `Prompt` is the text the player picks. |
 | Reviews | List: `{ Id, CardId, Author, Stars, Text }`. 3 per card, 18 total. |
@@ -151,6 +155,13 @@ Roblox does not copy StarterGui without a character, so `Main` copies everything
 - Sound: `SoundService > SFX > PetVoice`. PetClient bends it into a different cheer per pet, for every finished build and when a pet is equipped.
 - Speech: `StarterPlayerScripts > PetTalk` types a line from `Shared > PetLines` into `StarterGui > PetSpeech`, with garbled babble (`SFX > PetTalk`) and a moving mouth. PetClient names the pet `workspace.DeskPet` with attributes `PetId` and `Talking`.
 - Client: `StarterPlayerScripts > PetClient`, `TycoonHUD > PetsWindow`, `TycoonHUD > SideRight > PetsButton`.
+
+## Squash the bugs (mini-game)
+Played while an app builds, in `TycoonHUD > BugPanel` (`StarterPlayerScripts > BugSquash`). Tap, click or press Space as each bug reaches the ring.
+- Rarer tiers have more bugs (Common 2, Rare 4, Transcendental 12), faster crawling and tighter timing (all draft, in `BugGame.Level`).
+- Each tap sends `BuildTap` with `workspace:GetServerTimeNow()`. The server refuses taps more than 1 second old and keeps the real score. Perfect = 1 point, good = 0.6, a tap with no bug = -0.3.
+- Score 0 to 1 gives up to +50% payout and lowers the chance of a 0 (a perfect game never pays 0). Not playing costs nothing.
+- `TycoonHUD > BuildShown` (BindableEvent): TycoonClient fires it with the `Build` it puts on screen.
 
 ## App Income (passive, works while AFK)
 Each app shipped at least once earns 1/500 of its tier's MaxPayout per second (draft): Common 1/s, Rare 4/s. The server pays it every 5 seconds through `DataChanged`, only while the player is in the game.

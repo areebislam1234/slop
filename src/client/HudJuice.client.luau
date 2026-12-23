@@ -284,6 +284,7 @@ if guide then
 		local sc = getScale(guide)
 		if not guide.Visible or GuiService.ReducedMotionEnabled then
 			sc.Scale = 1
+			guide.Rotation = 0
 			return
 		end
 		local t0 = os.clock()

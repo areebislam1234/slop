@@ -11,5 +11,6 @@ return table.freeze({
 	-- Common 1/s, Rare 4/s. Paid while in the game, always far less than building by hand.
 	AppIncomeShare = 1 / 500,
 	AppIncomeEverySeconds = 5,
+	SkillBonusMax = 0.5, -- a perfect bug-squash game makes that build pay 50% more (draft)
 	FirstRebirthCost = 10_000_000, -- draft; shown on the HUD, rebirth itself is Step 2
 })

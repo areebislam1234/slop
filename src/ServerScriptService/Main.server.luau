@@ -71,6 +71,12 @@ Remotes.RequestBuild.OnServerInvoke = function(player: Player, cardId: unknown)
 	return Builds.Request(player, cardId)
 end
 
+Remotes.BuildTap.OnServerEvent:Connect(function(player: Player, buildId: unknown, tapTime: unknown)
+	if RateLimiter.Allow(player, "BuildTap") then
+		Builds.Tap(player, buildId, tapTime)
+	end
+end)
+
 Remotes.UnlockCard.OnServerInvoke = function(player: Player, cardId: unknown)
 	if not RateLimiter.Allow(player, "UnlockCard") then
 		return { Ok = false, Reason = "TooFast" }

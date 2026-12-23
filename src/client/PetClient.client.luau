@@ -34,6 +34,7 @@ local CHEERS: { [string]: { { number } } } = {
 	Dozer = { { 0, 0.20, 0.95, 0.8 }, { 0.26, 0.36, 0.95, 1.3 } }, -- "hoo-hooo?"
 	Nova = { { 0, 0.10, 1.2, 1.2 }, { 0.12, 0.10, 1.5, 1.5 }, { 0.24, 0.10, 1.8, 1.8 }, { 0.36, 0.36, 2.4, 2.7 } }, -- "ta-da-da-DAAA!"
 }
+local LOUDER: { [string]: number } = { Byte = 2 } -- the cat was too quiet; CoinChaChing must stay the loudest SFX
 local CONFUSED_NOTES: { { number } } = {
 	{ 0, 0.14, 1.15, 0.82 },
 	{ 0.18, 0.20, 0.86, 1.12 },
@@ -85,7 +86,7 @@ local function playNotes(notes: { { number } }, baseSound: Sound)
 			local seconds = note[2]
 			local voice = baseSound:Clone()
 			voice.PlaybackSpeed = note[3]
-			voice.Volume = math.min(baseSound.Volume, 0.24) -- keep CoinChaChing the loudest SFX
+			voice.Volume = math.min(baseSound.Volume, 0.24) * (LOUDER[equipped] or 1)
 			voice.Looped = false
 			voice.Parent = sfx
 			voice:Play()

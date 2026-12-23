@@ -153,6 +153,7 @@ local slotsLabel = topBar:WaitForChild("SlotsBadge"):WaitForChild("SlotsLabel") 
 
 local rebirthPanel = hud:WaitForChild("RebirthPanel") :: Frame
 local goalPanel = hud:WaitForChild("GoalPanel") :: Frame
+local buildShown = hud:WaitForChild("BuildShown") :: BindableEvent -- starts the bug-squash game (BugSquash)
 
 local sideLeft = hud:FindFirstChild("SideLeft") :: Frame?
 local shopButton = if sideLeft then sideLeft:FindFirstChild("ShopButton") :: TextButton? else nil
@@ -357,6 +358,7 @@ local openWindow: ("Shop" | "Passes" | "Pets")? = nil
 local activeDisplayBuildId: number? = nil
 local progressTween: Tween? = nil
 local heartbeatConn: RBXScriptConnection? = nil
+local guideFollowConn: RBXScriptConnection? = nil
 
 local toastRestPosition = reviewToastFrame.Position
 local toastEnterPosition = UDim2.new(
@@ -480,9 +482,13 @@ local function syncPanelVisibility()
 	cardPickerFrame.Visible = showPicker
 	openPickerButton.Visible = not modalOpen and reviewOpen
 	if firstBuildPointer then
-		local shouldGuide = showPicker and not firstBuildDone and playerData.VibeCoin == 0 and next(playerData.AppsShipped) == nil and activeCount == 0
+		if guideFollowConn then
+			guideFollowConn:Disconnect()
+			guideFollowConn = nil
+		end
+		local shouldGuide = showPicker and not firstBuildDone and next(playerData.AppsShipped) == nil and activeCount == 0
+		local targetBtn: TextButton? = nil
 		if shouldGuide then
-			local targetBtn: TextButton? = nil
 			local bestOrder = math.huge
 			for cardId, btn in pairs(cardButtons) do
 				if btn.Visible and isCardUnlocked(cardId) and btn.LayoutOrder < bestOrder then
@@ -490,17 +496,30 @@ local function syncPanelVisibility()
 					targetBtn = btn
 				end
 			end
-			if targetBtn then
-				task.defer(function()
-					if not firstBuildPointer or not targetBtn or not cardPickerFrame.Visible or firstBuildDone then return end
-					local p = targetBtn.AbsolutePosition - hud.AbsolutePosition
-					local s = targetBtn.AbsoluteSize
-					firstBuildPointer.Position = UDim2.fromOffset(p.X + s.X * 0.80, p.Y + s.Y * 0.90)
-					firstBuildPointer.Visible = true
-				end)
-			else
-				firstBuildPointer.Visible = false
+		end
+		if targetBtn then
+			local function placePointer()
+				local p = targetBtn.AbsolutePosition - hud.AbsolutePosition
+				local s = targetBtn.AbsoluteSize
+				if s.X <= 0 or s.Y <= 0 then return false end
+				firstBuildPointer.Position = UDim2.fromOffset(p.X + s.X * 0.80, p.Y + s.Y * 0.90)
+				return true
 			end
+			firstBuildPointer.Visible = placePointer()
+			-- Track target every frame while visible so pop-in UIScale tweens never offset the pointer.
+			guideFollowConn = RunService.Heartbeat:Connect(function()
+				if not firstBuildPointer or not cardPickerFrame.Visible or firstBuildDone or not targetBtn.Parent then
+					if guideFollowConn then
+						guideFollowConn:Disconnect()
+						guideFollowConn = nil
+					end
+					if firstBuildPointer then firstBuildPointer.Visible = false end
+					return
+				end
+				if placePointer() and not firstBuildPointer.Visible then
+					firstBuildPointer.Visible = true
+				end
+			end)
 		else
 			firstBuildPointer.Visible = false
 		end
@@ -678,6 +697,7 @@ end
 local function startBuildProgress(build: BuildInfo)
 	stopProgressVisuals()
 	activeDisplayBuildId = build.BuildId
+	buildShown:Fire(build)
 
 	local totalDuration = math.max(0.05, build.EndTime - build.StartTime)
 	local now = workspace:GetServerTimeNow()
@@ -886,6 +906,10 @@ local function handleCardTap(cardId: string, button: TextButton)
 	if result.Ok and typeof(result.Build) == "table" then
 		local build = result.Build :: BuildInfo
 		firstBuildDone = true
+		if guideFollowConn then
+			guideFollowConn:Disconnect()
+			guideFollowConn = nil
+		end
 		if firstBuildPointer then firstBuildPointer.Visible = false end
 		activeBuilds[build.BuildId] = build
 		refreshTopBar()
