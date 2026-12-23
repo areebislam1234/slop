@@ -148,6 +148,7 @@ Roblox does not copy StarterGui without a character, so `Main` copies everything
 - RemoteFunction `EquipPet(petId)` returns `{ Ok, Reason? }`. Reasons: `TooFast`, `NotReady`, `NotOwned`.
 - `Services > PetShop` checks both. The pet equipped when a build starts gives every bonus for that build. It is saved as `PetId` in the build, which the client also receives in `RequestBuild` and `GetState`.
 - VibeCoin only, fixed prices, never random.
+- Sound: `SoundService > SFX > PetVoice`. PetClient bends it into a different cheer per pet, for every finished build and when a pet is equipped.
 - Client: `StarterPlayerScripts > PetClient`, `TycoonHUD > PetsWindow`, `TycoonHUD > SideRight > PetsButton`.
 
 ## App Income (passive, works while AFK)

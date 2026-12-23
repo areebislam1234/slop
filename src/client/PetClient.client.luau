@@ -5,6 +5,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local SoundService = game:GetService("SoundService")
+local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Pets = require(Shared:WaitForChild("Pets"))
@@ -14,11 +15,21 @@ local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 
 local hud = Players.LocalPlayer:WaitForChild("PlayerGui"):WaitForChild("TycoonHUD") :: SurfaceGui
 local cards = hud:WaitForChild("PetsWindow"):WaitForChild("Body")
-local clickSfx = SoundService:WaitForChild("SFX"):WaitForChild("ButtonClick") :: Sound
+local sfx = SoundService:WaitForChild("SFX")
+local clickSfx = sfx:WaitForChild("ButtonClick") :: Sound
+local petVoice = sfx:WaitForChild("PetVoice") :: Sound -- one beep; each pet bends it into its own cheer
 
 local PET_DEPTH = 2.6 -- studs from the camera, in front of everything on the desk
 local PET_MODEL_WIDTH = 2.3 -- studs at scale 1, without wings
 local HOP_SECONDS = 0.7
+
+-- Each note slides from one pitch to another: { start time, seconds, pitch from, pitch to }.
+local CHEERS: { [string]: { { number } } } = {
+	Byte = { { 0, 0.12, 1.5, 1.9 }, { 0.14, 0.32, 1.9, 2.9 } }, -- "mrr-OW!"
+	Zippy = { { 0, 0.07, 2.6, 3 }, { 0.09, 0.07, 2.6, 3 }, { 0.2, 0.3, 2.8, 4.4 } }, -- "yip-yip-YEEE!"
+	Dozer = { { 0, 0.22, 0.95, 0.8 }, { 0.28, 0.4, 0.95, 1.3 } }, -- "hoo-hooo?"
+	Nova = { { 0, 0.1, 1.2, 1.2 }, { 0.12, 0.1, 1.5, 1.5 }, { 0.24, 0.1, 1.8, 1.8 }, { 0.36, 0.4, 2.4, 2.7 } }, -- "ta-da-da-DAAA!"
+}
 
 local coins = 0
 local owned: { [string]: boolean } = {}
@@ -28,6 +39,26 @@ local hopStart = -HOP_SECONDS
 
 local function hop()
 	hopStart = os.clock()
+end
+
+local function cheer()
+	hop()
+	for _, note in CHEERS[equipped] or {} do
+		task.delay(note[1], function()
+			local seconds = note[2]
+			local voice = petVoice:Clone()
+			voice.PlaybackSpeed = note[3]
+			voice.Parent = sfx
+			voice:Play()
+			TweenService:Create(voice, TweenInfo.new(seconds), { PlaybackSpeed = note[4] }):Play()
+			task.wait(seconds)
+			local fade = TweenService:Create(voice, TweenInfo.new(0.08), { Volume = 0 })
+			fade.Completed:Once(function()
+				voice:Destroy()
+			end)
+			fade:Play()
+		end)
+	end
 end
 
 local function showDeskPet(petId: string)
@@ -41,7 +72,6 @@ local function showDeskPet(petId: string)
 	local pet = template:Clone() :: Model
 	pet.Parent = workspace
 	deskPet = pet
-	hop()
 end
 
 local function refreshCards()
@@ -65,8 +95,12 @@ end
 local function applyData(data: any)
 	coins, owned = data.VibeCoin, data.OwnedPets
 	if data.EquippedPet ~= equipped then
+		local justJoined = equipped == ""
 		equipped = data.EquippedPet
 		showDeskPet(equipped)
+		if not justJoined then
+			cheer()
+		end
 	end
 	refreshCards()
 end
@@ -108,7 +142,7 @@ for _, pet in Pets.List do
 end
 
 (Remotes:WaitForChild("DataChanged") :: RemoteEvent).OnClientEvent:Connect(applyData);
-(Remotes:WaitForChild("BuildCompleted") :: RemoteEvent).OnClientEvent:Connect(hop) -- the pet cheers for every app
+(Remotes:WaitForChild("BuildCompleted") :: RemoteEvent).OnClientEvent:Connect(cheer) -- for every finished app
 
 task.spawn(function()
 	local getState = Remotes:WaitForChild("GetState") :: RemoteFunction
