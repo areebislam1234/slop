@@ -517,8 +517,8 @@ Exported from Studio place `speedyo565's Place` (placeId `847972087`, universeId
       - TitleLabel [TextLabel] (Visible=true, Size={0.879999995, 0}, {0.419999987, 0}, Pos={0.5, 0}, {0.340000004, 0}, Anchor=0.5, 0.5)
         - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=24)
         - UIStroke [UIStroke]
-      - RewardLabel [TextLabel] (Visible=true, Size={0.879999995, 0}, {0.319999993, 0}, Pos={0.5, 0}, {0.720000029, 0}, Anchor=0.5, 0.5)
-        - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=16)
+      - RewardLabel [TextLabel] (Visible=true, Size={0.939999998, 0}, {0.400000006, 0}, Pos={0.5, 0}, {0.730000019, 0}, Anchor=0.5, 0.5)
+        - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=18)
         - UIStroke [UIStroke]
       - ReadyDot [Frame] (Visible=false, Size={0.219999999, 0}, {0.219999999, 0}, Pos={0.939999998, 0}, {0.0799999982, 0}, Anchor=0.5, 0.5)
         - UIAspectRatioConstraint [UIAspectRatioConstraint] (AspectRatio=1.00, DominantAxis=Width)
@@ -719,11 +719,18 @@ Exported from Studio place `speedyo565's Place` (placeId `847972087`, universeId
     - ValueLabel [TextLabel] (Visible=true, Size={0.839999974, 0}, {0.779999971, 0}, Pos={0.5, 0}, {0.5, 0}, Anchor=0.5, 0.5)
       - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=30)
       - UIStroke [UIStroke]
+  - FirstBuildPointer [Frame] (Visible=false, Size={0, 118}, {0, 46}, Pos={0, 0}, {0, 0}, Anchor=0.5, 1)
+    - UICorner [UICorner]
+    - UIStroke [UIStroke]
+    - UIGradient [UIGradient]
+    - Label [TextLabel] (Visible=true, Size={0.899999976, 0}, {0.860000014, 0}, Pos={0.5, 0}, {0.439999998, 0}, Anchor=0.5, 0.5)
+      - UITextSizeConstraint [UITextSizeConstraint] (Min=8, Max=24)
+      - UIStroke [UIStroke]
 ```
 
 ## StarterPlayer > StarterPlayerScripts
 
-- `StarterPlayer.StarterPlayerScripts.TycoonClient` (`LocalScript`, 33707 bytes)
+- `StarterPlayer.StarterPlayerScripts.TycoonClient` (`LocalScript`, 35549 bytes)
 - `StarterPlayer.StarterPlayerScripts.PetClient` (`LocalScript`, 10040 bytes)
 
 ## SoundService > SFX
