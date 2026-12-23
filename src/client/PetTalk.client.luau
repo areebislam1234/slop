@@ -1,6 +1,7 @@
 --!strict
 -- The desk pet talks: a speech bubble, cute garbled babble, and a moving mouth. Show only.
 -- PetClient owns the pet itself (workspace.DeskPet) and nods it while its Talking attribute is true.
+local Debris = game:GetService("Debris")
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -25,15 +26,19 @@ local STAY_SECONDS = 2.5 -- after the last letter
 local CHEER_SECONDS = 0.8 -- the pet cheers first, then talks
 local TALK_PITCH: { [string]: number } = { Byte = 1.7, Zippy = 2.4, Dozer = 0.95, Nova = 1.3 }
 
+local LOUDER: { [string]: number } = { Byte = 2 } -- same as in PetClient
+
 local rng = Random.new()
 local speechCount = 0
 
 -- One tiny syllable that bends from one pitch to another.
-local function syllable(pitchFrom: number, pitchTo: number)
+local function syllable(pitchFrom: number, pitchTo: number, louder: number)
 	local voice = talkSound:Clone()
+	voice.Volume = talkSound.Volume * louder
 	voice.PlaybackSpeed = pitchFrom
 	voice.Parent = sfx
 	voice:Play()
+	Debris:AddItem(voice, 0.5)
 	TweenService:Create(voice, TweenInfo.new(0.06), { PlaybackSpeed = pitchTo }):Play()
 	task.wait(0.06)
 	local fade = TweenService:Create(voice, TweenInfo.new(0.08), { Volume = 0 })
@@ -75,7 +80,7 @@ local function say(pet: Instance, kind: string)
 		local letter = line:sub(i, i):lower()
 		if letter:match("%a") then
 			local pitch = TALK_PITCH[petId] * (0.8 + (letter:byte() - 97) / 25 * 0.55)
-			task.spawn(syllable, pitch, pitch * (if letter:match("[aeiou]") then 1.3 else 0.85))
+			task.spawn(syllable, pitch, pitch * (if letter:match("[aeiou]") then 1.3 else 0.85), LOUDER[petId] or 1)
 		end
 		task.wait(2 / LETTERS_PER_SECOND)
 		if speechCount ~= thisSpeech then
@@ -87,14 +92,26 @@ local function say(pet: Instance, kind: string)
 
 	task.wait(STAY_SECONDS)
 	if speechCount == thisSpeech then
-		bubble.Visible = false
+		if animate then
+			local hideTween = TweenService:Create(bubbleScale, TweenInfo.new(0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Scale = 0.8 })
+			hideTween.Completed:Once(function()
+				if speechCount == thisSpeech then
+					bubble.Visible = false
+					bubbleScale.Scale = 1
+				end
+			end)
+			hideTween:Play()
+		else
+			bubble.Visible = false
+		end
 	end
 end
 
 BuildCompleted.OnClientEvent:Connect(function(result: any)
 	local pet = workspace:FindFirstChild("DeskPet")
 	if pet then
-		local kind = if result.Payout == 0 then "Zero" elseif result.Review.Stars >= 3 then "Good" else "LowStars"
+		local stars = if typeof(result.Review) == "table" then (tonumber(result.Review.Stars) or 5) else 5
+		local kind = if result.Payout == 0 then "Zero" elseif stars >= 3 then "Good" else "LowStars"
 		task.delay(CHEER_SECONDS, say, pet, kind)
 	end
 end)

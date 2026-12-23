@@ -30,6 +30,7 @@ type PlayerData = {
 	Rebirths: number,
 	AppsShipped: { [string]: boolean },
 	EquippedPet: string,
+	RebirthTokens: number,
 }
 
 type ReviewPayload = {
@@ -64,7 +65,7 @@ type FooterStyle = {
 
 -- All HUD colors come from Shared.UITheme; see design/ui-style.md.
 local UITheme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UITheme"))
-local GameConfig = require(ReplicatedStorage.Shared:WaitForChild("GameConfig"))
+local Rebirths = require(ReplicatedStorage.Shared:WaitForChild("Rebirths"))
 local AppIncome = require(ReplicatedStorage.Shared:WaitForChild("AppIncome"))
 local AFFORDABLE_GRADIENT = UITheme.Button("Reward")
 local ZERO_PAYOUT_GRADIENT = UITheme.Button("Off")
@@ -82,6 +83,9 @@ end
 
 -- 1,234 stays as it is; 2,500,000 becomes 2.5M. Rounds down so a goal never looks reached early.
 local function formatShort(amount: number): string
+	if amount >= 1_000_000_000 then
+		return string.format("%gB", math.floor(amount / 10_000_000) / 100)
+	end
 	if amount >= 1_000_000 then
 		return string.format("%gM", math.floor(amount / 100_000) / 10)
 	end
@@ -152,7 +156,11 @@ local vibeCoinLabel = vibeCoinBadge:WaitForChild("VibeCoinLabel") :: TextLabel
 local slotsLabel = topBar:WaitForChild("SlotsBadge"):WaitForChild("SlotsLabel") :: TextLabel
 
 local rebirthPanel = hud:WaitForChild("RebirthPanel") :: Frame
+local tokensBadge = rebirthPanel:WaitForChild("RebirthTokensBadge") :: Frame
+local coinMultBadge = hud:WaitForChild("CoinMultBadge") :: Frame
+local rebirthWindow = hud:WaitForChild("RebirthWindow") :: Frame -- RebirthClient fills it in
 local goalPanel = hud:WaitForChild("GoalPanel") :: Frame
+local buildShown = hud:WaitForChild("BuildShown") :: BindableEvent -- starts the bug-squash game (BugSquash)
 
 local sideLeft = hud:FindFirstChild("SideLeft") :: Frame?
 local shopButton = if sideLeft then sideLeft:FindFirstChild("ShopButton") :: TextButton? else nil
@@ -337,6 +345,7 @@ local playerData: PlayerData = {
 	Rebirths = 0,
 	AppsShipped = {},
 	EquippedPet = "",
+	RebirthTokens = 0,
 }
 local displayedVibeCoin = 0
 local coinAnimToken = 0
@@ -352,7 +361,7 @@ local offer: { string } = {} -- card ids the server dealt, in display order
 local reviewOpen = false
 local reviewCount = 0
 local firstBuildDone = false
-local openWindow: ("Shop" | "Passes" | "Pets")? = nil
+local openWindow: ("Shop" | "Passes" | "Pets" | "Rebirth")? = nil
 
 local activeDisplayBuildId: number? = nil
 local progressTween: Tween? = nil
@@ -367,6 +376,7 @@ local toastEnterPosition = UDim2.new(
 	toastRestPosition.Y.Offset
 )
 local toastTween: Tween? = nil
+local autoNextTween: Tween? = nil
 
 local function captureFooterStyle(button: TextButton): FooterStyle?
 	local footer = button:FindFirstChild("FooterStrip")
@@ -471,6 +481,7 @@ local function syncPanelVisibility()
 	end
 
 	petsWindow.Visible = openWindow == "Pets"
+	rebirthWindow.Visible = openWindow == "Rebirth"
 
 	local modalOpen = openWindow ~= nil
 	local activeCount = countActiveBuilds()
@@ -527,7 +538,7 @@ local function syncPanelVisibility()
 	buildProgressFrame.Visible = not modalOpen and not reviewOpen and not showPicker and activeCount > 0
 end
 
-local function setOpenWindow(target: ("Shop" | "Passes" | "Pets")?)
+local function setOpenWindow(target: ("Shop" | "Passes" | "Pets" | "Rebirth")?)
 	openWindow = if openWindow == target then nil else target
 	syncPanelVisibility()
 end
@@ -537,6 +548,10 @@ local function dismissReviewToast()
 	if toastTween then
 		toastTween:Cancel()
 		toastTween = nil
+	end
+	if autoNextTween then
+		autoNextTween:Cancel()
+		autoNextTween = nil
 	end
 	reviewToastFrame.Visible = false
 	reviewToastFrame.Position = toastRestPosition
@@ -556,8 +571,8 @@ end
 -- The two goals the player is always working toward: the next rebirth and the cheapest locked app.
 local function refreshGoals()
 	local coins = displayedVibeCoin -- climbs as each coin lands
-	-- Later rebirths cost more; that price list arrives with the rebirth server code in Step 2.
-	showProgress(rebirthPanel, "REBIRTHS: " .. playerData.Rebirths, coins, GameConfig.FirstRebirthCost)
+	local rebirthCost = Rebirths.Cost(playerData.Rebirths)
+	showProgress(rebirthPanel, if coins >= rebirthCost then "REBIRTH READY!" else "REBIRTHS: " .. playerData.Rebirths, coins, rebirthCost)
 
 	local nextCard: CardMeta? = nil
 	for cardId, meta in pairs(cardMetaById) do
@@ -573,7 +588,8 @@ local function refreshGoals()
 end
 
 local function refreshCoinLabel()
-	vibeCoinLabel.Text = "VibeCoin: " .. formatNumber(displayedVibeCoin)
+	-- From 10 million on, the number needs the whole badge to stay readable on a phone.
+	vibeCoinLabel.Text = (if displayedVibeCoin < 10_000_000 then "VibeCoin: " else "") .. formatNumber(displayedVibeCoin)
 	refreshGoals()
 end
 
@@ -582,9 +598,13 @@ local function refreshTopBar()
 	local freeSlots = math.max(0, maxSlots - countActiveBuilds())
 	refreshCoinLabel()
 	slotsLabel.Text = string.format("Slots: %d/%d", freeSlots, maxSlots)
-	local perSecond = AppIncome.PerSecond(playerData.AppsShipped, playerData.EquippedPet)
+	local perSecond = AppIncome.PerSecond(playerData.AppsShipped, playerData.EquippedPet, playerData.Rebirths)
 	incomePanel.Visible = perSecond > 0
 	incomeLabel.Text = "+" .. formatShort(perSecond) .. "/s"
+	coinMultBadge.Visible = playerData.Rebirths > 0;
+	(coinMultBadge:FindFirstChild("ValueLabel") :: TextLabel).Text = "x" .. Rebirths.CoinMult(playerData.Rebirths)
+	tokensBadge.Visible = playerData.RebirthTokens > 0;
+	(tokensBadge:FindFirstChild("TokensLabel") :: TextLabel).Text = playerData.RebirthTokens .. (if playerData.RebirthTokens == 1 then " Token" else " Tokens")
 end
 
 -- Cosmetic count-up synced to flying coins; final value is always exact server Data.VibeCoin.
@@ -696,6 +716,7 @@ end
 local function startBuildProgress(build: BuildInfo)
 	stopProgressVisuals()
 	activeDisplayBuildId = build.BuildId
+	buildShown:Fire(build)
 
 	local totalDuration = math.max(0.05, build.EndTime - build.StartTime)
 	local now = workspace:GetServerTimeNow()
@@ -789,9 +810,9 @@ local function showReviewToast(payload: BuildCompletedPayload)
 	end
 
 	-- Slide slightly downward while HudJuice handles the bouncy pop-in scale.
-	reviewToastFrame.Position = toastEnterPosition
 	reviewToastFrame.Visible = openWindow == nil
-	if reviewToastFrame.Visible then
+	if reviewToastFrame.Visible and not GuiService.ReducedMotionEnabled then
+		reviewToastFrame.Position = toastEnterPosition
 		toastTween = TweenService:Create(
 			reviewToastFrame,
 			TweenInfo.new(0.28, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
@@ -805,10 +826,15 @@ local function showReviewToast(payload: BuildCompletedPayload)
 	reviewCount += 1
 	local thisReview = reviewCount
 	if autoNextFill then
+		if autoNextTween then
+			autoNextTween:Cancel()
+			autoNextTween = nil
+		end
 		autoNextFill.Size = UDim2.fromScale(1, 1)
-		TweenService:Create(autoNextFill, TweenInfo.new(REVIEW_SECONDS, Enum.EasingStyle.Linear), {
+		autoNextTween = TweenService:Create(autoNextFill, TweenInfo.new(REVIEW_SECONDS, Enum.EasingStyle.Linear), {
 			Size = UDim2.fromScale(0, 1),
-		}):Play()
+		})
+		autoNextTween:Play()
 	end
 	task.delay(REVIEW_SECONDS, function()
 		if reviewOpen and reviewCount == thisReview then
@@ -830,6 +856,7 @@ local function applyServerData(rawData: any, snapCoins: boolean?)
 		Rebirths = tonumber(rawData.Rebirths) or 0,
 		AppsShipped = if typeof(rawData.AppsShipped) == "table" then rawData.AppsShipped else {},
 		EquippedPet = tostring(rawData.EquippedPet),
+		RebirthTokens = tonumber(rawData.RebirthTokens) or 0,
 	}
 
 	-- DataChanged arrives right before BuildCompleted on payouts; wait briefly so coins can count up.
@@ -972,9 +999,14 @@ end
 (hud:WaitForChild("SideRight"):WaitForChild("PetsButton") :: TextButton).Activated:Connect(function()
 	playSfx(buttonClickSfx)
 	setOpenWindow("Pets")
+end);
+
+(rebirthPanel:WaitForChild("OpenButton") :: TextButton).Activated:Connect(function()
+	playSfx(buttonClickSfx)
+	setOpenWindow("Rebirth")
 end)
 
-for _, win in { shopWindow, passesWindow, petsWindow } do
+for _, win in { shopWindow, passesWindow, petsWindow, rebirthWindow } do
 	if win then
 		local header = win:FindFirstChild("Header")
 		local closeBtn = if header then header:FindFirstChild("CloseButton") else nil
