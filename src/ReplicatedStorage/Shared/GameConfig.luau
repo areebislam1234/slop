@@ -11,5 +11,11 @@ return table.freeze({
 	-- Common 1/s, Rare 4/s. Paid while in the game, always far less than building by hand.
 	AppIncomeShare = 1 / 500,
 	AppIncomeEverySeconds = 5,
+	-- While the player is away, their apps earn this share of App Income, for a limited time (draft).
+	-- At the full rate, one night away would pay for a whole rebirth.
+	OfflineShare = 0.25,
+	OfflineCapSeconds = 4 * 60 * 60,
+	OfflineCapPremiumSeconds = 8 * 60 * 60, -- for players with Roblox Premium
+	OfflineMinSeconds = 5 * 60, -- shorter breaks don't count
 	SkillBonusMax = 0.5, -- a perfect bug-squash game makes that build pay 50% more (draft)
 })

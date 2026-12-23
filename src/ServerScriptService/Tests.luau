@@ -3,10 +3,13 @@
 -- To run: start Play, switch to the server view, and enter in the command bar:
 --   require(game.ServerScriptService.Tests)()
 local HttpService = game:GetService("HttpService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Services = script.Parent.Services
 local Profile = require(Services.Profile)
 local SaveStore = require(Services.SaveStore)
+local AppIncome = require(ReplicatedStorage.Shared.AppIncome)
+local GameConfig = require(ReplicatedStorage.Shared.GameConfig)
 
 local tests: { [string]: () -> () } = {}
 
@@ -115,6 +118,27 @@ tests["Old saves get new keys and keep unknown ones"] = function()
 	local data: any = Profile.FromSave({ VibeCoin = 5, TokenPerks = { StartingCoin = 1 }, FromTheFuture = 9 })
 	assert(data.VibeCoin == 5 and data.TokenPerks.StartingCoin == 1 and data.TokenPerks.ExtraSlot == 0)
 	assert(data.Upgrades.DeskTier == 1 and data.EquippedPet ~= nil and data.FromTheFuture == 9)
+end
+
+tests["Apps earn while away, up to the cap, and it is paid once"] = function()
+	local HOUR = 3600
+	local data = Profile.New()
+	Profile.AddOffline(data, 1_000_000, 4 * HOUR)
+	assert(data.OfflineCoins == 0) -- a new player was never away
+
+	data.AppsShipped = { Starter01 = true, Starter02 = true, Transcendental01 = true }
+	local perSecond = AppIncome.PerSecond(data) * GameConfig.OfflineShare
+	Profile.AddOffline(data, 1_000_000 + GameConfig.OfflineMinSeconds - 1, 4 * HOUR)
+	assert(data.OfflineCoins == 0) -- too short
+	Profile.AddOffline(data, data.LastSeenTime - HOUR, 4 * HOUR)
+	assert(data.OfflineCoins == 0) -- another server's clock was ahead
+	Profile.AddOffline(data, data.LastSeenTime + HOUR, 4 * HOUR)
+	assert(data.OfflineCoins == math.floor(perSecond * HOUR) and data.OfflineSeconds == HOUR)
+	Profile.AddOffline(data, data.LastSeenTime + 100 * HOUR, 4 * HOUR) -- unclaimed coins stay
+	local total = math.floor(perSecond * HOUR) + math.floor(perSecond * 4 * HOUR)
+	assert(data.OfflineCoins == total and data.OfflineSeconds == 5 * HOUR)
+	assert(Profile.ClaimOffline(data) == total and data.VibeCoin == GameConfig.StartingVibeCoin + total)
+	assert(Profile.ClaimOffline(data) == 0 and data.VibeCoin == GameConfig.StartingVibeCoin + total)
 end
 
 tests["Rebirth needs the full price"] = function()

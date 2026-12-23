@@ -4,6 +4,7 @@ local DataStoreService = game:GetService("DataStoreService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local GameConfig = require(ReplicatedStorage.Shared.GameConfig)
 local Profile = require(script.Parent.Profile)
 local SaveStore = require(script.Parent.SaveStore)
 local DataChanged = ReplicatedStorage.Remotes.DataChanged
@@ -54,6 +55,8 @@ function PlayerData.Load(player: Player): boolean
 		return false
 	end
 	local data = Profile.FromSave(saved)
+	local premium = player.MembershipType == Enum.MembershipType.Premium
+	Profile.AddOffline(data, os.time(), if premium then GameConfig.OfflineCapPremiumSeconds else GameConfig.OfflineCapSeconds)
 	if not player.Parent then
 		closing += 1
 		SaveStore.Save(store, player.UserId, lockId, data, true, RETRY_SECONDS)
@@ -69,6 +72,7 @@ function PlayerData.Load(player: Player): boolean
 			if dataByPlayer[player] ~= data then
 				return -- they left
 			end
+			data.LastSeenTime = os.time()
 			local result = SaveStore.Save(store, player.UserId, lockId, data, false, RETRY_SECONDS)
 			if result == "LockLost" and dataByPlayer[player] == data then
 				player:Kick(KICK_TEXT.LockLost)
@@ -85,6 +89,7 @@ function PlayerData.Unload(player: Player)
 	dataByPlayer[player] = nil
 	lockByPlayer[player] = nil
 	if data and lockId then
+		data.LastSeenTime = os.time()
 		closing += 1
 		SaveStore.Save(store, player.UserId, lockId, data, true, RETRY_SECONDS)
 		closing -= 1
@@ -198,6 +203,16 @@ function PlayerData.FinishSwarm(player: Player, cost: number)
 	if data then
 		data.SwarmPending -= cost
 	end
+end
+
+-- Returns how many coins were claimed; 0 if none were waiting.
+function PlayerData.ClaimOffline(player: Player): number
+	local data = dataByPlayer[player]
+	local coins = if data then Profile.ClaimOffline(data) else 0
+	if coins > 0 then
+		DataChanged:FireClient(player, data)
+	end
+	return coins
 end
 
 function PlayerData.EquipPet(player: Player, petId: string)

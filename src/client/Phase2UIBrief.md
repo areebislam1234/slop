@@ -33,11 +33,11 @@ All 4 windows match `ShopWindow` / `PetsWindow` / `RebirthWindow` chrome (`Size=
 
 | Name | Class | Direction | Sends | Returns |
 |---|---|---|---|---|
-| `ClaimOffline` | `RemoteFunction` | C → S | nothing | `{ Ok, Amount?, Reason? }` |
+| `ClaimOffline` (built, see contract.md) | `RemoteFunction` | C → S | nothing | `{ Ok, Amount?, Reason? }` |
 | `ClaimDailyStreak` | `RemoteFunction` | C → S | nothing | `{ Ok, Day?, Reward?, NextRewardText?, BadgeAwarded?, Reason? }` |
 | `ClaimGiftTier` | `RemoteFunction` | C → S | `tierId: "Tier15m" \| "Tier30m" \| "Tier1h" \| "Tier6h"` | `{ Ok, Reward?, NextReadyAt?, Reason? }` |
 | `SpinWheel` | `RemoteFunction` | C → S | nothing | `{ Ok, SliceIndex?, Reward?, NextSpinAt?, Reason? }` |
-| `WelcomeBack` | `RemoteEvent` | S → C | `{ OfflineCoins, AwaySeconds, CapSeconds, StreakDay, StreakClaimable, WheelReady, GiftReadyAt }` | — |
+| `WelcomeBack` (not needed so far: use `Data` from `GetState`) | `RemoteEvent` | S → C | `{ OfflineCoins, AwaySeconds, CapSeconds, StreakDay, StreakClaimable, WheelReady, GiftReadyAt }` | — |
 
 ## 4. Existing Phase 2 Assets Ready for Steps 3–6
 

@@ -9,7 +9,7 @@ Built (see contract.md, Saving), except `ProcessReceipt`, which comes with the s
 
 ## Step 2: Welcome-Back, Offline, Streak, Claims
 - Login shows: offline earnings, rebirth progress, next purchasable item.
-- Offline earnings: 4h free, 8–12h Premium.
+- Offline earnings: 4h free, 8–12h Premium. (Built with 8h, see contract.md, Welcome back.)
 - 7-day calendar on login. Day 7 guarantees a Rare card (previewed).
 - Days 3 and 7 award badges. Missed day pauses streak.
 - 1 free wheel spin per day. Every slice wins.

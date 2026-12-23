@@ -12,6 +12,7 @@ The server decides everything. The client only sends a card Id and shows what co
 | RequestRebirth | RemoteFunction | client to server | nothing | `{ Ok, Reason? }` |
 | SpendRebirthToken | RemoteFunction | client to server | `perkId: string` | `{ Ok, Reason? }` |
 | BuyUpgrade | RemoteFunction | client to server | `upgradeId: string` (`BuildSpeed`, `CoinMult`, `DeskTier`) | `{ Ok, Reason? }` |
+| ClaimOffline | RemoteFunction | client to server | nothing | `{ Ok, Amount?, Reason? }` (`TooFast`, `NothingToClaim`) |
 | BuildTap | RemoteEvent | client to server | `buildId: number, tapTime: number` | |
 | GetState | RemoteFunction | client to server | nothing | `State`, or nil if not ready or called too fast |
 | DataChanged | RemoteEvent | server to client | `Data` (the full table) | |
@@ -57,7 +58,7 @@ StartTime and EndTime use `workspace:GetServerTimeNow()`. Compare them with that
 
 | Module | Returns |
 |---|---|
-| GameConfig | `{ StartingVibeCoin = 0, StartingAppSlots = 1, OfferSize = 4, WelcomeLuck = { 1, 0.5, 0.5 }, SkillBonusMax = 0.5, AppIncomeShare = 1/500, AppIncomeEverySeconds = 5 }` |
+| GameConfig | `{ StartingVibeCoin = 0, StartingAppSlots = 1, OfferSize = 4, WelcomeLuck = { 1, 0.5, 0.5 }, SkillBonusMax = 0.5, AppIncomeShare = 1/500, AppIncomeEverySeconds = 5, OfflineShare = 0.25, OfflineCapSeconds = 4h, OfflineCapPremiumSeconds = 8h, OfflineMinSeconds = 5min }` |
 | | `WelcomeLuck`: a new player's first builds pay at least this share of the tier's MaxPayout. |
 | AppIncome | `PerSecond(data)`: VibeCoin per second from shipped apps, with the pet, rebirth and desk bonuses. The server pays with it and the HUD shows it. |
 | Rebirths | `Cost(rebirths)`, `CoinMult(rebirths)`, `StartingVibeCoin(perks)`, `TimeCut(perks)`, `MonitorSkin(rebirths)`, `Perks`, `KeptUnlocks` |
@@ -95,6 +96,9 @@ StartTime and EndTime use `workspace:GetServerTimeNow()`. Compare them with that
 | OwnedPets | `{ Byte = true }` | `{ [petId]: true }` |
 | EquippedPet | `"Byte"` | One pet at a time |
 | SwarmPending | 0 | Paid for swarms still building. Given back on the next join if the build never finished. |
+| LastSeenTime | 0 | `os.time()` of the last save. 0 for a new player. |
+| OfflineCoins | 0 | Earned while away, waiting to be claimed. |
+| OfflineSeconds | 0 | How long the apps worked for `OfflineCoins`. |
 | BuildsDone | 0 | Step 1. Finished builds ever. Never reset by a rebirth. |
 
 - `Upgrades` is a nested table because it is saved as one key called `Upgrades`. design/p1.md lists its three fields separately.
@@ -192,6 +196,13 @@ Played while an app builds, in `TycoonHUD > BugPanel` (`StarterPlayerScripts > B
 - The switch `CardPickerFrame > Header > SwarmButton` sets the attribute `SwarmOn` on `TycoonHUD`. `SwarmClient` runs the switch and the agents that fly around the monitor.
 - Costs 25% of the build's average payout. The build takes half the time and pays double the cost back on top of its normal payout, so it can never lose coins. All numbers are drafts.
 - The catch: the same number of bugs in half the time.
+
+## Welcome back
+- While a player is away, their apps earn 25% of App Income, for up to 4 hours (8 with Roblox Premium). Breaks under 5 minutes don't count. All numbers are drafts.
+- The server works it out when the save loads and keeps it in `OfflineCoins`. TycoonClient opens `WelcomeBackWindow` on join if any are waiting.
+- Closing the window in any way claims the coins. Unclaimed coins stay in the save for next time.
+- There is no `WelcomeBack` remote: everything the window needs is in `Data`.
+- The pet says a `Back` line from `PetLines`.
 
 ## Saving
 - `Services > Profile` holds the data shape and the rules that change many keys at once. `Services > SaveStore` reads and writes. `Services > PlayerData` decides when.

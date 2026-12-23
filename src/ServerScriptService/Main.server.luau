@@ -131,6 +131,17 @@ Remotes.BuyUpgrade.OnServerInvoke = function(player: Player, upgradeId: unknown)
 	return UpgradeShop.Buy(player, upgradeId)
 end
 
+Remotes.ClaimOffline.OnServerInvoke = function(player: Player)
+	if not RateLimiter.Allow(player, "ClaimOffline") then
+		return { Ok = false, Reason = "TooFast" }
+	end
+	local coins = PlayerData.ClaimOffline(player)
+	if coins == 0 then
+		return { Ok = false, Reason = "NothingToClaim" }
+	end
+	return { Ok = true, Amount = coins }
+end
+
 -- Returns nil if the player isn't ready yet or is calling too fast.
 Remotes.GetState.OnServerInvoke = function(player: Player)
 	local data = PlayerData.Get(player)

@@ -116,15 +116,28 @@ BuildCompleted.OnClientEvent:Connect(function(result: any)
 	end
 end)
 
+local welcomeBack = hud:WaitForChild("WelcomeBackWindow") :: Frame
+local function hello(): string
+	return if welcomeBack.Visible then "Back" else "Hello"
+end
+welcomeBack:GetPropertyChangedSignal("Visible"):Connect(function()
+	local pet = workspace:FindFirstChild("DeskPet")
+	if welcomeBack.Visible and pet then
+		say(pet, "Back")
+	end
+end)
+
 -- Say hello on joining, and whenever a different pet is picked.
 workspace.ChildAdded:Connect(function(child)
 	if child.Name == "DeskPet" then
-		task.delay(CHEER_SECONDS, say, child, "Hello")
+		task.delay(CHEER_SECONDS, function()
+			say(child, hello())
+		end)
 	end
 end)
 local firstPet = workspace:FindFirstChild("DeskPet")
 if firstPet then
-	task.spawn(say, firstPet, "Hello")
+	task.spawn(say, firstPet, hello())
 end
 
 RunService.RenderStepped:Connect(function()

@@ -70,6 +70,7 @@ local UITheme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("U
 local Rebirths = require(ReplicatedStorage.Shared:WaitForChild("Rebirths"))
 local AppIncome = require(ReplicatedStorage.Shared:WaitForChild("AppIncome"))
 local BuildStats = require(ReplicatedStorage.Shared:WaitForChild("BuildStats"))
+local GameConfig = require(ReplicatedStorage.Shared:WaitForChild("GameConfig"))
 local Swarm = require(ReplicatedStorage.Shared:WaitForChild("Swarm"))
 local Tiers = require(ReplicatedStorage.Shared:WaitForChild("Tiers"))
 local AFFORDABLE_GRADIENT = UITheme.Button("Reward")
@@ -166,6 +167,7 @@ local coinMultBadge = hud:WaitForChild("CoinMultBadge") :: Frame
 local rebirthWindow = hud:WaitForChild("RebirthWindow") :: Frame -- RebirthClient fills it in
 local upgradesWindow = hud:WaitForChild("UpgradesWindow") :: Frame -- UpgradeClient fills it in
 local goalPanel = hud:WaitForChild("GoalPanel") :: Frame
+local welcomeWindow = hud:WaitForChild("WelcomeBackWindow") :: Frame
 local buildShown = hud:WaitForChild("BuildShown") :: BindableEvent -- starts the bug-squash game (BugSquash)
 
 local sideLeft = hud:FindFirstChild("SideLeft") :: Frame?
@@ -372,7 +374,8 @@ local offer: { string } = {} -- card ids the server dealt, in display order
 local reviewOpen = false
 local reviewCount = 0
 local firstBuildDone = false
-local openWindow: ("Shop" | "Passes" | "Pets" | "Rebirth" | "Upgrades")? = nil
+local openWindow: ("Shop" | "Passes" | "Pets" | "Rebirth" | "Upgrades" | "Welcome")? = nil
+local claimOffline: () -> ()
 
 local activeDisplayBuildId: number? = nil
 local progressTween: Tween? = nil
@@ -494,6 +497,7 @@ local function syncPanelVisibility()
 	petsWindow.Visible = openWindow == "Pets"
 	rebirthWindow.Visible = openWindow == "Rebirth"
 	upgradesWindow.Visible = openWindow == "Upgrades"
+	welcomeWindow.Visible = openWindow == "Welcome"
 
 	local modalOpen = openWindow ~= nil
 	local activeCount = countActiveBuilds()
@@ -550,7 +554,10 @@ local function syncPanelVisibility()
 	buildProgressFrame.Visible = not modalOpen and not reviewOpen and not showPicker and activeCount > 0
 end
 
-local function setOpenWindow(target: ("Shop" | "Passes" | "Pets" | "Rebirth" | "Upgrades")?)
+local function setOpenWindow(target: ("Shop" | "Passes" | "Pets" | "Rebirth" | "Upgrades" | "Welcome")?)
+	if openWindow == "Welcome" then
+		task.spawn(claimOffline) -- however it closes, the player gets their coins
+	end
 	openWindow = if openWindow == target then nil else target
 	syncPanelVisibility()
 end
@@ -592,6 +599,9 @@ local function refreshGoals()
 			nextCard = meta
 		end
 	end
+	local welcomeGoals = welcomeWindow:FindFirstChild("GoalsRow", true) :: any
+	showProgress(welcomeGoals.RebirthGoal, "REBIRTH PROGRESS", coins, rebirthCost)
+	welcomeGoals.NextItemGoal.ItemLabel.Text = if nextCard then nextCard.name .. " • " .. formatShort(nextCard.unlockCost) else "All apps unlocked!"
 	goalPanel.Visible = nextCard ~= nil
 	if nextCard then
 		local goalPrefix = if playerData.VibeCoin >= nextCard.unlockCost then "READY: " else "NEXT: "
@@ -671,6 +681,46 @@ local function playPayoutCoins(payout: number)
 			end
 		end)
 	end
+end
+
+function claimOffline()
+	local ok, result = pcall(function()
+		return (remotesFolder :: any).ClaimOffline:InvokeServer()
+	end)
+	if ok and result.Ok then
+		fallbackSyncToken += 1 -- the flying coins count up now
+		playPayoutCoins(result.Amount)
+	else
+		playSfx(lockedBumpSfx) -- the coins stay in the save and are offered again next time
+	end
+end
+
+local function formatAway(seconds: number): string
+	local minutes = math.floor(seconds / 60)
+	if minutes < 60 then
+		return minutes .. "m"
+	end
+	return if minutes % 60 == 0 then minutes // 60 .. "h" else string.format("%dh %dm", minutes // 60, minutes % 60)
+end
+
+local function showWelcomeBack(coins: number, seconds: number)
+	local card = (welcomeWindow :: any).Body.OfflineCard
+	local premium = Players.LocalPlayer.MembershipType == Enum.MembershipType.Premium
+	local cap = if premium then GameConfig.OfflineCapPremiumSeconds else GameConfig.OfflineCapSeconds
+	card.DurationLabel.Text = string.format("Your apps worked for %s (up to %s each time)", formatAway(seconds), formatAway(cap))
+	card.AmountLabel.Text = "+" .. formatNumber(coins) .. " VibeCoin"
+	openWindow = "Welcome"
+	syncPanelVisibility()
+	if GuiService.ReducedMotionEnabled then
+		return
+	end
+	card.CoinIcon.Rotation = -10
+	TweenService:Create(card.CoinIcon, TweenInfo.new(0.8, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Rotation = 10 }):Play()
+	local shown = Instance.new("NumberValue")
+	shown.Changed:Connect(function(value)
+		card.AmountLabel.Text = "+" .. formatNumber(value) .. " VibeCoin"
+	end)
+	TweenService:Create(shown, TweenInfo.new(1.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Value = coins }):Play()
 end
 
 local function formatPayout(amount: number): string
@@ -1080,7 +1130,12 @@ end);
 	setOpenWindow("Upgrades")
 end)
 
-for _, win in { shopWindow, passesWindow, petsWindow, rebirthWindow, upgradesWindow } do
+local claimButton = welcomeWindow:WaitForChild("Body"):WaitForChild("ClaimButton") :: TextButton
+claimButton.Activated:Connect(function()
+	setOpenWindow(nil)
+end)
+
+for _, win in { shopWindow, passesWindow, petsWindow, rebirthWindow, upgradesWindow, welcomeWindow } do
 	if win then
 		local header = win:FindFirstChild("Header")
 		local closeBtn = if header then header:FindFirstChild("CloseButton") else nil
@@ -1157,6 +1212,9 @@ if getStateRemote then
 				end
 				if state.Data then
 					applyServerData(state.Data, true)
+					if state.Data.OfflineCoins > 0 and openWindow == nil then
+						showWelcomeBack(state.Data.OfflineCoins, state.Data.OfflineSeconds)
+					end
 				end
 				if typeof(state.ActiveBuilds) == "table" then
 					for _, build in ipairs(state.ActiveBuilds) do

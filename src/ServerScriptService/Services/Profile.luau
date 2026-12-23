@@ -2,6 +2,7 @@
 -- The shape of a player's data, and the rules that touch many keys at once. No players or remotes here, so Tests can run it.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local AppIncome = require(ReplicatedStorage.Shared.AppIncome)
 local GameConfig = require(ReplicatedStorage.Shared.GameConfig)
 local Pets = require(ReplicatedStorage.Shared.Pets)
 local Upgrades = require(ReplicatedStorage.Shared.Upgrades)
@@ -20,6 +21,9 @@ export type Data = {
 	OwnedPets: { [string]: boolean },
 	EquippedPet: string, -- one pet at a time
 	SwarmPending: number, -- paid for agent swarms that are still building
+	LastSeenTime: number, -- os.time() of the last save; 0 for a new player
+	OfflineCoins: number, -- earned while away, waiting to be claimed
+	OfflineSeconds: number, -- how long the apps worked for OfflineCoins
 }
 
 local Profile = {}
@@ -38,6 +42,9 @@ function Profile.New(): Data
 		OwnedPets = { [Pets.Starter] = true },
 		EquippedPet = Pets.Starter,
 		SwarmPending = 0,
+		LastSeenTime = 0,
+		OfflineCoins = 0,
+		OfflineSeconds = 0,
 	}
 end
 
@@ -60,6 +67,29 @@ function Profile.FromSave(saved: any?): Data
 	data.VibeCoin += data.SwarmPending
 	data.SwarmPending = 0
 	return data
+end
+
+-- Works out what the player's apps earned since the last save. It waits in OfflineCoins until it's claimed.
+function Profile.AddOffline(data: Data, now: number, capSeconds: number)
+	local away = now - data.LastSeenTime
+	if data.LastSeenTime > 0 and away >= GameConfig.OfflineMinSeconds then
+		local seconds = math.min(away, capSeconds)
+		local coins = math.floor(AppIncome.PerSecond(data) * GameConfig.OfflineShare * seconds)
+		if coins > 0 then
+			data.OfflineCoins += coins
+			data.OfflineSeconds += seconds
+		end
+	end
+	data.LastSeenTime = now
+end
+
+-- Moves the waiting offline coins to the player's VibeCoin. Returns how many.
+function Profile.ClaimOffline(data: Data): number
+	local coins = data.OfflineCoins
+	data.OfflineCoins = 0
+	data.OfflineSeconds = 0
+	data.VibeCoin += coins
+	return coins
 end
 
 -- Takes the cost and starts the player over with a bigger coin multiplier. False if they can't afford it.
