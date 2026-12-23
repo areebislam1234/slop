@@ -108,9 +108,10 @@ Roblox does not copy StarterGui without a character, so `Main` copies everything
 | TycoonHUD > VibeCoinBadge | Top right. The count and goal bars climb as each flying coin lands. |
 | TycoonHUD > CoinsLayer | Holds the flying coins (made by HudJuice) |
 | TycoonHUD > SideLeft | ShopButton, PassesButton |
+| TycoonHUD > ShopWindow, PassesWindow | "Coming soon!" windows. No remotes or prices yet. |
 | TycoonHUD > SideRight > IncomePanel | App Income per second. Hidden at 0. Not a button. |
 | TycoonHUD > GoalPanel | Cheapest locked app and progress to its price. Hidden when everything is unlocked. |
-| TycoonHUD > Taskbar, TopBar | VibeCoin and Slots, always visible |
+| TycoonHUD > Taskbar, TopBar | Slots, always visible |
 | TycoonHUD > CardPickerFrame > CardsGrid > Starter01 to Starter06 | One button per card. Only offered cards are visible, ordered by LayoutOrder. `FooterStrip` (unlock price) shows only while locked. |
 | TycoonHUD > BuildProgressFrame | Progress bar |
 | TycoonHUD > ReviewToastFrame | Review and payout |

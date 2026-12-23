@@ -12,49 +12,7 @@ Claude reviews and polishes after each one. Do them in order. Delete a brief whe
 3. Costs, caps and max slots come from the server in a shared module. Do not type them into UI scripts.
 4. The rebirth line already exists (`RebirthPanel`). Turn that into the Rebirth button instead of adding a second one.
 
-## Brief 1: Coins fly into your account (DONE, reviewed by Claude)
-**Task:** When a build pays out, coins fly from the review into the VibeCoin number with little "cha-ching" sounds, and the number counts up as they land.
-
-**Where:**
-- StarterGui > TycoonHUD > TopBar > VibeCoinBadge: move it to the top right of the monitor screen, and make room for it beside the title strip. Keep the names. Slots, RebirthPanel and GoalPanel stay in the taskbar.
-- StarterPlayer > StarterPlayerScripts > TycoonClient: count the number up instead of jumping.
-- StarterGui > TycoonHUD > HudJuice: the flying coins and the badge hop.
-
-**Connects to:** client only.
-- `BuildCompleted` (`Payout`) starts the effect. `DataChanged` arrives just before it with the new total.
-- Coins start at ReviewToastFrame > Header > PayoutBadge and end at VibeCoinBadge > CoinIcon.
-- Sound: SoundService > SFX > CoinChaChing.
-
-**Details:**
-- 5 to 12 coins, more for bigger payouts, each leaving slightly after the last. All done within about 1.2 seconds.
-- Play the sound on every second or third coin, never more than 5 times. Use TycoonClient's `playSfx`, which already varies the pitch.
-- The final number is always the server's `Data.VibeCoin`. The count-up is only for show.
-- A payout of 0 gets no coins and no cha-ching. Spending VibeCoin gets no flying coins either.
-- If `GuiService.ReducedMotionEnabled` is true, skip the flying coins and play one sound.
-- Reuse or destroy the coin images, so none are left over.
-- Update the taskbar lines in design/ui-style.md and contract.md to match the new spot.
-
-**Done when:** 10 builds in a row each end with the number equal to `GetState().Data.VibeCoin`, a 0 payout is silent, and no coin images are left in TycoonHUD.
-
-## Brief 2: Side buttons for Shop and Passes (layout only) (DONE, reviewed by Claude)
-**Task:** Add big, chunky icon buttons down the sides of the screen, like the UI kit the owner shared, that open a matching window.
-
-**Where:** StarterGui > TycoonHUD
-- SideLeft (Frame) > ShopButton, PassesButton
-- SideRight (Frame): empty for now, for later features
-- ShopWindow and PassesWindow (Frames, `Visible = false`)
-- CardPickerFrame: make it narrower so the side buttons never cover it
-
-**Connects to:** nothing yet. No remotes, no purchase prompts, no product Ids. The real shop is Phase 2, Step 5 (design/p2.md).
-
-**Details:**
-- Square buttons with a tilted icon and a short label under it: SHOP, PASSES. Same outline, gloss and 3D lip as the other buttons.
-- Keep them calmer than the prompts. The prompts must still win the squint test.
-- Windows use the charcoal panel, a bright title strip and a red X that really closes the window. Inside, show "Coming soon!" and no prices.
-- Opening a window hides the prompts. Closing it brings them back. A build that is running keeps going.
-- Buttons are at least 100 x 100 on the canvas, so they are big enough on a phone.
-
-**Done when:** on desktop and on an iPhone 7 in the emulator, both windows open and close with the X, the prompts come back, and nothing overlaps.
+Briefs 1 (flying coins) and 2 (Shop and Passes) are done and reviewed. Good work: only the goal bars changed, so they now climb with each coin.
 
 ## Brief 3: Show everything the player is working toward
 **Task:** Give every reward in the game its own spot on the monitor, so there is always something close to earning.
