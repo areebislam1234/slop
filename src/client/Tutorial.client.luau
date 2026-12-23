@@ -146,6 +146,11 @@ local function advice(data: any): (string?, GuiObject?, boolean, boolean?)
 	return nil, nil, false
 end
 
+-- Nobody taps on a controller.
+local function forController(text: string): string
+	return (text:gsub("Tap when", "Press the button when"):gsub("Tap ", "Pick "))
+end
+
 local running: RBXScriptConnection? = nil
 local ended = false
 
@@ -184,6 +189,7 @@ end
 local nextStop, nextLabel = Kit.Button(coach, "NEXT", "Go", function()
 	tourStop += 1
 end)
+nextStop.Name = "Next" -- GamepadClient starts here during the tour
 nextStop.AnchorPoint = Vector2.new(1, 0.5)
 nextStop.Position = UDim2.new(1, -114, 0.5, 0)
 nextStop.Size = UDim2.new(0, 132, 0.74, 0)
@@ -215,6 +221,9 @@ local function step(dt: number)
 		finish("You know it all now!\nHappy building! 🎉")
 		return
 	end
+	if text and Kit.OnController() then
+		text = forController(text)
+	end
 	if text and label.Text ~= text then
 		label.Text = text
 	end
@@ -223,7 +232,11 @@ local function step(dt: number)
 	if not (target and target.Visible) then
 		mouse.Visible = false
 	else
-		moveMouse(target, dt)
+		if Kit.OnController() then
+			mouse.Visible = false -- no mouse there, the ring is enough
+		else
+			moveMouse(target, dt)
+		end
 		local pulse = if GuiService.ReducedMotionEnabled then 0 else math.sin(os.clock() * 6) * 3
 		local gap = RING_GAP + pulse
 		local corner = target.AbsolutePosition - hud.AbsolutePosition

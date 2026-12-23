@@ -6,6 +6,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 
 local UITheme = require(script.Parent.UITheme)
 
@@ -36,6 +37,41 @@ end
 
 function UIKit.Play(name: string)
 	(SoundService:WaitForChild("SFX"):WaitForChild(name) :: Sound):Play()
+end
+
+-- True while the player uses a controller. A console always does, even before the first button press.
+function UIKit.OnController(): boolean
+	return UserInputService.PreferredInput == Enum.PreferredInput.Gamepad or GuiService:IsTenFootInterface()
+end
+
+-- A picture of a controller button. Roblox draws the Xbox or the PlayStation one.
+function UIKit.ButtonIcon(parent: Instance, key: Enum.KeyCode, size: number): ImageLabel
+	local icon = Instance.new("ImageLabel")
+	icon.Name = key.Name
+	icon.BackgroundTransparency = 1
+	icon.AnchorPoint = Vector2.new(0.5, 0.5)
+	icon.Size = UDim2.fromOffset(size, size)
+	icon.Image = UserInputService:GetImageForKeyCode(key)
+	icon.ScaleType = Enum.ScaleType.Fit
+	icon.ZIndex = 9
+	icon.Parent = parent
+	return icon
+end
+
+-- A short shake of the controller. Does nothing on other devices.
+local rumbles: { [Enum.HapticEffectType]: HapticEffect } = {}
+function UIKit.Rumble(kind: Enum.HapticEffectType)
+	if not UIKit.OnController() then
+		return
+	end
+	local effect = rumbles[kind]
+	if not effect then
+		effect = Instance.new("HapticEffect")
+		effect.Type = kind
+		effect.Parent = workspace
+		rumbles[kind] = effect
+	end
+	effect:Play()
 end
 
 -- Calls back with the player's data now (once it has loaded) and after every change.

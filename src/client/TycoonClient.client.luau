@@ -155,8 +155,8 @@ task.spawn(function()
 		hud.Adornee = screen
 
 		local view = camera.ViewportSize
-		-- Small screens lean in closer so the text stays readable.
-		local fill = if view.Y < 500 then 0.84 else 0.68
+		-- Small screens and TVs lean in closer so the text stays readable. A TV still keeps a safe edge around the monitor.
+		local fill = if view.Y < 500 then 0.84 elseif GuiService:IsTenFootInterface() then 0.8 else 0.68
 		local slope = math.tan(math.rad(60 / 2))
 		local distance = math.max(screen.Size.Y / fill / 2 / slope, screen.Size.X / 0.92 / 2 / (slope * view.X / view.Y))
 		camera.CameraType = Enum.CameraType.Scriptable
@@ -1267,9 +1267,13 @@ for _, win in windows do
 	end)
 end
 
--- Other scripts fire this to switch windows; "" closes the open one.
+-- Other scripts fire this to switch windows; "" closes the open one, and also the review. "Back" is just like its close button.
 (hud:WaitForChild("OpenWindow") :: BindableEvent).Event:Connect(function(name: string)
 	playSfx(buttonClickSfx)
+	if name == "Back" then
+		setOpenWindow(nil)
+		return
+	end
 	if reviewOpen and name == "" then
 		dismissReviewToast() -- the review was answered
 	end

@@ -290,7 +290,7 @@ local function apply(new: any)
 	for _, invite in new.Invites do
 		if not known[invite.HostId] then
 			Kit.Play("UnlockSuccess")
-			Kit.News("📨 " .. invite.Name .. " invited you! Tap TEAM.")
+			Kit.News("📨 " .. invite.Name .. " invited you! Open TEAM.")
 		end
 		task.delay(math.max(0, invite.EndsAt - workspace:GetServerTimeNow()) + 0.1, refreshInvites)
 	end

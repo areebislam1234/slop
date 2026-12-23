@@ -1,6 +1,6 @@
 --!strict
--- The bug-squash mini-game screen. Every tier plays differently; the rules are in Shared.BugGame.
--- Show only: hits appear right away, but the server keeps the real score.
+-- Cycles through 10 interactive coding minigames per prompt (shuffle-bag, zero back-to-back repeats).
+-- Show only: every tap routes into server-authoritative build.Bugs via BuildTap.
 local Debris = game:GetService("Debris")
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
@@ -15,6 +15,7 @@ local BugGame = require(Shared:WaitForChild("BugGame"))
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local Tiers = require(Shared:WaitForChild("Tiers"))
 local UITheme = require(Shared:WaitForChild("UITheme"))
+local MiniGameModes = require(script.Parent:WaitForChild("MiniGameModes"))
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local buildTap = Remotes:WaitForChild("BuildTap") :: RemoteEvent
 
@@ -37,10 +38,26 @@ local sfx = SoundService:WaitForChild("SFX")
 local squashSound = sfx:WaitForChild("BugSquash") :: Sound
 local bumpSound = sfx:WaitForChild("LockedBump") :: Sound
 
+-- Dedicated stage overlay matching Lanes bounds for the 9 extra minigame modes.
+local stage = panel:FindFirstChild("MiniGameStage") :: Frame?
+if not stage then
+	local s = Instance.new("Frame")
+	s.Name = "MiniGameStage"
+	s.BackgroundTransparency = 1
+	s.ClipsDescendants = true
+	s.AnchorPoint = laneHost.AnchorPoint
+	s.Position = laneHost.Position
+	s.Size = laneHost.Size
+	s.ZIndex = 3
+	s.Visible = false
+	s.Parent = panel
+	stage = s
+end
+
 local RING_X = ringTemplate.Position.X.Scale
 local RING_COLOR = (ringTemplate:WaitForChild("UIStroke") :: UIStroke).Color
-local HOPS = 4 -- jumps from the edge to the ring
-local LONE_LANE_HEIGHT = 0.8 -- one lane doesn't need the whole panel
+local HOPS = 4
+local LONE_LANE_HEIGHT = 0.8
 local HIT_TEXT = { Perfect = "PERFECT!", Good = "GOOD!", Miss = "OOPS!", Friend = "HEY, A FRIEND!" }
 local HIT_COLOR = { Perfect = UITheme.Gold, Good = UITheme.Good, Miss = UITheme.Muted, Friend = UITheme.Bad }
 local LANE_KEYS: { [Enum.KeyCode]: number } = {
@@ -50,22 +67,58 @@ local LANE_KEYS: { [Enum.KeyCode]: number } = {
 	[Enum.KeyCode.KeypadOne] = 1,
 	[Enum.KeyCode.KeypadTwo] = 2,
 	[Enum.KeyCode.KeypadThree] = 3,
+	[Enum.KeyCode.A] = 1,
+	[Enum.KeyCode.S] = 2,
+	[Enum.KeyCode.D] = 3,
 }
 
 type Build = { BuildId: number, CardId: string, Tier: string, StartTime: number, EndTime: number, Bugs: { BugGame.Bug } }
 type Lane = { Frame: TextButton, Stroke: UIStroke, Scale: UIScale }
 local build: Build? = nil
 local score: BugGame.Game? = nil
-local scores: { [number]: BugGame.Game } = {} -- by BuildId, so a build keeps its score while another one is on screen
+local scores: { [number]: BugGame.Game } = {}
+local modesByBuild: { [number]: MiniGameModes.ModeSpec } = {}
+local activeMode: MiniGameModes.ModeSpec? = nil
+local activeHandle: MiniGameModes.ModeHandle? = nil
 local lanes: { Lane } = {}
-local bugs: { [number]: TextLabel } = {} -- only the ones on screen
+local bugs: { [number]: TextLabel } = {}
+
+-- Shuffle-bag so players experience all 10 games evenly without immediate repeats.
+local bagRng = Random.new()
+local bag: { MiniGameModes.ModeSpec } = {}
+local lastModeId = ""
+local function pickNextMode(): MiniGameModes.ModeSpec
+	if #bag == 0 then
+		for _, spec in MiniGameModes.List do
+			table.insert(bag, spec)
+		end
+		for i = #bag, 2, -1 do
+			local j = bagRng:NextInteger(1, i)
+			bag[i], bag[j] = bag[j], bag[i]
+		end
+		if bag[#bag].Id == lastModeId and #bag > 1 then
+			bag[1], bag[#bag] = bag[#bag], bag[1]
+		end
+	end
+	local picked = table.remove(bag) :: MiniGameModes.ModeSpec
+	lastModeId = picked.Id
+	return picked
+end
 
 local function clear()
 	for _, lane in lanes do
-		lane.Frame:Destroy() -- its bugs go with it
+		lane.Frame:Destroy()
 	end
 	lanes, bugs = {}, {}
-	build, score = nil, nil
+	if activeHandle then
+		activeHandle.Destroy()
+		activeHandle = nil
+	end
+	laneHost.Visible = false
+	if stage then
+		stage.Visible = false
+	end
+	build, score, activeMode = nil, nil, nil
 	panel.Visible = false
 end
 
@@ -88,12 +141,28 @@ local function lookOf(bug: BugGame.Bug, level: BugGame.Level, index: number): st
 	return if index % 2 == 0 then "🐛" else "🐞"
 end
 
-local function tap(laneNumber: number)
-	local current, game = build, score
-	local lane = lanes[laneNumber]
-	if not current or not game or not lane or not panel.Visible then
+local function resolveTargetLane(requestedLane: number): number
+	local current, game, mode = build, score, activeMode
+	if not current or not game or not mode or not mode.SingleTap then
+		return requestedLane
+	end
+	-- Single-tap modes aim at the earliest active bug so multi-lane tiers stay fair.
+	local at = workspace:GetServerTimeNow() - current.StartTime
+	local w = game.Level.Window
+	for i, b in current.Bugs do
+		if not game.Done[i] and b.At >= at - w then
+			return b.Lane
+		end
+	end
+	return requestedLane
+end
+
+local function tap(requestedLane: number)
+	local current, game, mode = build, score, activeMode
+	if not current or not game or not mode or not panel.Visible then
 		return
 	end
+	local laneNumber = resolveTargetLane(requestedLane)
 	local now = workspace:GetServerTimeNow()
 	local hit, index = BugGame.Tap(game, now - current.StartTime, laneNumber)
 	if not hit then
@@ -103,25 +172,35 @@ local function tap(laneNumber: number)
 
 	hitLabel.Text = HIT_TEXT[hit] .. (if game.Combo >= 3 then " x" .. game.Combo else "")
 	hitLabel.TextColor3 = HIT_COLOR[hit]
-	lane.Stroke.Color = HIT_COLOR[hit]
-	TweenService:Create(lane.Stroke, TweenInfo.new(0.35), { Color = RING_COLOR }):Play()
-	if not GuiService.ReducedMotionEnabled then
-		lane.Scale.Scale = if hit == "Perfect" or hit == "Good" then 1.25 else 0.88
-		TweenService:Create(lane.Scale, TweenInfo.new(0.2, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+	if mode.Id == "bug_squash" then
+		local lane = lanes[laneNumber]
+		if lane then
+			lane.Stroke.Color = HIT_COLOR[hit]
+			TweenService:Create(lane.Stroke, TweenInfo.new(0.35), { Color = RING_COLOR }):Play()
+			if not GuiService.ReducedMotionEnabled then
+				lane.Scale.Scale = if hit == "Perfect" or hit == "Good" then 1.25 else 0.88
+				TweenService:Create(lane.Scale, TweenInfo.new(0.2, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+			end
+		end
+		local bug = if index then bugs[index] else nil
+		if index and bug then
+			bugs[index] = nil
+			bug.Text = if hit == "Friend" then "💔" else "💥"
+			bug.TextTransparency = 0
+			TweenService:Create(bug, TweenInfo.new(0.25), { TextTransparency = 1, Size = UDim2.fromScale(1.1, 1.1) }):Play()
+			Debris:AddItem(bug, 0.3)
+		end
+	elseif activeHandle then
+		activeHandle.OnHit(hit, index, laneNumber)
 	end
 	showScore(game)
-	local bug = if index then bugs[index] else nil
-	if index and bug then
-		bugs[index] = nil -- the crawl loop leaves it where it was squashed
-		bug.Text = if hit == "Friend" then "💔" else "💥"
-		bug.TextTransparency = 0
-		TweenService:Create(bug, TweenInfo.new(0.25), { TextTransparency = 1, Size = UDim2.fromScale(1.1, 1.1) }):Play()
-		Debris:AddItem(bug, 0.3)
-	end
+
 	if hit == "Friend" then
-		bumpSound:Play()
+		local bump = bumpSound:Clone()
+		bump.Parent = sfx
+		bump:Play()
+		Debris:AddItem(bump, 2)
 	elseif index then
-		-- A copy each time, so quick squashes overlap cleanly. The pitch climbs with the combo.
 		local pop = squashSound:Clone()
 		pop.PlaybackSpeed = squashSound.PlaybackSpeed * (1 + math.min(game.Combo, 12) * 0.05)
 		pop.Parent = sfx
@@ -137,75 +216,99 @@ end
 	clear()
 	local newScore = scores[newBuild.BuildId] or BugGame.New(Tiers[newBuild.Tier].Order, newBuild.Bugs)
 	scores[newBuild.BuildId] = newScore
-	build, score = newBuild, newScore
+	local mode = modesByBuild[newBuild.BuildId] or pickNextMode()
+	modesByBuild[newBuild.BuildId] = mode
+	build, score, activeMode = newBuild, newScore, mode
 	local level = newScore.Level
-
-	for i = 1, level.Lanes do
-		local frame = laneTemplate:Clone()
-		frame.Size = if level.Lanes == 1 then UDim2.fromScale(1, LONE_LANE_HEIGHT) else UDim2.new(1, 0, 1 / level.Lanes, -8)
-		frame.LayoutOrder = i
-		frame.Visible = true
-		local ring = frame:FindFirstChild("Ring") :: Frame
-		local key = ring:FindFirstChild("Key") :: TextLabel
-		key.Text = tostring(i)
-		key.Visible = level.Lanes > 1 and UserInputService.KeyboardEnabled
-		-- Judged on press, not release, so the timing feels right.
-		frame.MouseButton1Down:Connect(function()
-			tap(i)
-		end)
-		frame.Parent = laneHost
-		lanes[i] = {
-			Frame = frame,
-			Stroke = ring:FindFirstChildOfClass("UIStroke") :: UIStroke,
-			Scale = ring:FindFirstChildOfClass("UIScale") :: UIScale,
-		}
-	end
 
 	local _, tierColor = UITheme.Tier(newBuild.Tier)
 	panelEdge.Color = tierColor
 	panelGlow.Color = tierColor.Keypoints[1].Value
-	titleLabel.Text = level.Name
-	hitLabel.Text = level.Hint
+
+	if mode.Id == "bug_squash" then
+		laneHost.Visible = true
+		if stage then stage.Visible = false end
+		for i = 1, level.Lanes do
+			local frame = laneTemplate:Clone()
+			frame.Size = if level.Lanes == 1 then UDim2.fromScale(1, LONE_LANE_HEIGHT) else UDim2.new(1, 0, 1 / level.Lanes, -8)
+			frame.LayoutOrder = i
+			frame.Visible = true
+			local ring = frame:FindFirstChild("Ring") :: Frame
+			local key = ring:FindFirstChild("Key") :: TextLabel
+			key.Text = tostring(i)
+			key.Visible = level.Lanes > 1 and UserInputService.KeyboardEnabled
+			frame.MouseButton1Down:Connect(function()
+				tap(i)
+			end)
+			frame.Parent = laneHost
+			lanes[i] = {
+				Frame = frame,
+				Stroke = ring:FindFirstChildOfClass("UIStroke") :: UIStroke,
+				Scale = ring:FindFirstChildOfClass("UIScale") :: UIScale,
+			}
+		end
+		titleLabel.Text = level.Name
+		hitLabel.Text = level.Hint
+	else
+		laneHost.Visible = false
+		if stage then
+			stage.Visible = true
+			activeHandle = MiniGameModes.Build(mode, stage, newBuild.Tier, level, tap)
+		end
+		titleLabel.Text = mode.Title
+		hitLabel.Text = mode.Hint
+	end
 	hitLabel.TextColor3 = UITheme.Text
 	showScore(newScore)
 end)
 
 panel.MouseButton1Down:Connect(function()
-	if #lanes == 1 then
-		tap(1) -- with one lane, the whole panel counts
+	local mode = activeMode
+	if not mode then
+		return
+	end
+	if mode.SingleTap or #lanes == 1 then
+		tap(1)
 	end
 end)
 UserInputService.InputBegan:Connect(function(input, handled)
-	if handled then
+	if handled or not activeMode then
 		return
-	elseif input.KeyCode == Enum.KeyCode.Space and #lanes == 1 then
+	elseif input.KeyCode == Enum.KeyCode.Space and (activeMode.SingleTap or #lanes == 1) then
 		tap(1)
 	elseif LANE_KEYS[input.KeyCode] then
 		tap(LANE_KEYS[input.KeyCode])
 	end
 end)
 
--- Where a bug is (0 at the ring, 1 at the right edge) and how high it is jumping. Hoppers land in the ring exactly on time.
 local function place(untilRing: number, hops: boolean): (number, number)
 	if not hops then
 		return untilRing, 0
 	end
 	local left = untilRing * HOPS
 	local hop = math.ceil(left)
-	local jump = math.clamp((hop - left - 0.4) / 0.6, 0, 1) -- sits first, then jumps
+	local jump = math.clamp((hop - left - 0.4) / 0.6, 0, 1)
 	return (hop - jump) / HOPS, math.sin(jump * math.pi) * 0.22
 end
 
 RunService.RenderStepped:Connect(function()
-	local current, game = build, score
+	local current, game, mode = build, score, activeMode
 	panel.Visible = current ~= nil and progressFrame.Visible
-	if not current or not game or not panel.Visible then
+	if not current or not game or not mode or not panel.Visible then
 		return
 	end
 	local calm = GuiService.ReducedMotionEnabled
-	local level = game.Level
 	local at = workspace:GetServerTimeNow() - current.StartTime
 	BugGame.Pass(game, at)
+
+	if mode.Id ~= "bug_squash" then
+		if activeHandle then
+			activeHandle.Update(at, game, current, calm)
+		end
+		return
+	end
+
+	local level = game.Level
 	for i, bug in current.Bugs do
 		local untilRing = (bug.At - at) / bug.Crawl
 		local gui = bugs[i]
@@ -234,6 +337,7 @@ end);
 
 (Remotes:WaitForChild("BuildCompleted") :: RemoteEvent).OnClientEvent:Connect(function(result: any)
 	scores[result.BuildId] = nil
+	modesByBuild[result.BuildId] = nil
 	if build and build.BuildId == result.BuildId then
 		clear()
 	end

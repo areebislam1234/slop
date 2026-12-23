@@ -114,7 +114,7 @@ StartTime and EndTime use `workspace:GetServerTimeNow()`. Compare them with that
 | Fans | Replies, fix-its, customer stories, star boost and mastery numbers |
 | Looks | City and mug looks |
 | Products | Everything sold for Robux, and the badge ids. A product has `Coins` (VibeCoin pack) or `BoostSeconds` |
-| UIKit | Client only. Rows, buttons and sections for windows, `OnData`, `Ask`, `Celebrate`, `News` |
+| UIKit | Client only. Rows, buttons and sections for windows, `OnData`, `Ask`, `Celebrate`, `News`. For controllers: `OnController`, `ButtonIcon`, `Rumble` |
 | UITheme | HUD colors, `Button(kind)` and `Header(kind)` gradients. See design/ui-style.md. |
 
 - `ReplicatedStorage > Modules > CardConfig` is the original content draft. The game reads `Shared > Cards` and `Shared > Reviews`, so edit those. Only its `DevReplies` (6 preset replies, for Phase 2) are not in Shared yet.
@@ -231,8 +231,9 @@ Roblox does not copy StarterGui without a character, so `Main` copies everything
 | TycoonHUD > ReviewToastFrame | Review and payout |
 | TycoonHUD > OpenPickerButton | "NEXT": skips the rest of the review. It skips itself after 8 seconds. |
 | TycoonHUD > HudJuice (LocalScript) | Motion only |
-| TycoonHUD > OpenWindow, News (BindableEvents) | Fire `OpenWindow` with `"Shop"` to show `ShopWindow`, `""` to close. Fire `News` with a text for the banner. |
+| TycoonHUD > OpenWindow, News (BindableEvents) | Fire `OpenWindow` with `"Shop"` to show `ShopWindow`, `""` to close (this also closes the review), `"Back"` to close only the window. Fire `News` with a text for the banner. |
 | StarterPlayerScripts > TycoonClient (LocalScript) | Fills in and shows or hides all of the above |
+| StarterPlayerScripts > GamepadClient (LocalScript) | Controllers and consoles; see "Console and controllers" |
 
 ## Server (ServerScriptService, never used by the client)
 
@@ -404,3 +405,20 @@ All numbers are drafts. A new window needs only a Frame named `<Name>Window` wit
 
 ### Not built
 Prompt Queue and Pin, Instant Finish, single named cards, bundles, limited items for sale, launch event, notifications. Friend features and trading need more than one player per server.
+
+## Console and controllers
+
+Works on Xbox, PlayStation and any controller plugged into a computer. `GamepadClient` does it; `UIKit.OnController()` says if it is on.
+
+- Roblox moves the highlight and A presses the chosen button. `GamepadClient` picks the first one on every screen. Locked prompts come last, so a quick A never spends coins by accident.
+- B closes the window. LB and RB switch tabs, or jump to the left and right side buttons when no window is open. Y pokes the things on the desk.
+- Bug game: A for one lane, Y and A for two, Y, B and A for three (top to bottom). Nothing is highlighted then. LB, RB or the D-pad go to the side buttons, and B goes back to the bugs.
+- On a TV the camera sits closer (monitor at 80% of the height), so text is bigger and the edges stay inside the TV-safe area.
+
+Rules for every new screen:
+
+- Name it `<Name>Window`, with `Header > CloseButton` and `Body`, like the others. Then the highlight, B and the tabs work by themselves.
+- Everything that can be pressed is a `GuiButton`, connected with `Activated`. `MouseButton1Click` and `MouseEnter` alone don't work on a controller.
+- Long lists go in a `ScrollingFrame` right inside `Body`.
+- Say "pick", "open" or "press", not "tap" or "click".
+- Button pictures come from `UIKit.ButtonIcon`, never drawn by hand: PlayStation has different ones.

@@ -31,6 +31,7 @@ for g, group in GROUPS do
 		end)
 		button.Size = UDim2.new(0, 120, 1, 0)
 		button.LayoutOrder = i
+		button:SetAttribute("Window", item[1])
 		local dot = sideRight.StreakPanel.ReadyDot:Clone() :: Frame
 		dot.Visible = false
 		dot.Parent = button
@@ -95,15 +96,50 @@ header:WaitForChild("SwarmButton"):GetPropertyChangedSignal("Visible"):Connect(r
 Kit.OnData(refreshHeader)
 
 -- Secrets: tapping things on the desk. The first tap on each pays a little; after that they just wiggle.
+-- A controller can't point at them, so there Y pokes the next one.
 local SECRETS = { DuckBody = "Duck", DuckHead = "Duck", Mug = "Mug", Coffee = "Mug", Leaf = "Plant", Pot = "Plant" }
+local POKES = { "DuckBody", "Mug", "Pot" }
+local pokes = 0
 local wiggling = false
+
+local function poke(target: BasePart, secret: string)
+	Kit.Play("ButtonClick")
+	if not GuiService.ReducedMotionEnabled then
+		wiggling = true
+		local rest = target.CFrame
+		local wiggle = TweenService:Create(target, TweenInfo.new(0.09, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, 3, true), { CFrame = rest * CFrame.Angles(0, 0, 0.18) })
+		wiggle:Play()
+		wiggle.Completed:Wait()
+		target.CFrame = rest
+		wiggling = false
+	end
+	local data = Kit.Data()
+	if data and not data.Secrets[secret] then
+		local result = Kit.Ask("FindSecret", secret)
+		if result then
+			Kit.Celebrate(result.Reward)
+			Kit.News(string.format("🔎 SECRET! You found the %s!", secret:lower()))
+		end
+	end
+end
+
 UserInputService.InputBegan:Connect(function(input, handled)
-	if handled or (input.UserInputType ~= Enum.UserInputType.MouseButton1 and input.UserInputType ~= Enum.UserInputType.Touch) then
+	local yButton = input.KeyCode == Enum.KeyCode.ButtonY and not GuiService.MenuIsOpen and not hud.BugPanel.Visible and (hud:GetAttribute("WindowOpen") or "") == ""
+	if not yButton and (handled or (input.UserInputType ~= Enum.UserInputType.MouseButton1 and input.UserInputType ~= Enum.UserInputType.Touch)) then
 		return
 	end
 	local screen = hud.Adornee :: BasePart?
 	local decor = screen and screen.Parent and screen.Parent:FindFirstChild("Decor")
 	if not decor or wiggling then
+		return
+	end
+	if yButton then
+		pokes += 1
+		local name = POKES[(pokes - 1) % #POKES + 1]
+		local target = decor:FindFirstChild(name)
+		if target then
+			poke(target :: BasePart, SECRETS[name])
+		end
 		return
 	end
 	local ray = workspace.CurrentCamera:ScreenPointToRay(input.Position.X, input.Position.Y)
@@ -117,24 +153,7 @@ UserInputService.InputBegan:Connect(function(input, handled)
 		if (ray.Origin + ray.Direction * along - target.Position).Magnitude > target.Size.Magnitude / 3 then
 			continue
 		end
-		Kit.Play("ButtonClick")
-		if not GuiService.ReducedMotionEnabled then
-			wiggling = true
-			local rest = target.CFrame
-			local wiggle = TweenService:Create(target, TweenInfo.new(0.09, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, 3, true), { CFrame = rest * CFrame.Angles(0, 0, 0.18) })
-			wiggle:Play()
-			wiggle.Completed:Wait()
-			target.CFrame = rest
-			wiggling = false
-		end
-		local data = Kit.Data()
-		if data and not data.Secrets[secret] then
-			local result = Kit.Ask("FindSecret", secret)
-			if result then
-				Kit.Celebrate(result.Reward)
-				Kit.News(string.format("🔎 SECRET! You found the %s!", secret:lower()))
-			end
-		end
+		poke(target, secret)
 		return
 	end
 end)

@@ -47,11 +47,11 @@ local MIN_TAP_GAP = 0.05
 type Twist = { Name: string, Hint: string, Lanes: number, Hops: boolean?, Ghosts: boolean?, Friends: boolean?, Racers: boolean?, Twins: boolean? }
 -- In tier order. Nearly every tier adds one new idea; the top ones mix them.
 local TWISTS: { Twist } = {
-	{ Name = "SQUASH THE BUGS", Hint = "TAP IN THE RING!", Lanes = 1 },
+	{ Name = "SQUASH THE BUGS", Hint = "HIT THEM IN THE RING!", Lanes = 1 },
 	{ Name = "BUG HOP", Hint = "THEY JUMP!", Lanes = 1, Hops = true },
 	{ Name = "DOUBLE TROUBLE", Hint = "TWO LANES!", Lanes = 2 },
 	{ Name = "GHOST BUGS", Hint = "THEY FADE AWAY!", Lanes = 2, Ghosts = true },
-	{ Name = "SAVE THE BOTS", Hint = "DON'T TAP ROBOTS!", Lanes = 2, Friends = true },
+	{ Name = "SAVE THE BOTS", Hint = "DON'T HIT ROBOTS!", Lanes = 2, Friends = true },
 	{ Name = "TRIPLE HOP", Hint = "THREE LANES!", Lanes = 3, Hops = true },
 	{ Name = "BUG RACERS", Hint = "SOME ARE FAST!", Lanes = 3, Racers = true },
 	{ Name = "TWIN GLITCH", Hint = "THEY COME IN PAIRS!", Lanes = 3, Twins = true },

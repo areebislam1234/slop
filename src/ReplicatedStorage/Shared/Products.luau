@@ -17,8 +17,8 @@ return table.freeze({
 		{ Key = "Slot", Id = 0, Price = 99, Name = "+1 App Slot", Icon = "📱", Text = "Build one more app at the same time" },
 		{ Key = "Speed", Id = 0, Price = 75, Name = "2x Build Speed", Icon = "🚀", Text = "Every build takes half the time" },
 		{ Key = "Offline", Id = 0, Price = 50, Name = "Longer Offline", Icon = "🌙", Text = "Apps earn for 8 hours while away. Free: 4 hours" },
-		{ Key = "AutoCollect", Id = 0, Price = 35, Name = "Auto-Collect", Icon = "🧲", Text = "Gifts open on their own. Free: tap them yourself" },
-		{ Key = "AutoNext", Id = 0, Price = 25, Name = "Auto-Next", Icon = "⏩", Text = "Reviews move on after 3 seconds. Free: 8, or tap NEXT" },
+		{ Key = "AutoCollect", Id = 0, Price = 35, Name = "Auto-Collect", Icon = "🧲", Text = "Gifts open on their own. Free: open them yourself" },
+		{ Key = "AutoNext", Id = 0, Price = 25, Name = "Auto-Next", Icon = "⏩", Text = "Reviews move on after 3 seconds. Free: 8, or press NEXT" },
 		{ Key = "Season", Id = 0, Price = 99, Name = "Season Pass", Icon = "🎟️", Text = "Opens the second reward row of this season" },
 	} :: { Pass },
 	-- VibeCoin packs: fixed amounts, and a bigger pack always gives more per Robux (Tests checks it).

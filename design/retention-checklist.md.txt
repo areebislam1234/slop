@@ -66,6 +66,7 @@ Friends
 
 Before launch
 - [ ] Raise the server size from 1, or nobody can team up
+- [ ] Turn on Console in the game's device settings and fill in the content questionnaire, then try a real Xbox or PlayStation
 - [ ] Make the invite banner in the Creator Hub
 - [ ] Watch D1 and D7 after every update. D1 low = fix the first 5 minutes. D7 low = add goals and variety.
 
