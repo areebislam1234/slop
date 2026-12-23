@@ -18,6 +18,7 @@ local BuildCompleted = ReplicatedStorage.Remotes.BuildCompleted
 export type Build = {
 	BuildId: number,
 	CardId: string,
+	PetId: string, -- pet equipped at the start; it gives every bonus for this build
 	StartTime: number, -- workspace:GetServerTimeNow()
 	EndTime: number,
 }
@@ -42,8 +43,7 @@ local function finish(player: Player, build: Build)
 
 	local card = Catalog.GetCard(build.CardId) :: any
 	local luck = GameConfig.WelcomeLuck[PlayerData.CountBuild(player, card.Id)]
-	local data = PlayerData.Get(player) :: PlayerData.Data
-	local pet = Pets.Get(data.EquippedPet)
+	local pet = Pets.Get(build.PetId)
 	local payout = math.floor(Payout.Roll(Tiers[card.Tier], rng, luck) * (1 + pet.CoinBonus))
 	PlayerData.AddVibeCoin(player, payout)
 	Offers.ShowAffordableUnlock(player)
@@ -82,6 +82,7 @@ function Builds.Request(player: Player, cardId: unknown): RequestResult
 	local build: Build = {
 		BuildId = nextBuildId,
 		CardId = card.Id,
+		PetId = data.EquippedPet,
 		StartTime = now,
 		EndTime = now + seconds,
 	}

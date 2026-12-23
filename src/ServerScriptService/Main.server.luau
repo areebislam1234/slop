@@ -54,7 +54,9 @@ task.spawn(function()
 		task.wait(GameConfig.AppIncomeEverySeconds)
 		for _, player in Players:GetPlayers() do
 			local data = PlayerData.Get(player)
-			local earned = if data then AppIncome.PerSecond(data.AppsShipped, data.EquippedPet) * GameConfig.AppIncomeEverySeconds else 0
+			local earned = if data
+				then math.floor(AppIncome.PerSecond(data.AppsShipped, data.EquippedPet) * GameConfig.AppIncomeEverySeconds)
+				else 0
 			if earned > 0 then
 				PlayerData.AddVibeCoin(player, earned)
 			end

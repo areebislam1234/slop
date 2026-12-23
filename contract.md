@@ -37,7 +37,7 @@ UnlockResult = { Ok: boolean, Reason: string? }
     "AlreadyUnlocked"    already bought, or free from the start
     "UnknownCard", "NotReady", "TooFast"  same as above
 
-Build       = { BuildId: number, CardId: string, StartTime: number, EndTime: number }
+Build       = { BuildId: number, CardId: string, PetId: string, StartTime: number, EndTime: number }
 Offer       = { cardId, ... }   4 different card Ids in display order, at least 1 usable now, and always the cheapest unlock the player can afford
 State       = { Data: Data, ActiveBuilds: {Build}, Offer: Offer }
 BuildResult = { BuildId: number, CardId: string, Payout: number, Review: Review }
@@ -146,7 +146,7 @@ Roblox does not copy StarterGui without a character, so `Main` copies everything
 - `Shared > Pets`: the list and numbers. `ReplicatedStorage > Pets`: the models, named by Id (kept in Studio only).
 - RemoteFunction `BuyPet(petId)` returns `{ Ok, Reason? }`. Reasons: `TooFast`, `NotReady`, `UnknownPet`, `AlreadyOwned`, `NotEnoughVibeCoin`. Buying also equips.
 - RemoteFunction `EquipPet(petId)` returns `{ Ok, Reason? }`. Reasons: `TooFast`, `NotReady`, `NotOwned`.
-- `Services > PetShop` checks both. The time perk is set when a build starts, the payout perk when it ends.
+- `Services > PetShop` checks both. The pet equipped when a build starts gives every bonus for that build. It is saved as `PetId` in the build, which the client also receives in `RequestBuild` and `GetState`.
 - VibeCoin only, fixed prices, never random.
 - Client: `StarterPlayerScripts > PetClient`, `TycoonHUD > PetsWindow`, `TycoonHUD > SideRight > PetsButton`.
 
