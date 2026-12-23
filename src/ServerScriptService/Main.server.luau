@@ -1,23 +1,55 @@
 --!strict
 -- Starts the server: sets up players and answers the client's remotes.
 local Players = game:GetService("Players")
+local AnalyticsService = game:GetService("AnalyticsService")
+local BadgeService = game:GetService("BadgeService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local StarterGui = game:GetService("StarterGui")
 
 local Services = script.Parent.Services
 local Builds = require(Services.Builds)
 local Desks = require(Services.Desks)
+local Extras = require(Services.Extras)
+local Leaders = require(Services.Leaders)
 local Offers = require(Services.Offers)
 local PetShop = require(Services.PetShop)
 local PlayerData = require(Services.PlayerData)
+local Purchases = require(Services.Purchases)
 local RateLimiter = require(Services.RateLimiter)
 local RebirthShop = require(Services.RebirthShop)
 local Unlocks = require(Services.Unlocks)
 local UpgradeShop = require(Services.UpgradeShop)
 local AppIncome = require(ReplicatedStorage.Shared.AppIncome)
+local Daily = require(ReplicatedStorage.Shared.Daily)
 local GameConfig = require(ReplicatedStorage.Shared.GameConfig)
+local Products = require(ReplicatedStorage.Shared.Products)
 
 local Remotes = ReplicatedStorage.Remotes
+
+local rng = Random.new()
+
+-- Counts something for the quests, and tells Roblox's analytics about a new player's first steps.
+local FUNNEL: { [string]: { Step: number, Name: string } } = {
+	Unlock = { Step = 2, Name = "First unlock" },
+	Upgrade = { Step = 3, Name = "First upgrade" },
+	Pet = { Step = 4, Name = "Second pet" },
+	Rebirth = { Step = 5, Name = "First rebirth" },
+}
+local function logStep(player: Player, step: number, name: string)
+	pcall(function()
+		AnalyticsService:LogOnboardingFunnelStepEvent(player, step, name)
+	end)
+end
+local function count(player: Player, event: string)
+	PlayerData.Change(player, function(data)
+		Extras.Roll(data, os.time())
+		Extras.Count(data, event)
+		if FUNNEL[event] and data.TotalCounts[event] == 1 then
+			logStep(player, FUNNEL[event].Step, FUNNEL[event].Name)
+		end
+		return true
+	end)
+end
 
 local joined: { [Player]: boolean } = {}
 
@@ -40,6 +72,9 @@ local function addPlayer(player: Player)
 	-- Last, because it can take a while. Until then GetState returns nil and every request is refused.
 	if PlayerData.Load(player) then
 		local data = PlayerData.Get(player) :: PlayerData.Data
+		if data.BuildsDone == 0 then
+			logStep(player, 1, "Joined")
+		end
 		Builds.AddPlayer(player)
 		Desks.ShowRebirths(player, data.Rebirths)
 		Desks.ShowTier(player, data.Upgrades.DeskTier)
@@ -54,11 +89,35 @@ Players.PlayerRemoving:Connect(function(player: Player)
 	Offers.RemovePlayer(player)
 	RateLimiter.RemovePlayer(player)
 	joined[player] = nil
+	Leaders.Forget(player.UserId)
 	PlayerData.Unload(player) -- waits for the last save
 end)
 for _, player in Players:GetPlayers() do
 	task.spawn(addPlayer, player)
 end
+
+-- Every few seconds: new days start, boost time runs, and the Auto-Collect pass opens gifts.
+task.spawn(function()
+	while true do
+		task.wait(GameConfig.AppIncomeEverySeconds)
+		for _, player in Players:GetPlayers() do
+			PlayerData.Change(player, function(data)
+				local now = os.time()
+				local changed = Extras.Roll(data, now)
+				if data.BoostSeconds > 0 then
+					data.BoostSeconds = math.max(0, data.BoostSeconds - GameConfig.AppIncomeEverySeconds)
+					changed = true
+				end
+				if data.Passes.AutoCollect then
+					for _, gift in Daily.Gifts do
+						changed = Extras.ClaimGift(data, gift.Id, now, rng).Ok or changed
+					end
+				end
+				return if changed then true else nil
+			end)
+		end
+	end
+end)
 
 -- App Income: shipped apps keep earning while the player is in the game, even if they are AFK.
 task.spawn(function()
@@ -93,14 +152,22 @@ Remotes.UnlockCard.OnServerInvoke = function(player: Player, cardId: unknown)
 	if not RateLimiter.Allow(player, "UnlockCard") then
 		return { Ok = false, Reason = "TooFast" }
 	end
-	return Unlocks.Request(player, cardId)
+	local result = Unlocks.Request(player, cardId)
+	if result.Ok then
+		count(player, "Unlock")
+	end
+	return result
 end
 
 Remotes.BuyPet.OnServerInvoke = function(player: Player, petId: unknown)
 	if not RateLimiter.Allow(player, "BuyPet") then
 		return { Ok = false, Reason = "TooFast" }
 	end
-	return PetShop.Buy(player, petId)
+	local result = PetShop.Buy(player, petId)
+	if result.Ok then
+		count(player, "Pet")
+	end
+	return result
 end
 
 Remotes.EquipPet.OnServerInvoke = function(player: Player, petId: unknown)
@@ -114,7 +181,11 @@ Remotes.RequestRebirth.OnServerInvoke = function(player: Player)
 	if not RateLimiter.Allow(player, "RequestRebirth") then
 		return { Ok = false, Reason = "TooFast" }
 	end
-	return RebirthShop.Rebirth(player)
+	local result = RebirthShop.Rebirth(player)
+	if result.Ok then
+		count(player, "Rebirth")
+	end
+	return result
 end
 
 Remotes.SpendRebirthToken.OnServerInvoke = function(player: Player, perkId: unknown)
@@ -128,7 +199,11 @@ Remotes.BuyUpgrade.OnServerInvoke = function(player: Player, upgradeId: unknown)
 	if not RateLimiter.Allow(player, "BuyUpgrade") then
 		return { Ok = false, Reason = "TooFast" }
 	end
-	return UpgradeShop.Buy(player, upgradeId)
+	local result = UpgradeShop.Buy(player, upgradeId)
+	if result.Ok then
+		count(player, "Upgrade")
+	end
+	return result
 end
 
 Remotes.ClaimOffline.OnServerInvoke = function(player: Player)
@@ -156,8 +231,67 @@ Remotes.ClaimDailyStreak.OnServerInvoke = function(player: Player)
 	if reward.CardId then
 		Offers.Deal(player) -- the new card can show up right away
 	end
+	count(player, "Streak")
+	local badgeId = if reward.Badge then Products.Badges[reward.Badge] else 0
+	if badgeId ~= 0 then
+		task.spawn(pcall, BadgeService.AwardBadgeAsync, BadgeService, player.UserId, badgeId)
+	end
 	return { Ok = true, Reward = reward }
 end
+
+-- The free rewards of Phase 2. Each gets the player's data and one value from the client, which can be anything.
+local actions: { [string]: (PlayerData.Data, unknown) -> Extras.Result } = {
+	ClaimGift = function(data, giftId)
+		return Extras.ClaimGift(data, giftId, os.time(), rng)
+	end,
+	SpinWheel = function(data)
+		return Extras.SpinWheel(data, os.time(), rng)
+	end,
+	Overnight = function(data)
+		return Extras.Overnight(data, os.time(), rng)
+	end,
+	ReplyReview = function(data, replyId)
+		return Extras.Reply(data, replyId, os.time(), rng)
+	end,
+	FixIt = function(data, choiceId)
+		return Extras.Fix(data, choiceId, os.time(), rng)
+	end,
+	ClaimGoal = function(data, goalId)
+		return Extras.ClaimGoal(data, goalId, os.time(), rng)
+	end,
+	UseLook = Extras.UseLook,
+	UseCode = function(data, code)
+		return Extras.UseCode(data, code, rng)
+	end,
+	FindSecret = function(data, name)
+		return Extras.FindSecret(data, name, rng)
+	end,
+}
+for name, action in actions do
+	(Remotes:FindFirstChild(name) :: RemoteFunction).OnServerInvoke = function(player: Player, value: unknown)
+		if not RateLimiter.Allow(player, name) then
+			return { Ok = false, Reason = "TooFast" }
+		end
+		local result: any = { Ok = false, Reason = "NotReady" }
+		PlayerData.Change(player, function(data)
+			result = action(data, value)
+			return if result.Ok then true else nil
+		end)
+		if result.Reward and result.Reward.Drop and result.Reward.Drop.CardId then
+			Offers.Deal(player) -- the new app can show up right away
+		end
+		return result
+	end
+end
+
+Remotes.GetLeaders.OnServerInvoke = function(player: Player, board: unknown)
+	if not RateLimiter.Allow(player, "GetLeaders") then
+		return nil
+	end
+	return Leaders.Top(board)
+end
+
+Purchases.Start()
 
 -- Returns nil if the player isn't ready yet or is calling too fast.
 Remotes.GetState.OnServerInvoke = function(player: Player)
@@ -165,5 +299,5 @@ Remotes.GetState.OnServerInvoke = function(player: Player)
 	if not data or not RateLimiter.Allow(player, "GetState") then
 		return nil
 	end
-	return { Data = data, ActiveBuilds = Builds.GetActive(player), Offer = Offers.Get(player) }
+	return { Data = data, ActiveBuilds = Builds.GetActive(player), Offer = Offers.Get(player), Golden = Offers.GetGolden(player) }
 end

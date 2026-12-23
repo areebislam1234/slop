@@ -11,7 +11,6 @@ local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BugGame = require(Shared:WaitForChild("BugGame"))
-local Cards = require(Shared:WaitForChild("Cards"))
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local Tiers = require(Shared:WaitForChild("Tiers"))
 local UITheme = require(Shared:WaitForChild("UITheme"))
@@ -39,7 +38,7 @@ local LOOKS = { "🐛", "🐞", "🦗" } -- bright ones, easy to see
 local HIT_TEXT = { Perfect = "PERFECT!", Good = "GOOD!", Miss = "OOPS!" }
 local HIT_COLOR = { Perfect = UITheme.Gold, Good = UITheme.Good, Miss = UITheme.Muted }
 
-type Build = { BuildId: number, CardId: string, StartTime: number, EndTime: number, Bugs: { number } }
+type Build = { BuildId: number, CardId: string, Tier: string, StartTime: number, EndTime: number, Bugs: { number } }
 local build: Build? = nil
 local score: BugGame.Game? = nil
 local bugs: { TextLabel } = {}
@@ -66,13 +65,7 @@ end
 		return
 	end
 	clear()
-	local order = 1
-	for _, card in Cards do
-		if card.Id == newBuild.CardId then
-			order = Tiers[card.Tier].Order
-		end
-	end
-	local newScore = BugGame.New(order, newBuild.Bugs)
+	local newScore = BugGame.New(Tiers[newBuild.Tier].Order, newBuild.Bugs)
 	build, score = newBuild, newScore
 	for i in newBuild.Bugs do
 		local bug = bugTemplate:Clone()

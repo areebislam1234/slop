@@ -7,7 +7,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
-local Cards = require(Shared:WaitForChild("Cards"))
+local Kit = require(Shared:WaitForChild("UIKit"))
+local Looks = require(Shared:WaitForChild("Looks"))
 local Tiers = require(Shared:WaitForChild("Tiers"))
 local BuildCompleted = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("BuildCompleted") :: RemoteEvent
 local desks = workspace:WaitForChild("Office"):WaitForChild("Desks")
@@ -133,16 +134,31 @@ end
 moveToMyDesk()
 city.Parent = workspace
 
+-- The equipped looks: the sky's colors and this player's mug.
+local skyGradient = (city :: any).Sky.SurfaceGui.Frame.UIGradient :: UIGradient
+local sunsetSky = skyGradient.Color -- hand-made, so it stays exactly as it is
+Kit.OnData(function(data)
+	local colors = Looks.Get(data.EquippedLooks.City).Colors
+	skyGradient.Color = if data.EquippedLooks.City == Looks.Start.City
+		then sunsetSky
+		else ColorSequence.new({
+			ColorSequenceKeypoint.new(0, colors[1]),
+			ColorSequenceKeypoint.new(0.3, colors[2]),
+			ColorSequenceKeypoint.new(0.55, colors[3]),
+			ColorSequenceKeypoint.new(0.75, colors[4]),
+			ColorSequenceKeypoint.new(1, colors[4]),
+		})
+	if openWall then
+		(openWall.Parent :: any).Mug.Color = Looks.Get(data.EquippedLooks.Mug).Colors[1]
+	end
+end)
+
 if not GuiService.ReducedMotionEnabled then
 	animate()
 	BuildCompleted.OnClientEvent:Connect(function(result: any)
 		if result.Payout == 0 then
 			return
 		end
-		for _, card in Cards do
-			if card.Id == result.CardId then
-				celebrate(Tiers[card.Tier].Order)
-			end
-		end
+		celebrate(Tiers[result.Tier].Order)
 	end)
 end

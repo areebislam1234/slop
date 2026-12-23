@@ -1,0 +1,33 @@
+--!strict
+-- Everything sold for Robux. Always optional, fixed contents, never random.
+-- Id = 0 means it doesn't exist on Roblox yet: the shop shows "COMING SOON" and nothing can be bought.
+-- To open one: create it in the Creator Dashboard with the price below, then paste its number into Id. Prices are drafts.
+export type Pass = { Key: string, Id: number, Price: number, Name: string, Icon: string, Text: string, Cards: { string }?, LookId: string?, BoostSeconds: number? }
+export type Product = { Key: string, Id: number, Price: number, Name: string, Icon: string, Text: string, BoostSeconds: number, Tag: string? }
+
+local MINUTE, HOUR = 60, 3600
+local PRO_CARDS = { "Uncommon01", "Uncommon02", "Starter05", "Starter06", "Epic01", "Epic02" }
+local MAX_CARDS = { "Uncommon01", "Uncommon02", "Starter05", "Starter06", "Epic01", "Epic02", "Mythical01", "Mythical02", "Legendary01", "Legendary02" }
+
+return table.freeze({
+	Passes = {
+		{ Key = "Starter", Id = 0, Price = 20, Name = "Founder Starter", Icon = "🎒", Text = "Cloud Animal Spotter, a Sunshine Mug and 15 min of 2x coins", Cards = { "Starter05" }, LookId = "Sunshine", BoostSeconds = 15 * MINUTE },
+		{ Key = "Pro", Id = 0, Price = 20, Name = "Pro", Icon = "🥈", Text = "All 6 Uncommon, Rare and Epic apps, kept forever", Cards = PRO_CARDS },
+		{ Key = "Max", Id = 0, Price = 200, Name = "Max", Icon = "🥇", Text = "All 10 apps up to Legendary, kept forever", Cards = MAX_CARDS },
+		{ Key = "Slot", Id = 0, Price = 99, Name = "+1 App Slot", Icon = "📱", Text = "Build one more app at the same time" },
+		{ Key = "Speed", Id = 0, Price = 75, Name = "2x Build Speed", Icon = "🚀", Text = "Every build takes half the time" },
+		{ Key = "Offline", Id = 0, Price = 50, Name = "Longer Offline", Icon = "🌙", Text = "Apps earn for 8 hours while away. Free: 4 hours" },
+		{ Key = "AutoCollect", Id = 0, Price = 35, Name = "Auto-Collect", Icon = "🧲", Text = "Gifts open on their own. Free: tap them yourself" },
+		{ Key = "AutoNext", Id = 0, Price = 25, Name = "Auto-Next", Icon = "⏩", Text = "Reviews move on after 3 seconds. Free: 8, or tap NEXT" },
+		{ Key = "Season", Id = 0, Price = 99, Name = "Season Pass", Icon = "🎟️", Text = "Opens the second reward row of this season" },
+	} :: { Pass },
+	-- Boost time only runs while the player is in the game. Bigger packs give more minutes per Robux.
+	Products = {
+		{ Key = "Boost30m", Id = 0, Price = 25, Name = "2x Coins: 30 min", Icon = "⚡", Text = "Builds pay double", BoostSeconds = 30 * MINUTE },
+		{ Key = "BoostSmall", Id = 0, Price = 90, Name = "2x Coins: 2 hours", Icon = "🔋", Text = "Builds pay double", BoostSeconds = 2 * HOUR },
+		{ Key = "BoostMedium", Id = 0, Price = 140, Name = "2x Coins: 3h 30m", Icon = "🔌", Text = "Builds pay double", BoostSeconds = 3.5 * HOUR },
+		{ Key = "BoostLarge", Id = 0, Price = 195, Name = "2x Coins: 5h 30m", Icon = "🌟", Text = "Builds pay double", BoostSeconds = 5.5 * HOUR, Tag = "BEST VALUE" },
+	} :: { Product },
+	-- Roblox badges for the streak. 0 = not made yet.
+	Badges = { Day3 = 0, Day7 = 0 } :: { [string]: number },
+})

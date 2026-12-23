@@ -91,12 +91,14 @@ if rebirthOpen and rebirthOpen:IsA("GuiButton") then
 	react(rebirthOpen, rebirthPanel :: GuiObject)
 end
 
-local streakPanel = hud:WaitForChild("SideRight"):WaitForChild("StreakPanel") :: Frame
-react(streakPanel:WaitForChild("OpenButton") :: GuiButton, streakPanel:WaitForChild("TitleLabel") :: GuiObject)
+for _, panelName in { "StreakPanel", "QuestsPanel", "ReviewWallPanel" } do
+	local panel = hud:WaitForChild("SideRight"):WaitForChild(panelName) :: Frame
+	react(panel:WaitForChild("OpenButton") :: GuiButton, panel:WaitForChild("TitleLabel") :: GuiObject)
+end
 
-for _, winName in { "ShopWindow", "PassesWindow", "PetsWindow", "RebirthWindow", "UpgradesWindow", "WelcomeBackWindow", "StreakWindow", "ClaimWindow", "WheelWindow" } do
-	local win = hud:FindFirstChild(winName)
-	if win and win:IsA("GuiObject") then
+for _, win in hud:GetChildren() do
+	local winName = win.Name
+	if winName:match("Window$") and win:IsA("GuiObject") then
 		popWhenShown(win, 0.85)
 		local header = win:FindFirstChild("Header")
 		local closeBtn = if header then header:FindFirstChild("CloseButton") else nil
@@ -122,6 +124,8 @@ popWhenShown(picker, 0.85)
 popWhenShown(openButton, 0.8)
 popWhenShown(hud:WaitForChild("BuildProgressFrame"), 0.85)
 popWhenShown(toast, 0.7)
+popWhenShown(hud:WaitForChild("NewsBanner"), 0.6)
+react(toast:WaitForChild("AnswerButton"), toast:WaitForChild("AnswerButton"))
 
 -- Gentle rocket wobble while a build runs (stops automatically when hidden).
 local progressFrame = hud:WaitForChild("BuildProgressFrame") :: Frame

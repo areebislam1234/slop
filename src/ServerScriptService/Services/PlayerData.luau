@@ -6,6 +6,9 @@ local RunService = game:GetService("RunService")
 
 local GameConfig = require(ReplicatedStorage.Shared.GameConfig)
 local Streak = require(ReplicatedStorage.Shared.Streak)
+local Extras = require(script.Parent.Extras)
+local Leaders = require(script.Parent.Leaders)
+local Passes = require(script.Parent.Passes)
 local Profile = require(script.Parent.Profile)
 local SaveStore = require(script.Parent.SaveStore)
 local DataChanged = ReplicatedStorage.Remotes.DataChanged
@@ -47,7 +50,10 @@ local store = openStore()
 -- Waits for the save. False if the player can't play now (they get kicked with the reason) or already left.
 function PlayerData.Load(player: Player): boolean
 	if not store then
-		dataByPlayer[player] = Profile.New()
+		local data = Profile.New()
+		Passes.Refresh(player, data)
+		Extras.Start(data, os.time())
+		dataByPlayer[player] = data
 		return true
 	end
 	local lockId, saved, problem = SaveStore.Open(store, player.UserId, RETRY_SECONDS)
@@ -56,8 +62,10 @@ function PlayerData.Load(player: Player): boolean
 		return false
 	end
 	local data = Profile.FromSave(saved)
-	local premium = player.MembershipType == Enum.MembershipType.Premium
-	Profile.AddOffline(data, os.time(), if premium then GameConfig.OfflineCapPremiumSeconds else GameConfig.OfflineCapSeconds)
+	Passes.Refresh(player, data)
+	local long = data.Premium or data.Passes.Offline
+	Profile.AddOffline(data, os.time(), if long then GameConfig.OfflineCapPremiumSeconds else GameConfig.OfflineCapSeconds)
+	Extras.Start(data, os.time())
 	if not player.Parent then
 		closing += 1
 		SaveStore.Save(store, player.UserId, lockId, data, true, RETRY_SECONDS)
@@ -74,6 +82,7 @@ function PlayerData.Load(player: Player): boolean
 				return -- they left
 			end
 			data.LastSeenTime = os.time()
+			Leaders.Post(player.UserId, data)
 			local result = SaveStore.Save(store, player.UserId, lockId, data, false, RETRY_SECONDS)
 			if result == "LockLost" and dataByPlayer[player] == data then
 				player:Kick(KICK_TEXT.LockLost)
@@ -82,6 +91,28 @@ function PlayerData.Load(player: Player): boolean
 		end
 	end)
 	return true
+end
+
+-- Saves right now. True once it is safely stored. Used before Roblox is told that a purchase was delivered.
+function PlayerData.SaveNow(player: Player): boolean
+	local data, lockId = dataByPlayer[player], lockByPlayer[player]
+	if not data then
+		return false
+	end
+	if not store then
+		return true -- a Studio playtest without saving
+	end
+	return SaveStore.Save(store, player.UserId, lockId, data, false, RETRY_SECONDS) == "Saved"
+end
+
+-- Runs one rule on the player's data and tells the client. The rule returns nil if nothing changed.
+function PlayerData.Change<T...>(player: Player, rule: (Data, T...) -> any, ...: T...): any
+	local data = dataByPlayer[player]
+	local result = if data then rule(data, ...) else nil
+	if result ~= nil then
+		DataChanged:FireClient(player, data)
+	end
+	return result
 end
 
 -- Saves for the last time. Safe to call twice.
@@ -130,7 +161,7 @@ function PlayerData.AddVibeCoin(player: Player, amount: number)
 	if not data then
 		return
 	end
-	data.VibeCoin += amount
+	Profile.Earn(data, amount)
 	DataChanged:FireClient(player, data)
 end
 
@@ -223,14 +254,6 @@ function PlayerData.ClaimStreak(player: Player): Streak.Reward?
 		DataChanged:FireClient(player, data)
 	end
 	return reward
-end
-
--- A boosted build is done. AddVibeCoin runs right after and tells the client.
-function PlayerData.UseBoost(player: Player)
-	local data = dataByPlayer[player]
-	if data then
-		data.BoostBuilds -= 1
-	end
 end
 
 function PlayerData.EquipPet(player: Player, petId: string)

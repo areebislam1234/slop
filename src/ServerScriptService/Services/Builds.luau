@@ -10,8 +10,10 @@ local Offers = require(Services.Offers)
 local Payout = require(Services.Payout)
 local PlayerData = require(Services.PlayerData)
 local Unlocks = require(Services.Unlocks)
+local Extras = require(Services.Extras)
 local BugGame = require(ReplicatedStorage.Shared.BugGame)
 local BuildStats = require(ReplicatedStorage.Shared.BuildStats)
+local Daily = require(ReplicatedStorage.Shared.Daily)
 local Swarm = require(ReplicatedStorage.Shared.Swarm)
 local Tiers = require(ReplicatedStorage.Shared.Tiers)
 
@@ -24,7 +26,10 @@ export type Build = {
 	StartTime: number, -- workspace:GetServerTimeNow()
 	EndTime: number,
 	SwarmCost: number, -- paid for an agent swarm; 0 without one
+	Tier: string, -- the card's tier; the Prompt of the Day uses the player's best one
 	Boosted: boolean, -- pays GameConfig.BoostMult times as much
+	UsesBoostBuild: boolean, -- the boost comes from BoostBuilds, not from boost time
+	Golden: boolean, -- pays GameConfig.GoldenMult times as much
 	Bugs: { number }, -- when each bug reaches the ring, in seconds after StartTime
 }
 export type RequestResult = {
@@ -54,21 +59,41 @@ local function finish(player: Player, build: Build)
 	local luck = GameConfig.WelcomeLuck[PlayerData.CountBuild(player, card.Id)]
 	local skillBonus = skill * GameConfig.SkillBonusMax
 	local data = PlayerData.Get(player) :: PlayerData.Data
+	local tier = Tiers[build.Tier]
 	local bonus = BuildStats.CoinMult(data, build.PetId) * (1 + skillBonus)
 	if build.Boosted then
 		bonus *= GameConfig.BoostMult
-		PlayerData.UseBoost(player)
 	end
-	local payout = math.floor(Payout.Roll(Tiers[card.Tier], rng, luck, skill) * bonus) + Swarm.PaysBack(build.SwarmCost)
+	if build.UsesBoostBuild then
+		data.BoostBuilds -= 1
+	end
+	if build.Golden then
+		bonus *= GameConfig.GoldenMult
+	end
+	local payout = math.floor(Payout.Roll(tier, rng, luck, skill) * bonus) + Swarm.PaysBack(build.SwarmCost)
+	local review = Extras.NextChapter(data) or Catalog.PickReview(build.CardId, rng)
+	local extra = Extras.AfterBuild(data, {
+		CardId = card.Id,
+		Daily = Catalog.IsDaily(card.Id),
+		Golden = build.Golden,
+		Skill = skill,
+		Review = review,
+	}, os.time(), rng)
 	PlayerData.FinishSwarm(player, build.SwarmCost)
 	PlayerData.AddVibeCoin(player, payout)
-	Offers.ShowAffordableUnlock(player)
+	if extra.Drop and extra.Drop.CardId then
+		Offers.Deal(player) -- the new app can show up right away
+	else
+		Offers.ShowAffordableUnlock(player)
+	end
 	BuildCompleted:FireClient(player, {
 		BuildId = build.BuildId,
 		CardId = build.CardId,
+		Tier = build.Tier,
 		Payout = payout,
 		SkillBonus = skillBonus,
-		Review = Catalog.PickReview(build.CardId, rng),
+		Review = review,
+		Extra = extra,
 	})
 end
 
@@ -89,27 +114,36 @@ function Builds.Request(player: Player, cardId: unknown, swarm: unknown): Reques
 	if not table.find(Offers.Get(player), card.Id) then
 		return { Ok = false, Reason = "NotOffered" }
 	end
-	if #active >= data.AppSlots then
+	if #active >= Extras.Slots(data) then
 		return { Ok = false, Reason = "NoFreeSlot" }
 	end
 
-	local seconds = BuildStats.Seconds(data, card.Tier)
+	local isDaily = Catalog.IsDaily(card.Id)
+	local tierName = if isDaily then BuildStats.BestTier(data) else card.Tier
+	local seconds = BuildStats.Seconds(data, tierName)
 	local swarmCost = 0
 	if swarm == true then
 		if not Swarm.IsUnlocked(data.Rebirths) then
 			return { Ok = false, Reason = "SwarmLocked" }
 		end
 		seconds *= Swarm.TimeMult
-		swarmCost = Swarm.Cost(data, card.Tier)
+		swarmCost = Swarm.Cost(data, tierName)
 		if not PlayerData.PaySwarm(player, swarmCost) then
 			return { Ok = false, Reason = "NotEnoughVibeCoin" }
 		end
 	end
 	local boosts = data.BoostBuilds
 	for _, other in active do
-		if other.Boosted then
+		if other.UsesBoostBuild then
 			boosts -= 1 -- used up when that build is done
 		end
+	end
+
+	if data.SlowBuilds > 0 then
+		data.SlowBuilds -= 1
+	end
+	if isDaily then
+		data.DailyPromptDay = Daily.Today(os.time()) -- once a day, even if the player leaves
 	end
 
 	local now = workspace:GetServerTimeNow()
@@ -121,10 +155,13 @@ function Builds.Request(player: Player, cardId: unknown, swarm: unknown): Reques
 		StartTime = now,
 		EndTime = now + seconds,
 		SwarmCost = swarmCost,
-		Boosted = boosts > 0,
-		Bugs = BugGame.Plan(Tiers[card.Tier].Order, seconds, rng),
+		Tier = tierName,
+		Boosted = data.BoostSeconds > 0 or boosts > 0,
+		UsesBoostBuild = data.BoostSeconds <= 0 and boosts > 0,
+		Golden = Offers.GetGolden(player) == card.Id,
+		Bugs = BugGame.Plan(Tiers[tierName].Order, seconds, rng),
 	}
-	gameByBuild[build] = BugGame.New(Tiers[card.Tier].Order, build.Bugs)
+	gameByBuild[build] = BugGame.New(Tiers[tierName].Order, build.Bugs)
 	table.insert(active, build)
 	task.delay(seconds, finish, player, build)
 	Offers.Deal(player)

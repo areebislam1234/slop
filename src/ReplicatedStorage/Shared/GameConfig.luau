@@ -15,8 +15,10 @@ return table.freeze({
 	-- At the full rate, one night away would pay for a whole rebirth.
 	OfflineShare = 0.25,
 	OfflineCapSeconds = 4 * 60 * 60,
-	OfflineCapPremiumSeconds = 8 * 60 * 60, -- for players with Roblox Premium
+	OfflineCapPremiumSeconds = 8 * 60 * 60, -- with Roblox Premium or the Longer Offline pass
 	OfflineMinSeconds = 5 * 60, -- shorter breaks don't count
-	BoostMult = 2, -- what a boosted build pays (from the daily streak)
+	BoostMult = 2, -- what a boosted build pays (from rewards or a boost pack)
+	GoldenChance = 1 / 20, -- each prompt dealt can be golden (draft)
+	GoldenMult = 2, -- what a golden prompt pays
 	SkillBonusMax = 0.5, -- a perfect bug-squash game makes that build pay 50% more (draft)
 })

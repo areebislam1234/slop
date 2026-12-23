@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local AppIncome = require(ReplicatedStorage.Shared.AppIncome)
 local GameConfig = require(ReplicatedStorage.Shared.GameConfig)
+local Looks = require(ReplicatedStorage.Shared.Looks)
 local Pets = require(ReplicatedStorage.Shared.Pets)
 local Streak = require(ReplicatedStorage.Shared.Streak)
 local Upgrades = require(ReplicatedStorage.Shared.Upgrades)
@@ -29,6 +30,45 @@ export type Data = {
 	StreakClaimDay: number, -- Streak.Today() of the last claim
 	StreakBadges: { [string]: boolean },
 	BoostBuilds: number, -- how many more builds pay extra
+	BoostSeconds: number, -- time left on a boost pack; only runs while playing
+	CoinsEarned: number, -- ever; never goes down
+	KeptCards: { [string]: boolean }, -- from lucky drops and passes; a rebirth never takes these
+	PityEpic: number, -- drop rolls since the last Epic or better
+	PityMythical: number,
+	PityLegendary: number,
+	CardBuilds: { [string]: number }, -- builds of each app, for mastery stars
+	ReviewsSeen: { [string]: boolean },
+	StoryProgress: number, -- customer story chapters read
+	StarStack: number, -- five-star boost: how strong
+	StarBuilds: number, -- and for how many more builds
+	ReviewCombo: number, -- good reviews in a row
+	CanReply: boolean, -- the last review hasn't been answered yet
+	FixCard: string, -- the app with an open fix-it, or ""
+	SlowBuilds: number, -- temporary fix-it costs
+	LowPayBuilds: number,
+	GiftTimes: { [string]: number }, -- os.time() each gift's timer started
+	WheelDay: number, -- Daily.Today() of the last spin
+	OvernightStart: number, -- 0 when nothing is building
+	DailyPromptDay: number, -- Daily.Today() of the last Prompt of the Day
+	CountDay: number, -- the day and week the counts below are for
+	CountWeek: number,
+	DayCounts: { [string]: number },
+	WeekCounts: { [string]: number },
+	TotalCounts: { [string]: number },
+	DayClaimed: { [string]: boolean },
+	WeekClaimed: { [string]: boolean },
+	GoalsClaimed: { [string]: boolean },
+	Season: number,
+	SeasonApps: number,
+	SeasonClaimed: { [string]: boolean },
+	Looks: { [string]: boolean },
+	EquippedLooks: { [string]: string }, -- one per kind
+	CodesUsed: { [string]: boolean },
+	Secrets: { [string]: boolean }, -- hidden things found on the desk
+	Premium: boolean, -- checked with Roblox on every join
+	Passes: { [string]: boolean }, -- the same
+	PassGifts: { [string]: boolean }, -- one-time contents already given
+	ProcessedReceipts: { string }, -- newest last
 }
 
 local Profile = {}
@@ -54,6 +94,45 @@ function Profile.New(): Data
 		StreakClaimDay = 0,
 		StreakBadges = {},
 		BoostBuilds = 0,
+		BoostSeconds = 0,
+		CoinsEarned = 0,
+		KeptCards = {},
+		PityEpic = 0,
+		PityMythical = 0,
+		PityLegendary = 0,
+		CardBuilds = {},
+		ReviewsSeen = {},
+		StoryProgress = 0,
+		StarStack = 0,
+		StarBuilds = 0,
+		ReviewCombo = 0,
+		CanReply = false,
+		FixCard = "",
+		SlowBuilds = 0,
+		LowPayBuilds = 0,
+		GiftTimes = {},
+		WheelDay = 0,
+		OvernightStart = 0,
+		DailyPromptDay = 0,
+		CountDay = 0,
+		CountWeek = 0,
+		DayCounts = {},
+		WeekCounts = {},
+		TotalCounts = {},
+		DayClaimed = {},
+		WeekClaimed = {},
+		GoalsClaimed = {},
+		Season = 0,
+		SeasonApps = 0,
+		SeasonClaimed = {},
+		Looks = {},
+		EquippedLooks = table.clone(Looks.Start) :: { [string]: string },
+		CodesUsed = {},
+		Secrets = {},
+		Premium = false,
+		Passes = {},
+		PassGifts = {},
+		ProcessedReceipts = {},
 	}
 end
 
@@ -92,12 +171,18 @@ function Profile.AddOffline(data: Data, now: number, capSeconds: number)
 	data.LastSeenTime = now
 end
 
+-- Every VibeCoin a player earns goes through here, so the lifetime total is right.
+function Profile.Earn(data: Data, coins: number)
+	data.VibeCoin += coins
+	data.CoinsEarned += coins
+end
+
 -- Moves the waiting offline coins to the player's VibeCoin. Returns how many.
 function Profile.ClaimOffline(data: Data): number
 	local coins = data.OfflineCoins
 	data.OfflineCoins = 0
 	data.OfflineSeconds = 0
-	data.VibeCoin += coins
+	Profile.Earn(data, coins)
 	return coins
 end
 
@@ -107,7 +192,7 @@ function Profile.ClaimStreak(data: Data, now: number): Streak.Reward?
 		return nil
 	end
 	local reward = Streak.Reward(data, Streak.NextDay(data))
-	data.VibeCoin += reward.Coins
+	Profile.Earn(data, reward.Coins)
 	data.BoostBuilds += reward.BoostBuilds
 	if reward.CardId then
 		data.UnlockedCards[reward.CardId] = true
@@ -121,14 +206,14 @@ function Profile.ClaimStreak(data: Data, now: number): Streak.Reward?
 end
 
 -- Takes the cost and starts the player over with a bigger coin multiplier. False if they can't afford it.
--- Pets, shipped apps, tokens, perks and BuildsDone stay.
+-- Pets, shipped apps, tokens, perks, BuildsDone and everything from Phase 2 stay.
 function Profile.Rebirth(data: Data, cost: number, startingVibeCoin: number, keptCards: { [string]: boolean }): boolean
 	if data.VibeCoin < cost then
 		return false
 	end
 	data.VibeCoin = startingVibeCoin
 	for cardId in data.UnlockedCards do
-		if not keptCards[cardId] then
+		if not keptCards[cardId] and not data.KeptCards[cardId] then
 			data.UnlockedCards[cardId] = nil
 		end
 	end

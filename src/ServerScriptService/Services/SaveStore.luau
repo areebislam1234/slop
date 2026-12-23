@@ -82,14 +82,14 @@ end
 -- Saves only while the lock is still ours, so an old server can never overwrite newer progress.
 -- close: this is the last save, so the next server can open it right away.
 function SaveStore.Save(store: any, userId: number, lockId: string, data: any, close: boolean, waitSeconds: number): SaveResult
-	local snapshot = deepCopy(data)
 	local mine = false
 	local reached = update(store, userId, waitSeconds, function(old: Record?)
 		mine = old ~= nil and old.Lock ~= nil and old.Lock.Id == lockId
 		if not mine then
 			return nil
 		end
-		return { Version = VERSION, Data = snapshot, Lock = if close then nil else { Id = lockId, Time = os.time() } }, { userId }
+		-- Copied on every try, so a late retry never writes something older than another save already did.
+		return { Version = VERSION, Data = deepCopy(data), Lock = if close then nil else { Id = lockId, Time = os.time() } }, { userId }
 	end)
 	if not reached then
 		return "Failed"

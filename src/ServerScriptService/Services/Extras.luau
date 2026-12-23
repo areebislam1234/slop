@@ -1,0 +1,354 @@
+--!strict
+-- The rules of everything around a build: lucky drops, gifts, the wheel, reviews, fix-its, quests, looks and codes.
+-- No players or remotes here, so Tests can run it. Rules that can refuse return { Ok, Reason?, ... }.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage.Shared
+local BuildStats = require(Shared.BuildStats)
+local Cards = require(Shared.Cards)
+local Daily = require(Shared.Daily)
+local Drops = require(Shared.Drops)
+local Fans = require(Shared.Fans)
+local Goals = require(Shared.Goals)
+local Looks = require(Shared.Looks)
+local Rewards = require(Shared.Rewards)
+local Tiers = require(Shared.Tiers)
+local Profile = require(script.Parent.Profile)
+
+type Data = Profile.Data
+export type Drop = { Tier: string, CardId: string?, Coins: number }
+export type Given = { Coins: number, Text: string, Drop: Drop? }
+export type Result = { Ok: boolean, Reason: string?, Reward: Given?, Slice: number? }
+export type Finished = { CardId: string, Daily: boolean, Golden: boolean, Skill: number, Review: any }
+export type Extra = { Drop: Drop?, Combo: number, FiveStar: boolean, NewReview: boolean, CanFix: boolean, Mastery: number?, Coins: number }
+
+local GREAT_SCORE = 0.8 -- of a perfect bug-squash game
+local SECRETS = { Duck = true, Mug = true, Plant = true }
+local SECRET_REWARD: Rewards.Reward = { Builds = 1 }
+-- Written without spaces, in capitals. Each works once per player.
+local CODES: { [string]: Rewards.Reward } = {
+	BEEPBOOP = { BoostBuilds = 5 },
+	HELLOBYTE = { Builds = 3 },
+}
+
+local Extras = {}
+
+local function no(reason: string): Result
+	return { Ok = false, Reason = reason }
+end
+
+function Extras.Slots(data: Data): number
+	return data.AppSlots + (if data.Passes.Slot then 1 else 0)
+end
+
+-- Starts new days, weeks and seasons. True if anything changed.
+function Extras.Roll(data: Data, now: number): boolean
+	local changed = false
+	-- Only forward: another server's clock may be a little behind.
+	if Daily.Today(now) > data.CountDay then
+		data.CountDay, data.DayCounts, data.DayClaimed = Daily.Today(now), {}, {}
+		changed = true
+	end
+	if Daily.Week(now) > data.CountWeek then
+		data.CountWeek, data.WeekCounts, data.WeekClaimed = Daily.Week(now), {}, {}
+		changed = true
+	end
+	if data.Season ~= Goals.Season then
+		data.Season, data.SeasonApps, data.SeasonClaimed = Goals.Season, 0, {}
+		changed = true
+	end
+	return changed
+end
+
+-- Runs when a save is opened.
+function Extras.Start(data: Data, now: number)
+	Extras.Roll(data, now)
+	for _, gift in Daily.Gifts do
+		data.GiftTimes[gift.Id] = data.GiftTimes[gift.Id] or now
+	end
+	local equipped = Looks.Find(data.EquippedLooks.City)
+	if equipped and not Looks.Owns(data, equipped) then
+		data.EquippedLooks.City = Looks.Start.City -- Premium ran out
+	end
+end
+
+function Extras.Count(data: Data, event: string)
+	for _, counts in { data.DayCounts, data.WeekCounts, data.TotalCounts } do
+		counts[event] = (counts[event] or 0) + 1
+	end
+end
+
+-- One lucky drop roll. atLeast: the worst tier it can be. Nil when nothing drops.
+function Extras.RollDrop(data: Data, rng: Random, atLeast: string?): Drop?
+	local tierName = atLeast
+	local roll = rng:NextNumber()
+	for _, chance in Drops.Chances do -- best first
+		if roll < chance.Chance then
+			if not tierName or Tiers[chance.Tier].Order > Tiers[tierName].Order then
+				tierName = chance.Tier
+			end
+			break
+		end
+		roll -= chance.Chance
+	end
+	for _, pity in Drops.Pity do -- best first
+		if (data :: any)[pity.Key] + 1 >= pity.Rolls and (not tierName or Tiers[tierName].Order < Tiers[pity.Tier].Order) then
+			tierName = pity.Tier
+		end
+	end
+	for _, pity in Drops.Pity do
+		local hit = tierName and Tiers[tierName].Order >= Tiers[pity.Tier].Order;
+		(data :: any)[pity.Key] = if hit then 0 else (data :: any)[pity.Key] + 1
+	end
+	if not tierName then
+		return nil
+	end
+
+	local locked = {}
+	for _, card in Cards do
+		if card.Tier == tierName and card.UnlockCost > 0 and not data.UnlockedCards[card.Id] then
+			table.insert(locked, card.Id)
+		end
+	end
+	if #locked > 0 then
+		local cardId = locked[rng:NextInteger(1, #locked)]
+		data.UnlockedCards[cardId] = true
+		data.KeptCards[cardId] = true
+		return { Tier = tierName, CardId = cardId, Coins = 0 }
+	end
+	local coins = math.floor(Tiers[tierName].MinPayout * Drops.SpareShare * BuildStats.CoinMult(data, data.EquippedPet))
+	Profile.Earn(data, coins)
+	return { Tier = tierName, Coins = coins }
+end
+
+local function give(data: Data, reward: Rewards.Reward, rng: Random): Given
+	local text = Rewards.Text(data, reward) -- before a drop can change the player's best app
+	local coins = Rewards.Coins(data, reward)
+	Profile.Earn(data, coins)
+	data.BoostBuilds += reward.BoostBuilds or 0
+	data.BoostSeconds += reward.BoostSeconds or 0
+	if reward.LookId then
+		data.Looks[reward.LookId] = true
+	end
+	local drop = if reward.Drop then Extras.RollDrop(data, rng, reward.Drop) else nil
+	return { Coins = coins + (if drop then drop.Coins else 0), Text = text, Drop = drop }
+end
+
+-- Every few builds a customer comes back with the next part of their story, instead of a normal review.
+function Extras.NextChapter(data: Data): any
+	if data.BuildsDone % Fans.StoryEvery ~= 0 then
+		return nil
+	end
+	local chapter = Fans.Chapter(data.StoryProgress + 1)
+	if chapter then
+		data.StoryProgress += 1
+	end
+	return chapter
+end
+
+-- Everything that happens when an app ships, except its payout. BuildsDone was already counted.
+function Extras.AfterBuild(data: Data, done: Finished, now: number, rng: Random): Extra
+	Extras.Roll(data, now)
+	local stars = done.Review.Stars
+
+	-- Boosts and costs that last a number of builds: this was one of them.
+	data.LowPayBuilds = math.max(0, data.LowPayBuilds - 1)
+	data.StarBuilds = math.max(0, data.StarBuilds - 1)
+	if data.StarBuilds == 0 then
+		data.StarStack = 0
+	end
+	if stars == 5 then
+		data.StarStack = math.min(data.StarStack + 1, Fans.StarStackMax)
+		data.StarBuilds = Fans.StarBuilds
+		Extras.Count(data, "FiveStar")
+	end
+	if stars >= 4 then
+		data.ReviewCombo += 1
+		Extras.Count(data, "GoodReview")
+	else
+		data.ReviewCombo = 0
+	end
+
+	local newReview = not data.ReviewsSeen[done.Review.Id]
+	if newReview then
+		data.ReviewsSeen[done.Review.Id] = true
+		Extras.Count(data, "NewReview")
+	end
+	data.CanReply = true
+	data.FixCard = if stars <= 2 and (data.DayCounts.Fix or 0) < Fans.FixesPerDay then done.CardId else ""
+
+	Extras.Count(data, "Build")
+	data.SeasonApps += 1
+	if done.Daily then
+		Extras.Count(data, "DailyPrompt")
+	elseif done.Golden then
+		Extras.Count(data, "Golden")
+	end
+	if done.Skill >= GREAT_SCORE then
+		Extras.Count(data, "PerfectBugs")
+	end
+
+	local extra: Extra = {
+		Combo = data.ReviewCombo,
+		FiveStar = stars == 5,
+		NewReview = newReview,
+		CanFix = data.FixCard ~= "",
+		Coins = 0,
+	}
+	if not done.Daily then
+		data.CardBuilds[done.CardId] = (data.CardBuilds[done.CardId] or 0) + 1
+		local star = table.find(Fans.MasteryBuilds, data.CardBuilds[done.CardId])
+		if star then
+			extra.Mastery = star
+			extra.Coins = give(data, { Builds = Fans.MasteryReward[star] }, rng).Coins
+		end
+	end
+	extra.Drop = Extras.RollDrop(data, rng)
+	return extra
+end
+
+function Extras.ClaimGift(data: Data, giftId: unknown, now: number, rng: Random): Result
+	for _, gift in Daily.Gifts do
+		if gift.Id == giftId then
+			if Daily.GiftReadyIn(data.GiftTimes, gift, now) > 0 then
+				return no("NotReady")
+			end
+			data.GiftTimes[gift.Id] = now
+			return { Ok = true, Reward = give(data, gift.Reward, rng) }
+		end
+	end
+	return no("UnknownGift")
+end
+
+function Extras.SpinWheel(data: Data, now: number, rng: Random): Result
+	if Daily.Today(now) <= data.WheelDay then
+		return no("AlreadySpun")
+	end
+	local roll = rng:NextNumber() * 100
+	local index = #Daily.Slices
+	for i, slice in Daily.Slices do
+		if roll < slice.Weight then
+			index = i
+			break
+		end
+		roll -= slice.Weight
+	end
+	data.WheelDay = Daily.Today(now)
+	Extras.Count(data, "Spin")
+	return { Ok = true, Slice = index, Reward = give(data, Daily.Slices[index].Reward, rng) }
+end
+
+-- The same button starts the overnight build and, once it is done, ships it.
+function Extras.Overnight(data: Data, now: number, rng: Random): Result
+	if data.OvernightStart == 0 then
+		data.OvernightStart = now
+		return { Ok = true }
+	end
+	if now - data.OvernightStart < Daily.OvernightSeconds then
+		return no("NotReady")
+	end
+	data.OvernightStart = 0
+	return { Ok = true, Reward = give(data, Daily.OvernightReward, rng) }
+end
+
+function Extras.Reply(data: Data, replyId: unknown, now: number, rng: Random): Result
+	Extras.Roll(data, now)
+	local known = false
+	for _, reply in Fans.Replies do
+		known = known or reply.Id == replyId
+	end
+	if not known then
+		return no("UnknownReply")
+	end
+	if not data.CanReply then
+		return no("NothingToAnswer")
+	end
+	data.CanReply = false
+	Extras.Count(data, "Reply")
+	if data.DayCounts.Reply > Fans.RepliesPerDay then
+		return { Ok = true } -- still sent, just no more coins today
+	end
+	return { Ok = true, Reward = give(data, Fans.ReplyReward, rng) }
+end
+
+function Extras.Fix(data: Data, choiceId: unknown, now: number, rng: Random): Result
+	Extras.Roll(data, now)
+	local choice = if typeof(choiceId) == "string" then (Fans.Choices :: any)[choiceId] else nil
+	if not choice then
+		return no("UnknownChoice")
+	end
+	if data.FixCard == "" then
+		return no("NothingToFix")
+	end
+	data.FixCard = ""
+	data.CanReply = false -- the fix is the answer
+	data.SlowBuilds += choice.SlowBuilds
+	data.LowPayBuilds += choice.LowPayBuilds
+	Extras.Count(data, "Fix")
+	return { Ok = true, Reward = give(data, { Builds = choice.Builds }, rng) }
+end
+
+function Extras.ClaimGoal(data: Data, goalId: unknown, now: number, rng: Random): Result
+	Extras.Roll(data, now)
+	local goal = if typeof(goalId) == "string" then Goals.Find(goalId, now) else nil
+	if not goal then
+		return no("UnknownGoal")
+	end
+	if Goals.Claimed(data, goal)[goal.Id] then
+		return no("AlreadyClaimed")
+	end
+	if not Goals.IsReady(data, goal) then
+		return no("NotReady")
+	end
+	Goals.Claimed(data, goal)[goal.Id] = true
+	return { Ok = true, Reward = give(data, goal.Reward, rng) }
+end
+
+-- Buys a look with VibeCoin if it isn't owned yet, then puts it on.
+function Extras.UseLook(data: Data, lookId: unknown): Result
+	local look = if typeof(lookId) == "string" then Looks.Find(lookId) else nil
+	if not look then
+		return no("UnknownLook")
+	end
+	if not Looks.Owns(data, look) then
+		if not look.Cost then
+			return no("NotForSale")
+		end
+		if data.VibeCoin < look.Cost then
+			return no("NotEnoughVibeCoin")
+		end
+		data.VibeCoin -= look.Cost
+		data.Looks[look.Id] = true
+	end
+	data.EquippedLooks[look.Kind] = look.Id
+	return { Ok = true }
+end
+
+function Extras.UseCode(data: Data, text: unknown, rng: Random): Result
+	if typeof(text) ~= "string" or #text > 30 then
+		return no("UnknownCode")
+	end
+	local code = text:upper():gsub("%s", "")
+	local reward = CODES[code]
+	if not reward then
+		return no("UnknownCode")
+	end
+	if data.CodesUsed[code] then
+		return no("AlreadyUsed")
+	end
+	data.CodesUsed[code] = true
+	return { Ok = true, Reward = give(data, reward, rng) }
+end
+
+function Extras.FindSecret(data: Data, name: unknown, rng: Random): Result
+	if typeof(name) ~= "string" or not SECRETS[name] then
+		return no("UnknownSecret")
+	end
+	if data.Secrets[name] then
+		return no("AlreadyFound")
+	end
+	data.Secrets[name] = true
+	return { Ok = true, Reward = give(data, SECRET_REWARD, rng) }
+end
+
+return table.freeze(Extras)

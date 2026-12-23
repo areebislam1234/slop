@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Services = script.Parent
 local Cards = require(ReplicatedStorage.Shared.Cards)
+local Daily = require(ReplicatedStorage.Shared.Daily)
 local GameConfig = require(ReplicatedStorage.Shared.GameConfig)
 local PlayerData = require(Services.PlayerData)
 local Unlocks = require(Services.Unlocks)
@@ -13,6 +14,7 @@ local OfferChanged = ReplicatedStorage.Remotes.OfferChanged
 local Offers = {}
 local rng = Random.new()
 local offerByPlayer: { [Player]: { string } } = {}
+local goldenByPlayer: { [Player]: string } = {} -- the one golden prompt in the offer, if any
 
 local BEST_CARDS = 5 -- offers come from the player's best cards, so old Commons make room for better apps
 
@@ -71,9 +73,22 @@ function Offers.Deal(player: Player)
 	while #offer < math.min(GameConfig.OfferSize, #pool) do
 		addRandom(offer, pool)
 	end
+	local golden = ""
+	for _, cardId in offer do
+		if table.find(unlocked, cardId) and rng:NextNumber() < GameConfig.GoldenChance then
+			golden = cardId
+		end
+	end
+	local now = os.time()
+	if data.BuildsDone >= Daily.PromptAfterBuilds and data.DailyPromptDay < Daily.Today(now) then
+		-- The Prompt of the Day takes the last seat, never the best app's or the goal's.
+		offer[math.min(#offer + 1, GameConfig.OfferSize)] = Daily.PromptToday(now).Id
+		golden = Daily.PromptToday(now).Id
+	end
 	rng:Shuffle(offer) -- so the guaranteed cards aren't always first
 	offerByPlayer[player] = offer
-	OfferChanged:FireClient(player, offer)
+	goldenByPlayer[player] = golden
+	OfferChanged:FireClient(player, offer, golden)
 end
 
 -- After an unlock, the offer on screen has no goal in it. Deal again if a payout already made the next one affordable.
@@ -89,7 +104,13 @@ function Offers.Get(player: Player): { string }
 	return offerByPlayer[player] or {}
 end
 
+-- The id of the golden prompt in the offer, or "".
+function Offers.GetGolden(player: Player): string
+	return goldenByPlayer[player] or ""
+end
+
 function Offers.RemovePlayer(player: Player)
+	goldenByPlayer[player] = nil
 	offerByPlayer[player] = nil
 end
 

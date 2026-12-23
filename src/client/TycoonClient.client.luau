@@ -10,6 +10,7 @@ local TweenService = game:GetService("TweenService")
 local LOCAL_PLAYER = Players.LocalPlayer
 local REMOTE_WAIT_SECONDS = 5
 local REVIEW_SECONDS = 8 -- then the next prompts appear on their own
+local REVIEW_SECONDS_PASS = 3 -- with the Auto-Next pass
 local COIN_STAGGER_SECONDS = 0.045
 local COIN_FLIGHT_SECONDS = 0.55
 local MAX_COIN_SFX_PLAYS = 5
@@ -22,8 +23,10 @@ type BuildInfo = {
 	EndTime: number,
 	SwarmCost: number,
 	Boosted: boolean,
+	UsesBoostBuild: boolean,
 }
 
+-- The parts of the save this script uses.
 type PlayerData = {
 	VibeCoin: number,
 	AppSlots: number,
@@ -35,7 +38,14 @@ type PlayerData = {
 	TokenPerks: { [string]: number },
 	Upgrades: { BuildSpeedLevel: number, CoinMultLevel: number, DeskTier: number },
 	BoostBuilds: number,
+	BoostSeconds: number,
 	StreakClaimDay: number,
+	Passes: { [string]: boolean },
+	Premium: boolean,
+	StarStack: number,
+	StarBuilds: number,
+	SlowBuilds: number,
+	LowPayBuilds: number,
 }
 
 type ReviewPayload = {
@@ -72,6 +82,7 @@ type FooterStyle = {
 local UITheme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UITheme"))
 local Rebirths = require(ReplicatedStorage.Shared:WaitForChild("Rebirths"))
 local AppIncome = require(ReplicatedStorage.Shared:WaitForChild("AppIncome"))
+local Daily = require(ReplicatedStorage.Shared:WaitForChild("Daily"))
 local BuildStats = require(ReplicatedStorage.Shared:WaitForChild("BuildStats"))
 local GameConfig = require(ReplicatedStorage.Shared:WaitForChild("GameConfig"))
 local Streak = require(ReplicatedStorage.Shared:WaitForChild("Streak"))
@@ -168,19 +179,22 @@ local slotsLabel = topBar:WaitForChild("SlotsBadge"):WaitForChild("SlotsLabel") 
 local rebirthPanel = hud:WaitForChild("RebirthPanel") :: Frame
 local tokensBadge = rebirthPanel:WaitForChild("RebirthTokensBadge") :: Frame
 local coinMultBadge = hud:WaitForChild("CoinMultBadge") :: Frame
-local rebirthWindow = hud:WaitForChild("RebirthWindow") :: Frame -- RebirthClient fills it in
-local upgradesWindow = hud:WaitForChild("UpgradesWindow") :: Frame -- UpgradeClient fills it in
 local goalPanel = hud:WaitForChild("GoalPanel") :: Frame
 local welcomeWindow = hud:WaitForChild("WelcomeBackWindow") :: Frame
-local streakWindow = hud:WaitForChild("StreakWindow") :: Frame -- StreakClient fills it in
 local buildShown = hud:WaitForChild("BuildShown") :: BindableEvent -- starts the bug-squash game (BugSquash)
 
 local sideLeft = hud:FindFirstChild("SideLeft") :: Frame?
 local shopButton = if sideLeft then sideLeft:FindFirstChild("ShopButton") :: TextButton? else nil
 local passesButton = if sideLeft then sideLeft:FindFirstChild("PassesButton") :: TextButton? else nil
-local shopWindow = hud:FindFirstChild("ShopWindow") :: Frame?
-local passesWindow = hud:FindFirstChild("PassesWindow") :: Frame?
-local petsWindow = hud:WaitForChild("PetsWindow") :: Frame -- PetClient fills it in
+
+-- Every window in the HUD, by its name without "Window". Each has its own script that fills it in.
+local windows: { [string]: Frame } = {}
+for _, child in hud:GetChildren() do
+	local name = child.Name:match("^(%a+)Window$")
+	if name and child:IsA("Frame") then
+		windows[name] = child
+	end
+end
 
 local incomePanel = hud:WaitForChild("SideRight"):WaitForChild("IncomePanel") :: Frame
 local incomeLabel = incomePanel:WaitForChild("RateLabel") :: TextLabel
@@ -365,6 +379,13 @@ local playerData: PlayerData = {
 	TokenPerks = { StartingCoin = 0, StartingSpeed = 0, ExtraSlot = 0 },
 	Upgrades = { BuildSpeedLevel = 0, CoinMultLevel = 0, DeskTier = 1 },
 	BoostBuilds = 0,
+	BoostSeconds = 0,
+	Passes = {},
+	Premium = false,
+	StarStack = 0,
+	StarBuilds = 0,
+	SlowBuilds = 0,
+	LowPayBuilds = 0,
 	StreakClaimDay = math.huge, -- not ready until the save has loaded
 }
 local displayedVibeCoin = 0
@@ -378,10 +399,12 @@ local baseStrokeColors: { [TextButton]: Color3 } = {}
 local baseLockedStyles: { [string]: FooterStyle } = {}
 local inFlightByCard: { [string]: boolean } = {}
 local offer: { string } = {} -- card ids the server dealt, in display order
+local goldenCard = "" -- the one in the offer that pays double
+local dailyIds: { [string]: boolean } = {}
 local reviewOpen = false
 local reviewCount = 0
 local firstBuildDone = false
-local openWindow: ("Shop" | "Passes" | "Pets" | "Rebirth" | "Upgrades" | "Welcome" | "Streak")? = nil
+local openWindow: string? = nil -- "Shop" shows ShopWindow, and so on for every window
 local claimOffline: () -> ()
 
 local activeDisplayBuildId: number? = nil
@@ -494,18 +517,10 @@ end
 
 -- One thing on screen at a time: side modal window, review, prompts, or progress bar.
 local function syncPanelVisibility()
-	if shopWindow then
-		shopWindow.Visible = openWindow == "Shop"
+	for name, window in windows do
+		window.Visible = openWindow == name
 	end
-	if passesWindow then
-		passesWindow.Visible = openWindow == "Passes"
-	end
-
-	petsWindow.Visible = openWindow == "Pets"
-	rebirthWindow.Visible = openWindow == "Rebirth"
-	upgradesWindow.Visible = openWindow == "Upgrades"
-	welcomeWindow.Visible = openWindow == "Welcome"
-	streakWindow.Visible = openWindow == "Streak"
+	hud:SetAttribute("WindowOpen", openWindow or "") -- HudExtras shows the tabs
 
 	local modalOpen = openWindow ~= nil
 	local activeCount = countActiveBuilds()
@@ -566,8 +581,8 @@ local function streakReady(): boolean
 	return Streak.IsReady(playerData :: any, workspace:GetServerTimeNow())
 end
 
-local function setOpenWindow(target: ("Shop" | "Passes" | "Pets" | "Rebirth" | "Upgrades" | "Welcome" | "Streak")?)
-	local wasWelcome = openWindow == "Welcome"
+local function setOpenWindow(target: string?)
+	local wasWelcome = openWindow == "WelcomeBack"
 	openWindow = if openWindow == target then nil else target
 	if wasWelcome then
 		task.spawn(claimOffline) -- however it closes, the player gets their coins
@@ -725,7 +740,7 @@ local function showWelcomeBack(coins: number, seconds: number)
 	local cap = if premium then GameConfig.OfflineCapPremiumSeconds else GameConfig.OfflineCapSeconds
 	card.DurationLabel.Text = string.format("Your apps worked for %s (up to %s each time)", formatAway(seconds), formatAway(cap))
 	card.AmountLabel.Text = "+" .. formatNumber(coins) .. " VibeCoin"
-	openWindow = "Welcome"
+	openWindow = "WelcomeBack"
 	syncPanelVisibility()
 	if GuiService.ReducedMotionEnabled then
 		return
@@ -750,7 +765,7 @@ end
 local function boostsLeft(): number
 	local left = playerData.BoostBuilds
 	for _, build in pairs(activeBuilds) do
-		if build.Boosted then
+		if build.UsesBoostBuild then
 			left -= 1
 		end
 	end
@@ -758,9 +773,13 @@ local function boostsLeft(): number
 end
 
 -- The real numbers for this player: pet, upgrades, rebirths and a streak boost included. A good bug-squash game adds more on top.
-local function refreshBuildNumbers(button: TextButton, tierName: string)
+local function refreshBuildNumbers(button: TextButton, cardId: string)
+	-- The Prompt of the Day is built with the player's best tier.
+	local tierName = if dailyIds[cardId] then BuildStats.BestTier(playerData) else cardMetaById[cardId].rarity
 	local tier = Tiers[tierName]
-	local mult = BuildStats.CoinMult(playerData, playerData.EquippedPet) * (if boostsLeft() > 0 then GameConfig.BoostMult else 1)
+	local mult = BuildStats.CoinMult(playerData, playerData.EquippedPet)
+		* (if playerData.BoostSeconds > 0 or boostsLeft() > 0 then GameConfig.BoostMult else 1)
+		* (if cardId == goldenCard then GameConfig.GoldenMult else 1)
 	local seconds = BuildStats.Seconds(playerData, tierName)
 	local swarmCost = 0
 	if hud:GetAttribute("SwarmOn") then -- set by SwarmClient
@@ -782,11 +801,13 @@ end
 local function refreshCardStates()
 	local balance = tonumber(playerData.VibeCoin) or 0
 	local boosts = boostsLeft();
-	(cardPickerFrame :: any).Header.TitleLabel.Text = if boosts > 0
+	(cardPickerFrame :: any).Header.TitleLabel.Text = if playerData.BoostSeconds > 0
+		then string.format("⚡ %dX COINS: %d MIN", GameConfig.BoostMult, math.ceil(playerData.BoostSeconds / 60))
+		elseif boosts > 0
 		then string.format("⚡ %dX COINS: %d LEFT", GameConfig.BoostMult, boosts)
 		else "WHAT SHOULD WE MAKE?"
 	for cardId, button in pairs(cardButtons) do
-		refreshBuildNumbers(button, cardMetaById[cardId].rarity)
+		refreshBuildNumbers(button, cardId)
 		local footer = button:FindFirstChild("FooterStrip")
 		if not footer or not footer:IsA("Frame") then
 			continue
@@ -803,8 +824,13 @@ local function refreshCardStates()
 			lockIcon.Visible = not unlocked
 		end
 
-		-- Tapping a free prompt just sends it, so only locked ones show a price strip.
-		footer.Visible = not unlocked
+		-- Tapping a free prompt just sends it, so only locked ones show a price strip. A golden one says so there.
+		local golden = cardId == goldenCard
+		footer.Visible = not unlocked or golden
+		if unlocked and golden then
+			applyFooterStyle(button, { bgColor = Color3.new(1, 1, 1), gradient = AFFORDABLE_GRADIENT, textColor = Color3.new(1, 1, 1) })
+			actionLabel.Text = string.format("★ GOLDEN %dX", GameConfig.GoldenMult)
+		end
 		if not unlocked then
 			local cost = getCardUnlockCost(cardId)
 			local lockedStyle = baseLockedStyles[cardId]
@@ -948,22 +974,29 @@ local function showReviewToast(payload: BuildCompletedPayload)
 
 	reviewCount += 1
 	local thisReview = reviewCount
+	local reviewSeconds = if playerData.Passes.AutoNext then REVIEW_SECONDS_PASS else REVIEW_SECONDS
 	if autoNextFill then
 		if autoNextTween then
 			autoNextTween:Cancel()
 			autoNextTween = nil
 		end
 		autoNextFill.Size = UDim2.fromScale(1, 1)
-		autoNextTween = TweenService:Create(autoNextFill, TweenInfo.new(REVIEW_SECONDS, Enum.EasingStyle.Linear), {
+		autoNextTween = TweenService:Create(autoNextFill, TweenInfo.new(reviewSeconds, Enum.EasingStyle.Linear), {
 			Size = UDim2.fromScale(0, 1),
 		})
 		autoNextTween:Play()
 	end
-	task.delay(REVIEW_SECONDS, function()
-		if reviewOpen and reviewCount == thisReview then
+	local function moveOn()
+		if not reviewOpen or reviewCount ~= thisReview then
+			return
+		end
+		if openWindow == "Reply" or openWindow == "Fix" then
+			task.delay(1, moveOn) -- still answering it
+		else
 			dismissReviewToast()
 		end
-	end)
+	end
+	task.delay(reviewSeconds, moveOn)
 end
 
 local function applyServerData(rawData: any, snapCoins: boolean?)
@@ -974,7 +1007,7 @@ local function applyServerData(rawData: any, snapCoins: boolean?)
 	local nextCoins = tonumber(rawData.VibeCoin) or 0
 	playerData = {
 		VibeCoin = nextCoins,
-		AppSlots = tonumber(rawData.AppSlots) or 1,
+		AppSlots = (tonumber(rawData.AppSlots) or 1) + (if rawData.Passes.Slot then 1 else 0),
 		UnlockedCards = if typeof(rawData.UnlockedCards) == "table" then rawData.UnlockedCards else {},
 		Rebirths = tonumber(rawData.Rebirths) or 0,
 		AppsShipped = if typeof(rawData.AppsShipped) == "table" then rawData.AppsShipped else {},
@@ -983,6 +1016,13 @@ local function applyServerData(rawData: any, snapCoins: boolean?)
 		TokenPerks = rawData.TokenPerks,
 		Upgrades = rawData.Upgrades,
 		BoostBuilds = rawData.BoostBuilds,
+		BoostSeconds = rawData.BoostSeconds,
+		Passes = rawData.Passes,
+		Premium = rawData.Premium,
+		StarStack = rawData.StarStack,
+		StarBuilds = rawData.StarBuilds,
+		SlowBuilds = rawData.SlowBuilds,
+		LowPayBuilds = rawData.LowPayBuilds,
 		StreakClaimDay = rawData.StreakClaimDay,
 	}
 
@@ -1076,8 +1116,16 @@ local function handleCardTap(cardId: string, button: TextButton)
 	end
 end
 
+-- The Prompts of the Day look like Legendary cards, with their own tag.
+local buttonCards = table.clone(sharedCardsData or {})
+for _, daily in Daily.Prompts do
+	dailyIds[daily.Id] = true
+	cardMetaById[daily.Id] = { id = daily.Id, name = daily.Name, rarity = "Common", buildTimeSeconds = 0, unlockCost = 0, prompt = daily.Prompt }
+	table.insert(buttonCards, { Id = daily.Id, Tier = "Legendary", Icon = daily.Icon, UnlockCost = 0, Tag = "DAILY" })
+end
+
 -- Cards without a hand-made button in Studio get one here, copied from the Rare card and painted in their tier's colors.
-for _, card in sharedCardsData or {} do
+for _, card in buttonCards do
 	if not cardsGrid:FindFirstChild(card.Id) then
 		local button = cardsGrid:WaitForChild("Starter05"):Clone()
 		button.Name = card.Id
@@ -1088,8 +1136,8 @@ for _, card in sharedCardsData or {} do
 		button.UIGradient.Color = cardColor
 		local tag = button.TopRow.RarityTag
 		tag.UIGradient.Color = tagColor
-		tag.RarityLabel.Text = card.Tier:upper()
-		if #card.Tier > 9 then -- long names need a wider tag to stay readable
+		tag.RarityLabel.Text = card.Tag or card.Tier:upper()
+		if #tag.RarityLabel.Text > 9 then -- long names need a wider tag to stay readable
 			tag.Size = UDim2.fromScale(0.285, tag.Size.Y.Scale)
 		end
 		button.AppIcon.UIGradient.Color = tagColor
@@ -1182,18 +1230,23 @@ claimButton.Activated:Connect(function()
 	setOpenWindow(nil)
 end)
 
-for _, win in { shopWindow, passesWindow, petsWindow, rebirthWindow, upgradesWindow, welcomeWindow, streakWindow } do
-	if win then
-		local header = win:FindFirstChild("Header")
-		local closeBtn = if header then header:FindFirstChild("CloseButton") else nil
-		if closeBtn and closeBtn:IsA("GuiButton") then
-			closeBtn.Activated:Connect(function()
-				playSfx(buttonClickSfx)
-				setOpenWindow(nil)
-			end)
-		end
-	end
+for _, win in windows do
+	(win:WaitForChild("Header"):WaitForChild("CloseButton") :: GuiButton).Activated:Connect(function()
+		playSfx(buttonClickSfx)
+		setOpenWindow(nil)
+	end)
 end
+
+-- Other scripts fire this to switch windows; "" closes the open one.
+(hud:WaitForChild("OpenWindow") :: BindableEvent).Event:Connect(function(name: string)
+	playSfx(buttonClickSfx)
+	if reviewOpen and name == "" then
+		dismissReviewToast() -- the review was answered
+	end
+	if name ~= openWindow then
+		setOpenWindow(if name == "" then nil else name)
+	end
+end)
 
 reviewToastFrame.Visible = false
 progressBarFill.Size = UDim2.new(0, 0, 1, 0)
@@ -1210,11 +1263,13 @@ if dataChangedRemote then
 end
 
 if offerChangedRemote then
-	offerChangedRemote.OnClientEvent:Connect(function(newOffer: any)
+	offerChangedRemote.OnClientEvent:Connect(function(newOffer: any, newGolden: string)
 		if typeof(newOffer) ~= "table" then
 			return
 		end
 		offer = newOffer
+		goldenCard = newGolden
+		refreshCardStates()
 		-- A tapped card is still waiting on the server, so don't swap the cards under the player's finger.
 		if next(inFlightByCard) == nil then
 			showOfferedCards()
@@ -1256,6 +1311,7 @@ if getStateRemote then
 			if ok and typeof(state) == "table" then
 				if typeof(state.Offer) == "table" then
 					offer = state.Offer
+					goldenCard = state.Golden
 					showOfferedCards()
 				end
 				if state.Data then

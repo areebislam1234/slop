@@ -1,3 +1,5 @@
+Status: Steps 1 to 6 are built (see contract.md). What is left out is listed there under "Not built". Numbers need playtesting.
+
 # design/p2a.md: Phase 2, Steps 1–2 (Saves, Welcome-Back, Streak)
 
 ## Step 1: Saves

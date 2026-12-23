@@ -3,7 +3,6 @@
 -- The server gives the rewards; the window shows them. All numbers are drafts.
 local BuildStats = require(script.Parent.BuildStats)
 local Cards = require(script.Parent.Cards)
-local Tiers = require(script.Parent.Tiers)
 
 export type Reward = {
 	Day: number, -- 1 to 7
@@ -52,22 +51,16 @@ end
 
 function Streak.Reward(data: Claimer, day: number): Reward
 	local plan = DAYS[day]
-	local best = Tiers.Common
 	local rare: Cards.Card? = nil
 	for _, card in Cards do
-		local tier = Tiers[card.Tier]
-		if card.UnlockCost == 0 or data.UnlockedCards[card.Id] then
-			if tier.Order > best.Order then
-				best = tier
-			end
-		elseif card.Tier == "Rare" and (not rare or card.UnlockCost < rare.UnlockCost) then
+		if card.Tier == "Rare" and not data.UnlockedCards[card.Id] and (not rare or card.UnlockCost < rare.UnlockCost) then
 			rare = card
 		end
 	end
 	local cardId = if plan.RareCard and rare then rare.Id else nil
 	local coins = 0
 	if plan.CoinBuilds and not cardId then
-		coins = math.floor((best.MinPayout + best.MaxPayout) / 2 * plan.CoinBuilds * BuildStats.CoinMult(data, data.EquippedPet))
+		coins = math.floor(BuildStats.AverageBuild(data) * plan.CoinBuilds)
 	end
 	return { Day = day, Coins = coins, BoostBuilds = plan.BoostBuilds or 0, CardId = cardId, Badge = plan.Badge }
 end

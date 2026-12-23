@@ -1,6 +1,6 @@
 CLAUDE.md: Roblox tycoon for kids and teens
 
-Current step: design/p1.md, Step 2 (Upgrades & Rebirth). Built; the numbers still need playtesting. Update when a step is done and playtested.
+Current step: design/p2.md, Phase 2. Built; saving, purchases and the numbers still need playtesting. Phase 3 is not started. Update when a step is done and playtested.
 
 Files
 design/p1.md: Phase 1 (Core Loop, Upgrades, Rebirth, Polish)

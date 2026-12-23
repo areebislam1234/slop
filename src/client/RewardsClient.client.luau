@@ -1,0 +1,217 @@
+--!strict
+-- Fills in the free reward windows: gifts, the daily spin, the overnight build, quests and the season. Show only: the server decides.
+local GuiService = game:GetService("GuiService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Daily = require(Shared:WaitForChild("Daily"))
+local Goals = require(Shared:WaitForChild("Goals"))
+local Kit = require(Shared:WaitForChild("UIKit"))
+local Rewards = require(Shared:WaitForChild("Rewards"))
+local UITheme = require(Shared:WaitForChild("UITheme"))
+
+local hud = Players.LocalPlayer:WaitForChild("PlayerGui"):WaitForChild("TycoonHUD") :: any
+local SPIN_SECONDS = 3.4
+local SPIN_TURNS = 5
+
+local busy = false
+local spinning = false
+
+local function now(): number
+	return workspace:GetServerTimeNow()
+end
+
+-- Gifts
+local gifts = hud:WaitForChild("ClaimWindow"):WaitForChild("Body")
+gifts:WaitForChild("SubtitleLabel").Text = "Free gifts that refill on their own. They wait for you, so there's no rush."
+for _, gift in Daily.Gifts do
+	local button = gifts.TiersRow:WaitForChild(gift.Id):WaitForChild("ActionButton") :: TextButton
+	button.Activated:Connect(function()
+		if busy then
+			return
+		end
+		busy = true
+		local result = Kit.Ask("ClaimGift", gift.Id)
+		busy = false
+		if result then
+			Kit.Celebrate(result.Reward)
+		end
+	end)
+end
+
+-- Daily spin
+local wheel = hud:WaitForChild("WheelWindow"):WaitForChild("Body")
+local disc = wheel:WaitForChild("WheelHost"):WaitForChild("WheelDisc") :: Frame
+local info = wheel:WaitForChild("InfoPanel")
+local spinButton = info:WaitForChild("SpinButton") :: TextButton
+do
+	local odds = {}
+	for i, slice in Daily.Slices do
+		local icon = disc:WaitForChild("Slice" .. i):WaitForChild("Icon") :: TextLabel
+		table.insert(odds, string.format("%s %s %d%%", if icon.Text == "V" then "💰" else icon.Text, slice.Text, slice.Weight))
+	end
+	info:WaitForChild("InfoSub").Text = table.concat(odds, "\n")
+end
+spinButton.Activated:Connect(function()
+	if spinning then
+		return
+	end
+	spinning = true
+	local result = Kit.Ask("SpinWheel")
+	if result then
+		local stop = -(result.Slice - 1) * 45 -- slice 1 is at the top
+		if GuiService.ReducedMotionEnabled then
+			disc.Rotation = stop
+		else
+			disc.Rotation %= 360
+			local turn = TweenService:Create(disc, TweenInfo.new(SPIN_SECONDS, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {
+				Rotation = stop + 360 * SPIN_TURNS,
+			})
+			local lastSlice = 0
+			local ticking = disc:GetPropertyChangedSignal("Rotation"):Connect(function()
+				local slice = (disc.Rotation + 22.5) // 45
+				if slice ~= lastSlice then
+					lastSlice = slice
+					Kit.Play("WheelTick")
+				end
+			end)
+			turn:Play()
+			turn.Completed:Wait()
+			ticking:Disconnect()
+		end
+		Kit.Celebrate(result.Reward)
+	end
+	spinning = false
+end)
+
+-- Overnight build
+local nightList = hud:WaitForChild("OvernightWindow"):WaitForChild("Body"):WaitForChild("List")
+local night = Kit.Row(nightList, 1, {
+	Icon = "🌙",
+	Title = "One huge app, built while you're away",
+	Sub = "",
+	Bar = true,
+	Tint = UITheme.Tier("Astronomical"),
+	Button = function()
+		if busy then
+			return
+		end
+		busy = true
+		local result = Kit.Ask("Overnight")
+		busy = false
+		if result then
+			Kit.Celebrate(result.Reward)
+		end
+	end,
+})
+for i, line in {
+	"Start it before you go. It's free and takes 8 hours.",
+	"It keeps building when the game is closed, and it doesn't use an app slot.",
+	"When it's done it waits for you, for as long as you like.",
+} do
+	local label = Kit.Text(nightList, line, 28, UITheme.Muted)
+	label.Size = UDim2.new(1, 0, 0, 40)
+	label.LayoutOrder = 1 + i
+end
+
+-- Quests and season
+local questList = hud:WaitForChild("QuestsWindow"):WaitForChild("Body"):WaitForChild("List")
+local seasonList = hud:WaitForChild("SeasonWindow"):WaitForChild("Body"):WaitForChild("List")
+hud.SeasonWindow.Header.TitleLabel.Text = "🎟️ " .. Goals.SeasonName
+type Refresh = (any) -> boolean
+local startRows: { Refresh }, dailyRows: { Refresh }, weeklyRows: { Refresh }, seasonRows: { Refresh } = {}, {}, {}, {}
+local questsDay = -1
+
+local function buildQuests(data: any)
+	Kit.Clear(questList)
+	startRows, dailyRows, weeklyRows = {}, {}, {}
+	local allStarted = true
+	for _, goal in Goals.Lists.Start do
+		allStarted = allStarted and data.GoalsClaimed[goal.Id] == true
+	end
+	local function add(rows: { Refresh }, order: number, title: string, goals: { Goals.Goal })
+		Kit.Section(questList, title, order)
+		for i, goal in goals do
+			table.insert(rows, Kit.GoalRow(questList, order + i, goal))
+		end
+	end
+	if not allStarted then
+		add(startRows, 0, "FIRST STEPS", Goals.Lists.Start)
+	end
+	add(dailyRows, 100, "TODAY (new ones every day)", Goals.DailyToday(now()))
+	add(weeklyRows, 200, "THIS WEEK", Goals.Lists.Weekly)
+end
+for i, goal in Goals.Lists.Season do
+	table.insert(seasonRows, Kit.GoalRow(seasonList, i, goal))
+end
+
+local questsPanel = hud:WaitForChild("SideRight"):WaitForChild("QuestsPanel")
+
+local function refresh(data: any)
+	if not data then
+		return
+	end
+	local giftReady = false
+	for _, gift in Daily.Gifts do
+		local card = gifts.TiersRow[gift.Id]
+		local wait = Daily.GiftReadyIn(data.GiftTimes, gift, now())
+		giftReady = giftReady or wait <= 0
+		card.RewardLabel.Text = Rewards.Text(data, gift.Reward)
+		card.ActionButton.Label.Text = if wait <= 0 then "OPEN!" else Kit.Clock(wait)
+		card.ActionButton.UIGradient.Color = UITheme.Button(if wait <= 0 then "Go" else "Off")
+	end
+
+	local canSpin = Daily.Today(now()) > data.WheelDay
+	info.StatusLabel.Text = if canSpin then "Your free spin is ready!" else "Next spin in " .. Kit.Clock(86400 - now() % 86400)
+	spinButton:FindFirstChild("Label").Text = if canSpin then "SPIN!" else "SEE YOU TOMORROW"
+	spinButton:FindFirstChildOfClass("UIGradient").Color = UITheme.Button(if canSpin then "Go" else "Off")
+
+	local building = data.OvernightStart > 0
+	local left = if building then data.OvernightStart + Daily.OvernightSeconds - now() else 0
+	local nightReady = building and left <= 0
+	night.Sub.Text = "Pays " .. Rewards.Text(data, Daily.OvernightReward)
+	Kit.SetBar(night, if building then Daily.OvernightSeconds - math.max(0, left) else 0, Daily.OvernightSeconds);
+	(night.Amount :: TextLabel).Text = if nightReady then "Done!" elseif building then Kit.Clock(left) .. " left" else "Not started"
+	Kit.SetButton(night, if nightReady then "SHIP IT!" elseif building then "BUILDING" else "START", if building and not nightReady then "Off" else "Go")
+
+	if questsDay ~= data.CountDay then
+		questsDay = data.CountDay
+		buildQuests(data)
+	end
+	local questReady, dailyDone = false, 0
+	for _, rows in { startRows, weeklyRows } do
+		for _, row in rows do
+			questReady = row(data) or questReady
+		end
+	end
+	for _, row in dailyRows do
+		questReady = row(data) or questReady
+	end
+	for _ in data.DayClaimed do
+		dailyDone += 1
+	end
+	local seasonReady = false
+	for _, row in seasonRows do
+		seasonReady = row(data) or seasonReady
+	end
+
+	-- The tabs and side buttons show a green dot for these.
+	hud:SetAttribute("ReadyClaim", giftReady)
+	hud:SetAttribute("ReadyWheel", canSpin)
+	hud:SetAttribute("ReadyOvernight", not building or nightReady)
+	hud:SetAttribute("ReadyQuests", questReady)
+	hud:SetAttribute("ReadySeason", seasonReady)
+	hud:SetAttribute("RewardsReady", giftReady or canSpin or nightReady)
+	questsPanel.Visible = data.BuildsDone >= 2 -- a new player learns to build first
+	questsPanel.ReadyDot.Visible = questReady or seasonReady
+	questsPanel.Bar.Amount.Text = dailyDone .. " / " .. #dailyRows
+	questsPanel.Bar.Fill.Size = UDim2.fromScale(dailyDone / math.max(1, #dailyRows), 1)
+end
+
+Kit.OnData(refresh)
+while true do -- the clocks
+	task.wait(1)
+	refresh(Kit.Data())
+end

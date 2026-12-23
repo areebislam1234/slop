@@ -1,6 +1,6 @@
 # contract.md: Shared remotes, modules, data keys
 
-Covers Phase 1, Step 1 (Core Loop) and Step 2 (Upgrades & Rebirth). Last updated 2026-12-23.
+Covers Phase 1 and Phase 2. Last updated 2026-12-23.
 The server decides everything. The client only sends a card Id and shows what comes back.
 
 ## Remotes (ReplicatedStorage > Remotes)
@@ -14,11 +14,21 @@ The server decides everything. The client only sends a card Id and shows what co
 | BuyUpgrade | RemoteFunction | client to server | `upgradeId: string` (`BuildSpeed`, `CoinMult`, `DeskTier`) | `{ Ok, Reason? }` |
 | ClaimOffline | RemoteFunction | client to server | nothing | `{ Ok, Amount?, Reason? }` (`TooFast`, `NothingToClaim`) |
 | ClaimDailyStreak | RemoteFunction | client to server | nothing | `{ Ok, Reward?, Reason? }` (`TooFast`, `NotReady`, `AlreadyClaimed`). `Reward = { Day, Coins, BoostBuilds, CardId?, Badge? }` |
+| ClaimGift | RemoteFunction | client to server | `giftId: string` (`Tier15m`, `Tier30m`, `Tier1h`, `Tier6h`) | `Result` |
+| SpinWheel | RemoteFunction | client to server | nothing | `Result` with `Slice` (1 to 8) |
+| Overnight | RemoteFunction | client to server | nothing. Starts the build, or claims it when done | `Result` (no `Reward` when it only started) |
+| ReplyReview | RemoteFunction | client to server | `replyId: string` | `Result` (no `Reward` after the daily limit) |
+| FixIt | RemoteFunction | client to server | `choice: string` (`Safe`, `Bold`, `Chaos`) | `Result` |
+| ClaimGoal | RemoteFunction | client to server | `goalId: string` | `Result` |
+| UseLook | RemoteFunction | client to server | `lookId: string`. Buys it if needed, then puts it on | `Result` |
+| UseCode | RemoteFunction | client to server | `code: string` | `Result` |
+| FindSecret | RemoteFunction | client to server | `name: string` (`Duck`, `Mug`, `Plant`) | `Result` |
+| GetLeaders | RemoteFunction | client to server | `board: string` (`CoinsEarned`, `BuildsDone`, `Rebirths`) | `{ { UserId, Name, Score } }`, or nil |
 | BuildTap | RemoteEvent | client to server | `buildId: number, tapTime: number` | |
 | GetState | RemoteFunction | client to server | nothing | `State`, or nil if not ready or called too fast |
 | DataChanged | RemoteEvent | server to client | `Data` (the full table) | |
 | BuildCompleted | RemoteEvent | server to client | `BuildResult` | |
-| OfferChanged | RemoteEvent | server to client | `Offer` | |
+| OfferChanged | RemoteEvent | server to client | `Offer, golden: string` (card Id, or `""`) | |
 
 - When a build ends, `DataChanged` fires first, then `BuildCompleted`. `DataChanged` fires even if the payout is 0.
 - `DataChanged` also fires when a card is unlocked.
@@ -45,12 +55,17 @@ UnlockResult = { Ok: boolean, Reason: string? }
     "AlreadyUnlocked"    already bought, or free from the start
     "UnknownCard", "NotReady", "TooFast"  same as above
 
-Build       = { BuildId: number, CardId: string, PetId: string, StartTime: number, EndTime: number, SwarmCost: number, Boosted: boolean, Bugs: {number} }
+Build       = { BuildId: number, CardId: string, PetId: string, StartTime: number, EndTime: number, SwarmCost: number,
+                Tier: string, Boosted: boolean, UsesBoostBuild: boolean, Golden: boolean, Bugs: {number} }
               SwarmCost: paid for an agent swarm, 0 without one
               Bugs: when each bug reaches the ring, in seconds after StartTime
 Offer       = { cardId, ... }   4 different card Ids in display order, at least 1 usable now, and always the cheapest unlock the player can afford
-State       = { Data: Data, ActiveBuilds: {Build}, Offer: Offer }
-BuildResult = { BuildId: number, CardId: string, Payout: number, SkillBonus: number, Review: Review }
+State       = { Data: Data, ActiveBuilds: {Build}, Offer: Offer, Golden: string }
+BuildResult = { BuildId: number, CardId: string, Tier: string, Payout: number, SkillBonus: number, Review: Review, Extra: Extra }
+Extra       = { Drop: Drop?, Combo: number, FiveStar: boolean, NewReview: boolean, CanFix: boolean, Mastery: number?, Coins: number }
+              Mastery: the star just earned (1 to 3); Coins: what it paid
+Drop        = { Tier: string, CardId: string?, Coins: number }   CardId for a new app, Coins for a spare
+Result      = { Ok: boolean, Reason: string?, Slice: number?, Reward: { Coins: number, Text: string, Drop: Drop? }? }
               SkillBonus: 0 to 0.5, already included in Payout
 ```
 StartTime and EndTime use `workspace:GetServerTimeNow()`. Compare them with that, not `os.time()`.
@@ -70,6 +85,14 @@ StartTime and EndTime use `workspace:GetServerTimeNow()`. Compare them with that
 | Tiers | Dictionary by tier name: `{ Order, MinPayout, MaxPayout, ZeroChance, BuildSeconds }`. All 11 tiers. |
 | Cards | List: `{ Id, Name, Icon, Prompt, Description, Tier, UnlockCost }`. All 24 cards. `Prompt` is the text the player picks. |
 | Reviews | List: `{ Id, CardId, Author, Stars, Text }`. 3 per card, 18 total. |
+| Rewards | What a reward is: `{ Builds?, BoostBuilds?, BoostSeconds?, LookId?, Drop? }`. `Builds` = coins worth that many average builds. |
+| Daily | Gifts, wheel slices, overnight build, and the Prompts of the Day with their reviews |
+| Drops | Drop chances and pity |
+| Goals | Quests, first steps, review milestones, the season |
+| Fans | Replies, fix-its, customer stories, star boost and mastery numbers |
+| Looks | City and mug looks |
+| Products | Everything sold for Robux, and the badge ids |
+| UIKit | Client only. Rows, buttons and sections for windows, `OnData`, `Ask`, `Celebrate`, `News` |
 | UITheme | HUD colors, `Button(kind)` and `Header(kind)` gradients. See design/ui-style.md. |
 
 - `ReplicatedStorage > Modules > CardConfig` is the original content draft. The game reads `Shared > Cards` and `Shared > Reviews`, so edit those. Only its `DevReplies` (6 preset replies, for Phase 2) are not in Shared yet.
@@ -106,8 +129,31 @@ StartTime and EndTime use `workspace:GetServerTimeNow()`. Compare them with that
 | BoostBuilds | 0 | How many more builds pay `GameConfig.BoostMult` times as much. |
 | BuildsDone | 0 | Step 1. Finished builds ever. Never reset by a rebirth. |
 
+| BoostSeconds | 0 | Boost time left. Only runs in the game. Used before `BoostBuilds`; they never stack. |
+| CoinsEarned | 0 | VibeCoin earned ever, for the leaderboard |
+| KeptCards | {} | `{ [cardId]: true }` from drops and passes. A rebirth keeps these. They are in `UnlockedCards` too. |
+| PityEpic, PityMythical, PityLegendary | 0 | Drop rolls since the last one of that tier or better |
+| CardBuilds | {} | `{ [cardId]: count }` for mastery stars |
+| ReviewsSeen | {} | `{ [reviewId]: true }` |
+| StoryProgress | 0 | Customer story chapters read |
+| StarStack, StarBuilds | 0 | Five-star boost: how strong, and for how many more builds |
+| ReviewCombo | 0 | Good reviews in a row |
+| CanReply, FixCard | false, "" | Whether the last review can be answered; the app with an open fix-it |
+| SlowBuilds, LowPayBuilds | 0 | Builds left with a fix-it cost |
+| GiftTimes | {} | `{ [giftId]: os.time() }` when its timer started |
+| WheelDay, DailyPromptDay | 0 | Day number of the last spin and the last Prompt of the Day |
+| OvernightStart | 0 | `os.time()`, or 0 when nothing is building |
+| CountDay, CountWeek | 0 | The day and week the counts are for |
+| DayCounts, WeekCounts, TotalCounts | {} | `{ [event]: count }` for the quests |
+| DayClaimed, WeekClaimed, GoalsClaimed | {} | `{ [goalId]: true }` |
+| Season, SeasonApps, SeasonClaimed | 0, 0, {} | Start over when `Goals.Season` goes up |
+| Looks, EquippedLooks | {}, `{ City, Mug }` | Owned and worn looks |
+| CodesUsed, Secrets | {} | Each pays once |
+| Premium, Passes | false, {} | Checked with Roblox on every join |
+| PassGifts | {} | One-time pass contents already given |
+| ProcessedReceipts | {} | Last 100 purchase ids, so nothing is delivered twice |
+
 - `Upgrades` is a nested table because it is saved as one key called `Upgrades`. design/p1.md lists its three fields separately.
-- Phase 2 keys that do not exist yet: LastLoginTime, LastClaimTime, PityEpic, PityMythical, PityLegendary, ReviewsSeen, ProcessedReceipts, SeasonProgress.
 - `UnlockedCards` is `{ [cardId]: true }` and lists only bought cards. A card is usable if `UnlockCost == 0` or `UnlockedCards[cardId]` is true.
 
 ## Workspace
@@ -141,7 +187,10 @@ Roblox does not copy StarterGui without a character, so `Main` copies everything
 | TycoonHUD > VibeCoinBadge | Top right. The count and goal bars climb as each flying coin lands. |
 | TycoonHUD > CoinsLayer | Holds the flying coins (made by HudJuice) |
 | TycoonHUD > SideLeft | ShopButton, PassesButton |
-| TycoonHUD > ShopWindow, PassesWindow | "Coming soon!" windows. No remotes or prices yet. |
+| TycoonHUD > ShopWindow, PassesWindow, LooksWindow | Boosts and codes, passes, looks (`ShopClient`) |
+| TycoonHUD > ClaimWindow, WheelWindow, OvernightWindow, QuestsWindow, SeasonWindow | Free rewards (`RewardsClient`) |
+| TycoonHUD > ReviewsWindow, AppsWindow, LeadersWindow, ReplyWindow, FixWindow | Reviews, apps and drop chances, top 10, answers (`FansClient`) |
+| TycoonHUD > TabStrip, NewsBanner | Tabs between windows that belong together; news at the top (`HudExtras`) |
 | TycoonHUD > SideRight > IncomePanel | App Income per second. Hidden at 0. Not a button. |
 | TycoonHUD > GoalPanel | Cheapest locked app and progress to its price. Hidden when everything is unlocked. |
 | TycoonHUD > Taskbar, TopBar | Slots, always visible |
@@ -150,6 +199,7 @@ Roblox does not copy StarterGui without a character, so `Main` copies everything
 | TycoonHUD > ReviewToastFrame | Review and payout |
 | TycoonHUD > OpenPickerButton | "NEXT": skips the rest of the review. It skips itself after 8 seconds. |
 | TycoonHUD > HudJuice (LocalScript) | Motion only |
+| TycoonHUD > OpenWindow, News (BindableEvents) | Fire `OpenWindow` with `"Shop"` to show `ShopWindow`, `""` to close. Fire `News` with a text for the banner. |
 | StarterPlayerScripts > TycoonClient (LocalScript) | Fills in and shows or hides all of the above |
 
 ## Server (ServerScriptService, never used by the client)
@@ -165,6 +215,9 @@ Roblox does not copy StarterGui without a character, so `Main` copies everything
 | Services > Catalog | `GetCard(cardId)`, `PickReview(cardId, rng)`, content checks |
 | Services > RebirthShop | `Rebirth(player)`, `BuyPerk(player, perkId)` |
 | Services > Desks | `Assign(player)`, `Release(player)`, `ShowRebirths(player, rebirths)`, `ShowTier(player, tier)` |
+| Services > Extras | The rules of everything free in Phase 2. Pure functions on the data, checked by Tests. |
+| Services > Passes, Purchases | Pass ownership, Premium, receipts |
+| Services > Leaders | Leaderboards (`OrderedDataStore`, off in Studio) |
 | Services > UpgradeShop | `Buy(player, upgradeId)` |
 | Services > RateLimiter | `AddPlayer`, `RemovePlayer`, `Allow(player, remoteName)` |
 
@@ -218,7 +271,7 @@ Played while an app builds, in `TycoonHUD > BugPanel` (`StarterPlayerScripts > B
 - Days 1, 3, 4 and 6 pay coins, counted in average builds of the player's best app (3, 5, 6, 12), so they grow with the player.
 - Days 2 and 5 give 5 and 10 boosted builds that pay 2x. A boost is used up when its build is done.
 - Day 7 unlocks the cheapest locked Rare app, or pays 20 builds of coins if there is none.
-- Days 3 and 7 set `StreakBadges`. Real Roblox badges are not made yet.
+- Days 3 and 7 set `StreakBadges`, and award the Roblox badge once its id is in `Shared.Products.Badges`.
 - The window opens on join when a reward is ready (after Welcome back, if that shows), but not for a player without any apps.
 - `TycoonHUD > PayCoins` (BindableEvent): StreakClient fires it with the coins so TycoonClient flies them.
 - StreakClient sets the attribute `StreakClaimed` on `TycoonHUD`; the pet says a `Streak` line.
@@ -255,3 +308,29 @@ Each app shipped at least once earns 1/500 of its tier's MaxPayout per second (d
 ## Payout rule
 Builds 1 to 3 of a new player use `WelcomeLuck`: 100%, then at least 50%, then at least 50% of MaxPayout, never 0. That always covers the first Rare unlock.
 After that, the server first checks `ZeroChance` (Common 10%, all others 0%). Otherwise it rolls a whole number from the tier's MinPayout (at least 1) to MaxPayout.
+
+## Phase 2 extras
+All numbers are drafts. A new window needs only a Frame named `<Name>Window` with a `Header > CloseButton`; TycoonClient finds it.
+
+### Lucky drops
+- Every finished build rolls once. Chances and pity are in `Shared.Drops` and shown in the My Apps window.
+- The wheel and the overnight build can roll one too (at least the tier they promise). Gifts never do, because Auto-Collect is paid.
+- A drop gives a random locked app of that tier, kept through rebirths. With none left it pays coins.
+- Nothing sold for Robux gives, speeds up or improves a roll. Tests checks the season and the gifts.
+
+### Prompts
+- Golden Prompt: each usable prompt has a 1 in 20 chance (at most one per offer) and pays 2x.
+- Prompt of the Day: once a day after 3 builds. Always golden, and pays like the player's best app. It is spent when the build starts.
+
+### Reviews
+- 5 stars: +10% pay for 10 builds, up to +50%. Low reviews never take anything.
+- 1 or 2 stars: a fix-it (5 a day). Safe has no cost, Bold makes 2 builds 50% slower, Chaos makes 10 builds pay 20% less. The cost shows before picking.
+- Replies pay a little, 10 times a day. Every 8th build a customer story continues (15 chapters).
+
+### Shop
+- `Id = 0` in `Shared.Products` means the item shows "SOON" and can't be bought. To open it: create it in the Creator Dashboard, then paste its number.
+- A product is only confirmed to Roblox after the save worked. Its receipt id is saved with it, so it is never delivered twice.
+- Codes are in `Services > Extras`, on the server only.
+
+### Not built
+Prompt Queue and Pin, Instant Finish, single named cards, bundles, weekly themes and limited items, launch event, notifications. Friend features and the server-wide Rush need more than one player per server (Phase 3).

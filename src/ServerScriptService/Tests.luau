@@ -6,10 +6,18 @@ local HttpService = game:GetService("HttpService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Services = script.Parent.Services
+local Extras = require(Services.Extras)
+local Passes = require(Services.Passes)
 local Profile = require(Services.Profile)
+local Purchases = require(Services.Purchases)
 local SaveStore = require(Services.SaveStore)
 local AppIncome = require(ReplicatedStorage.Shared.AppIncome)
+local BuildStats = require(ReplicatedStorage.Shared.BuildStats)
+local Daily = require(ReplicatedStorage.Shared.Daily)
+local Drops = require(ReplicatedStorage.Shared.Drops)
+local Fans = require(ReplicatedStorage.Shared.Fans)
 local GameConfig = require(ReplicatedStorage.Shared.GameConfig)
+local Goals = require(ReplicatedStorage.Shared.Goals)
 
 local tests: { [string]: () -> () } = {}
 
@@ -196,6 +204,221 @@ tests["Perks cost tokens and never erase a bought slot"] = function()
 	assert(data.AppSlots == 3 and data.RebirthTokens == 0)
 	assert(not Profile.BuyTokenPerk(data, "StartingSpeed", 1))
 	assert(data.TokenPerks.StartingSpeed == 1)
+end
+
+local NOW = 20_000 * 86400 + 100 -- a Thursday
+local rng = Random.new(1)
+local function started(): Profile.Data
+	local data = Profile.New()
+	Extras.Start(data, NOW)
+	return data
+end
+local function ship(data: Profile.Data, stars: number, cardId: string?, now: number?): Extras.Extra
+	data.BuildsDone += 1
+	return Extras.AfterBuild(data, { CardId = cardId or "Starter01", Daily = false, Golden = false, Skill = 0, Review = { Id = "R" .. data.BuildsDone, Stars = stars } }, now or NOW, rng)
+end
+
+tests["Drop chances match what the game shows, and pity always arrives"] = function()
+	local data = started()
+	local counts: { [string]: number } = {}
+	local rolls = 20_000
+	for _ = 1, rolls do
+		local drop = Extras.RollDrop(data, rng)
+		if drop then
+			counts[drop.Tier] = (counts[drop.Tier] or 0) + 1
+		end
+		assert(data.PityEpic < 150 and data.PityMythical < 1_500 and data.PityLegendary < 15_000)
+	end
+	assert(math.abs(counts.Uncommon / rolls - 0.2) < 0.015 and math.abs(counts.Rare / rolls - 0.09) < 0.01)
+	assert(counts.Legendary >= 1)
+	data.PityEpic = 149
+	local epic = Extras.RollDrop(data, Random.new(3))
+	assert(epic and epic.Tier ~= "Uncommon" and epic.Tier ~= "Rare" and data.PityEpic == 0)
+	local total = 0
+	for _, chance in Drops.Chances do
+		total += chance.Chance
+	end
+	assert(total < 1)
+end
+
+tests["Dropped apps survive a rebirth; spares pay coins"] = function()
+	local data = started()
+	local first = Extras.RollDrop(data, rng, "Rare") :: any
+	local second = Extras.RollDrop(data, rng, "Rare") :: any
+	local third = Extras.RollDrop(data, rng, "Rare") :: any
+	assert(first.CardId and second.CardId and first.CardId ~= second.CardId)
+	if third.Tier == "Rare" then
+		assert(third.CardId == nil and third.Coins > 0 and data.VibeCoin == third.Coins)
+	end
+	data.VibeCoin = 100
+	assert(Profile.Rebirth(data, 100, 0, {}) and data.UnlockedCards[first.CardId])
+end
+
+tests["Gifts wait their full time and pay once"] = function()
+	local data = started()
+	assert(not Extras.ClaimGift(data, "Tier15m", NOW + 899, rng).Ok)
+	assert(Extras.ClaimGift(data, "Tier15m", NOW + 900, rng).Ok and data.VibeCoin > 0)
+	assert(not Extras.ClaimGift(data, "Tier15m", NOW + 900, rng).Ok)
+	assert(Extras.ClaimGift(data, "Nope", NOW, rng).Reason == "UnknownGift")
+	assert(Extras.ClaimGift(data, 0 / 0, NOW, rng).Reason == "UnknownGift")
+end
+
+tests["One spin a day, and every slice wins"] = function()
+	local weights = 0
+	for _, slice in Daily.Slices do
+		weights += slice.Weight
+	end
+	assert(weights == 100)
+	for i = 1, 300 do
+		local data = started()
+		local result = Extras.SpinWheel(data, NOW, rng)
+		assert(result.Ok and (data.VibeCoin > 0 or data.BoostBuilds > 0 or next(data.KeptCards)))
+		assert(not Extras.SpinWheel(data, NOW, rng).Ok and not Extras.SpinWheel(data, NOW - 86400, rng).Ok)
+		assert(Extras.SpinWheel(data, NOW + 86400, rng).Ok)
+	end
+end
+
+tests["The overnight build takes 8 hours and waits for the player"] = function()
+	local data = started()
+	assert(Extras.Overnight(data, NOW, rng).Ok and data.VibeCoin == 0)
+	assert(not Extras.Overnight(data, NOW + Daily.OvernightSeconds - 1, rng).Ok)
+	local done = Extras.Overnight(data, NOW + 90 * 86400, rng)
+	assert(done.Ok and done.Reward and done.Reward.Coins > 0 and data.OvernightStart == 0)
+end
+
+tests["Five stars boost pay for 10 builds and stop at the cap"] = function()
+	local data = started()
+	local normal = BuildStats.CoinMult(data, "Byte")
+	for _ = 1, 8 do
+		ship(data, 5)
+	end
+	assert(data.StarStack == Fans.StarStackMax and data.ReviewCombo == 8)
+	assert(math.abs(BuildStats.CoinMult(data, "Byte") / normal - 1.5) < 0.001)
+	for _ = 1, 10 do
+		ship(data, 3)
+	end
+	assert(data.StarStack == 0 and data.ReviewCombo == 0 and BuildStats.CoinMult(data, "Byte") == normal)
+end
+
+tests["Fix-its cost only for a while, never coins, and one answer per review"] = function()
+	local data = started()
+	assert(not Extras.Fix(data, "Chaos", NOW, rng).Ok) -- nothing broke yet
+	assert(ship(data, 1).CanFix)
+	assert(Extras.Fix(data, "Free money", NOW, rng).Reason == "UnknownChoice")
+	local before = data.VibeCoin
+	assert(Extras.Fix(data, "Chaos", NOW, rng).Ok and data.VibeCoin > before)
+	assert(not Extras.Fix(data, "Chaos", NOW, rng).Ok and not Extras.Reply(data, "Reply01", NOW, rng).Ok)
+	assert(BuildStats.CoinMult(data, "Byte") < 1.1)
+	for _ = 1, 10 do
+		ship(data, 3)
+	end
+	assert(data.LowPayBuilds == 0)
+	assert(Extras.Reply(data, "Reply01", NOW, rng).Ok and not Extras.Reply(data, "Reply01", NOW, rng).Ok)
+end
+
+tests["Quests pay once, and start over with the day and the week"] = function()
+	local data = started()
+	local quest = Goals.DailyToday(NOW)[1]
+	assert(Extras.ClaimGoal(data, quest.Id, NOW, rng).Reason == "NotReady")
+	data.DayCounts[quest.Event] = quest.Count
+	data.WeekCounts.Build = 50
+	assert(Extras.ClaimGoal(data, quest.Id, NOW, rng).Ok)
+	assert(Extras.ClaimGoal(data, quest.Id, NOW, rng).Reason == "AlreadyClaimed")
+	assert(Extras.ClaimGoal(data, "WQ01", NOW, rng).Ok)
+	Extras.Roll(data, NOW + 86400)
+	assert(next(data.DayCounts) == nil and data.WeekClaimed.WQ01 and data.WeekCounts.Build == 50)
+	Extras.Roll(data, NOW) -- another server's clock is behind: nothing starts over twice
+	assert(data.CountDay == 20_001)
+	Extras.Roll(data, NOW + 7 * 86400)
+	assert(next(data.WeekClaimed) == nil)
+	local shown = {}
+	for _, item in Goals.DailyToday(NOW) do
+		shown[item.Id] = true
+	end
+	for _, item in Goals.Lists.Daily do
+		assert(shown[item.Id] or Goals.Find(item.Id, NOW) == nil)
+	end
+end
+
+tests["The paid season row needs the pass"] = function()
+	local data = started()
+	data.SeasonApps = 100
+	assert(Extras.ClaimGoal(data, "SF10", NOW, rng).Ok and data.Looks.Bubblegum)
+	assert(Extras.ClaimGoal(data, "SP10", NOW, rng).Reason == "NotReady" and not data.Looks.Aurora)
+	data.Passes.Season = true
+	assert(Extras.ClaimGoal(data, "SP10", NOW, rng).Ok and data.Looks.Aurora)
+end
+
+tests["Nothing random is ever tied to Robux"] = function()
+	for _, goal in Goals.Lists.Season do
+		assert(not (goal.Paid and goal.Reward.Drop), goal.Id)
+	end
+	for _, gift in Daily.Gifts do
+		assert(not gift.Reward.Drop, gift.Id) -- the Auto-Collect pass opens these
+	end
+end
+
+tests["Looks, codes and secrets can't be cheated"] = function()
+	local data = started()
+	assert(Extras.UseLook(data, "Midnight").Reason == "NotEnoughVibeCoin")
+	assert(Extras.UseLook(data, "Aurora").Reason == "NotForSale" and Extras.UseLook(data, "Golden").Reason == "NotForSale")
+	data.VibeCoin = 25_000
+	assert(Extras.UseLook(data, "Midnight").Ok and data.VibeCoin == 5_000 and data.EquippedLooks.City == "Midnight")
+	assert(Extras.UseLook(data, "Midnight").Ok and data.VibeCoin == 5_000)
+	assert(Extras.UseCode(data, " beep boop ", rng).Ok and data.BoostBuilds == 5)
+	assert(Extras.UseCode(data, "BEEPBOOP", rng).Reason == "AlreadyUsed" and Extras.UseCode(data, {}, rng).Reason == "UnknownCode")
+	assert(Extras.FindSecret(data, "Duck", rng).Ok and not Extras.FindSecret(data, "Duck", rng).Ok)
+	assert(not Extras.FindSecret(data, "Vault", rng).Ok)
+end
+
+tests["A Robux purchase is delivered exactly once, and pass contents survive a rebirth"] = function()
+	local data = started()
+	local product: any = { Key = "Boost", BoostSeconds = 1800 }
+	assert(Purchases.Deliver(data, product, "A") and data.BoostSeconds == 1800)
+	assert(Purchases.Deliver(data, product, "A") == nil and data.BoostSeconds == 1800)
+	assert(Purchases.Deliver(data, product, "B") and data.BoostSeconds == 3600)
+	local pass: any = { Key = "Starter", Cards = { "Starter05" }, LookId = "Sunshine", BoostSeconds = 900 }
+	Passes.Give(data, pass)
+	Passes.Give(data, pass) -- again on the next join
+	assert(data.BoostSeconds == 4500 and data.Looks.Sunshine)
+	assert(Profile.Rebirth(data, 0, 0, {}) and data.UnlockedCards.Starter05)
+end
+
+tests["A slow retry never writes older progress over a newer save"] = function()
+	local record: any = nil
+	local failOnce = false
+	local fake = { UpdateAsync = function(_self, _key, transform)
+		if failOnce then
+			failOnce = false
+			error("fake outage")
+		end
+		record = transform(record) or record
+	end }
+	local lockId = SaveStore.Open(fake, 1, 0) :: string
+	local data = { Coins = 1 }
+	failOnce = true
+	local late: string? = nil
+	task.spawn(function()
+		late = SaveStore.Save(fake, 1, lockId, data, false, 0.1)
+	end)
+	data.Coins = 2
+	assert(SaveStore.Save(fake, 1, lockId, data, false, 0) == "Saved" and record.Data.Coins == 2)
+	task.wait(0.3)
+	assert(late == "Saved" and record.Data.Coins == 2)
+end
+
+tests["Customer stories come back in order and end"] = function()
+	local data = started()
+	local seen = 0
+	for _ = 1, 200 do
+		data.BuildsDone += 1
+		local review = Extras.NextChapter(data)
+		if review then
+			seen += 1
+			assert(review.Id == "Story_" .. seen and data.BuildsDone % Fans.StoryEvery == 0)
+		end
+	end
+	assert(seen == Fans.ChapterCount)
 end
 
 return function()

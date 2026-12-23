@@ -5,10 +5,13 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local Tiers = require(Shared.Tiers)
 local Cards = require(Shared.Cards)
+local Daily = require(Shared.Daily)
 local Reviews = require(Shared.Reviews)
 
 local Catalog = {}
+-- Tier: only for real cards. The Prompt of the Day is built with the player's best tier.
 local cardsById: { [string]: Cards.Card } = {}
+local dailyIds: { [string]: boolean } = {}
 local reviewsByCard: { [string]: { Reviews.Review } } = {}
 
 for _, card in Cards do
@@ -20,6 +23,15 @@ for _, card in Cards do
 	)
 	cardsById[card.Id] = card
 	reviewsByCard[card.Id] = {}
+end
+
+for _, daily in Daily.Prompts do
+	cardsById[daily.Id] = { Id = daily.Id, Name = daily.Name, Icon = daily.Icon, Prompt = daily.Prompt, Description = "", Tier = "Common", UnlockCost = 0 }
+	dailyIds[daily.Id] = true
+	reviewsByCard[daily.Id] = {}
+	for _, review in daily.Reviews do
+		table.insert(reviewsByCard[daily.Id], { Id = review.Id, CardId = daily.Id, Author = review.Author, Stars = review.Stars, Text = review.Text })
+	end
 end
 
 local seenReviewIds: { [string]: boolean } = {}
@@ -40,6 +52,10 @@ end
 
 function Catalog.GetCard(cardId: string): Cards.Card?
 	return cardsById[cardId]
+end
+
+function Catalog.IsDaily(cardId: string): boolean
+	return dailyIds[cardId] == true
 end
 
 function Catalog.PickReview(cardId: string, rng: Random): Reviews.Review

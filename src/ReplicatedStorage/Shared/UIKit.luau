@@ -1,0 +1,318 @@
+--!strict
+-- Client only: the pieces the HUD windows are built from, in the house style (see design/ui-style.md),
+-- plus the latest player data and one way to ask the server for something.
+local GuiService = game:GetService("GuiService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local SoundService = game:GetService("SoundService")
+local TweenService = game:GetService("TweenService")
+
+local UITheme = require(script.Parent.UITheme)
+
+export type RowInfo = { Icon: string, Title: string, Sub: string, Tint: ColorSequence?, Bar: boolean?, Button: (() -> ())? }
+export type Row = {
+	Frame: Frame,
+	Icon: TextLabel,
+	Title: TextLabel,
+	Sub: TextLabel,
+	Button: TextButton?,
+	Label: TextLabel?, -- the button's text
+	Fill: Frame?,
+	Amount: TextLabel?,
+}
+
+local ROW_HEIGHT = 104
+local BUTTON_WIDTH = 210
+local QUICK = TweenInfo.new(0.12)
+
+local UIKit = {}
+local latest: any = nil
+local listeners: { (any) -> () } = {}
+local started = false
+
+local function hudGui(): any
+	return Players.LocalPlayer:WaitForChild("PlayerGui"):WaitForChild("TycoonHUD")
+end
+
+function UIKit.Play(name: string)
+	(SoundService:WaitForChild("SFX"):WaitForChild(name) :: Sound):Play()
+end
+
+-- Calls back with the player's data now (once it has loaded) and after every change.
+function UIKit.OnData(callback: (any) -> ())
+	table.insert(listeners, callback)
+	if latest then
+		task.spawn(callback, latest)
+	end
+	if started then
+		return
+	end
+	started = true
+	local remotes = ReplicatedStorage:WaitForChild("Remotes") :: any
+	local function update(data: any)
+		latest = data
+		for _, listener in listeners do
+			task.spawn(listener, data)
+		end
+	end
+	remotes.DataChanged.OnClientEvent:Connect(update)
+	task.spawn(function()
+		while not latest do
+			local ok, state = pcall(remotes.GetState.InvokeServer, remotes.GetState)
+			if ok and state and not latest then
+				update(state.Data)
+			end
+			task.wait(1)
+		end
+	end)
+end
+
+function UIKit.Data(): any
+	return latest
+end
+
+-- Big news on the banner at the top.
+function UIKit.News(text: string)
+	hudGui().News:Fire(text)
+end
+
+-- "Lucky drop" in words, or nil.
+function UIKit.DropText(drop: any): string?
+	if not drop then
+		return nil
+	elseif drop.CardId then
+		for _, card in require(script.Parent.Cards) :: any do
+			if card.Id == drop.CardId then
+				return string.format("%s NEW %s APP: %s!", card.Icon, drop.Tier:upper(), card.Name)
+			end
+		end
+	end
+	return string.format("🍀 %s DROP! +%d VibeCoin", drop.Tier:upper(), drop.Coins)
+end
+
+-- Asks the server. Plays the sound, flies the coins and shows what the player got. Nil if it was refused.
+function UIKit.Ask(remoteName: string, value: any?): any
+	local remote = (ReplicatedStorage:WaitForChild("Remotes") :: any)[remoteName]
+	local ok, result = pcall(remote.InvokeServer, remote, value)
+	if not ok or not result.Ok then
+		UIKit.Play("LockedBump")
+		return nil
+	end
+	return result
+end
+
+function UIKit.Celebrate(reward: any)
+	if not reward then
+		UIKit.Play("UnlockSuccess")
+		return
+	end
+	UIKit.Play("StreakClaim")
+	if reward.Coins > 0 then
+		hudGui().PayCoins:Fire(reward.Coins)
+	end
+	UIKit.News(UIKit.DropText(reward.Drop) or ("You got " .. reward.Text .. "!"))
+end
+
+function UIKit.Clock(seconds: number): string
+	seconds = math.ceil(seconds)
+	if seconds >= 3600 then
+		return string.format("%dh %02dm", seconds // 3600, seconds % 3600 // 60)
+	end
+	return string.format("%d:%02d", seconds // 60, seconds % 60)
+end
+
+local function round(gui: GuiObject, radius: number, outline: number?)
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, radius)
+	corner.Parent = gui
+	if outline then
+		local stroke = Instance.new("UIStroke")
+		stroke.Thickness = outline
+		stroke.Color = UITheme.Ink
+		stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		stroke.Parent = gui
+	end
+	gui.BorderSizePixel = 0
+end
+
+local function paint(gui: GuiObject, colors: ColorSequence)
+	gui.BackgroundColor3 = Color3.new(1, 1, 1)
+	local gradient = gui:FindFirstChildOfClass("UIGradient") or Instance.new("UIGradient")
+	gradient.Rotation = 90
+	gradient.Color = colors
+	gradient.Parent = gui
+end
+UIKit.Paint = paint
+
+-- Shrinks to fit its box, never above `size`.
+function UIKit.Text(parent: Instance, text: string, size: number, color: Color3?): TextLabel
+	local label = Instance.new("TextLabel")
+	label.BackgroundTransparency = 1
+	label.FontFace = UITheme.Font
+	label.Text = text
+	label.TextColor3 = color or UITheme.Text
+	label.TextScaled = true
+	label.ZIndex = 3
+	local limit = Instance.new("UITextSizeConstraint")
+	limit.MaxTextSize = size
+	limit.Parent = label
+	label.Parent = parent
+	return label
+end
+
+function UIKit.Button(parent: Instance, text: string, kind: UITheme.ButtonKind, onTap: () -> ()): (TextButton, TextLabel)
+	local button = Instance.new("TextButton")
+	button.Text = ""
+	button.AutoButtonColor = false
+	button.ZIndex = 2
+	round(button, 16, 4)
+	paint(button, UITheme.Button(kind))
+	local label = UIKit.Text(button, text, 32)
+	label.AnchorPoint = Vector2.new(0.5, 0.5)
+	label.Position = UDim2.fromScale(0.5, 0.43)
+	label.Size = UDim2.fromScale(0.9, 0.62)
+	local outline = Instance.new("UIStroke")
+	outline.Thickness = 2.5
+	outline.Color = UITheme.Ink
+	outline.Parent = label
+	local scale = Instance.new("UIScale")
+	scale.Parent = button
+	button:GetPropertyChangedSignal("GuiState"):Connect(function()
+		local goal = if GuiService.ReducedMotionEnabled then 1
+			elseif button.GuiState == Enum.GuiState.Press then 0.93
+			elseif button.GuiState == Enum.GuiState.Hover then 1.04
+			else 1
+		TweenService:Create(scale, QUICK, { Scale = goal }):Play()
+	end)
+	button.Activated:Connect(onTap)
+	button.Parent = parent
+	return button, label
+end
+
+function UIKit.SetButton(row: Row, text: string, kind: UITheme.ButtonKind)
+	if row.Button and row.Label then
+		row.Label.Text = text
+		paint(row.Button, UITheme.Button(kind))
+	end
+end
+
+function UIKit.SetBar(row: Row, have: number, need: number)
+	if row.Fill and row.Amount then
+		row.Fill.Size = UDim2.fromScale(math.clamp(have / need, 0, 1), 1)
+		row.Amount.Text = math.min(have, need) .. " / " .. need
+	end
+end
+
+function UIKit.Clear(list: Instance)
+	for _, child in list:GetChildren() do
+		if child:IsA("GuiObject") then
+			child:Destroy()
+		end
+	end
+end
+
+function UIKit.Section(list: Instance, text: string, order: number): TextLabel
+	local label = UIKit.Text(list, text, 32, UITheme.Gold)
+	label.Size = UDim2.new(1, 0, 0, 44)
+	label.TextXAlignment = Enum.TextXAlignment.Left
+	label.LayoutOrder = order
+	return label
+end
+
+-- One line of a window: a tilted icon, a title, small print, and maybe a progress bar and a button.
+function UIKit.Row(list: Instance, order: number, info: RowInfo): Row
+	local frame = Instance.new("Frame")
+	frame.Size = UDim2.new(1, 0, 0, ROW_HEIGHT)
+	frame.LayoutOrder = order
+	round(frame, 16, 4)
+	paint(frame, UITheme.Tier("Common"))
+
+	local tile = Instance.new("Frame")
+	tile.AnchorPoint = Vector2.new(0, 0.5)
+	tile.Position = UDim2.new(0, 14, 0.5, 0)
+	tile.Size = UDim2.fromOffset(76, 76)
+	tile.Rotation = if order % 2 == 0 then 3 else -3
+	round(tile, 18, 3)
+	local _, tagColors = UITheme.Tier("Common")
+	paint(tile, info.Tint or tagColors)
+	tile.Parent = frame
+	local icon = UIKit.Text(tile, info.Icon, 54)
+	icon.AnchorPoint = Vector2.new(0.5, 0.5)
+	icon.Position = UDim2.fromScale(0.5, 0.5)
+	icon.Size = UDim2.fromScale(0.8, 0.8)
+
+	local reserved = 106 + (if info.Button then BUTTON_WIDTH + 28 else 16)
+	local title = UIKit.Text(frame, info.Title, 32)
+	title.Position = UDim2.new(0, 106, 0, 9)
+	title.Size = UDim2.new(1, -reserved, 0, 36)
+	title.TextXAlignment = Enum.TextXAlignment.Left
+	local sub = UIKit.Text(frame, info.Sub, 25, UITheme.Muted)
+	sub.Position = UDim2.new(0, 106, 0, if info.Bar then 42 else 45)
+	sub.Size = UDim2.new(1, -reserved, 0, if info.Bar then 27 else 52)
+	sub.TextWrapped = true
+	sub.TextXAlignment = Enum.TextXAlignment.Left
+	sub.TextYAlignment = Enum.TextYAlignment.Top
+
+	local row: Row = { Frame = frame, Icon = icon, Title = title, Sub = sub }
+	if info.Bar then
+		local bar = Instance.new("Frame")
+		bar.Position = UDim2.new(0, 106, 0, 72)
+		bar.Size = UDim2.new(1, -reserved, 0, 24)
+		bar.BackgroundColor3 = UITheme.Ink
+		round(bar, 10)
+		bar.Parent = frame
+		local fill = Instance.new("Frame")
+		fill.Size = UDim2.fromScale(0, 1)
+		round(fill, 10)
+		paint(fill, UITheme.Button("Go"))
+		fill.Parent = bar
+		local amount = UIKit.Text(bar, "", 22)
+		amount.Size = UDim2.fromScale(1, 1)
+		row.Fill, row.Amount = fill, amount
+	end
+	if info.Button then
+		local button, label = UIKit.Button(frame, "", "Off", info.Button)
+		button.AnchorPoint = Vector2.new(1, 0.5)
+		button.Position = UDim2.new(1, -14, 0.5, 0)
+		button.Size = UDim2.fromOffset(BUTTON_WIDTH, 78)
+		row.Button, row.Label = button, label
+	end
+	frame.Parent = list
+	return row
+end
+
+-- A quest line with a CLAIM button. Returns a function that refreshes it and says if it is ready to claim.
+function UIKit.GoalRow(list: Instance, order: number, goal: any): (any) -> boolean
+	local Goals = require(script.Parent.Goals) :: any
+	local Rewards = require(script.Parent.Rewards) :: any
+	local busy = false
+	local row: Row
+	row = UIKit.Row(list, order, {
+		Icon = if goal.Reward.LookId then "🎨" elseif goal.Reward.BoostBuilds then "⚡" else "💰",
+		Title = goal.Text,
+		Sub = "",
+		Bar = true,
+		Tint = if goal.Paid then UITheme.Button("Reward") else nil,
+		Button = function()
+			if busy then
+				return
+			end
+			busy = true
+			local result = UIKit.Ask("ClaimGoal", goal.Id)
+			busy = false
+			if result then
+				UIKit.Celebrate(result.Reward)
+			end
+		end,
+	})
+	return function(data: any): boolean
+		local ready = Goals.IsReady(data, goal)
+		local claimed = Goals.Claimed(data, goal)[goal.Id] == true
+		row.Sub.Text = (if goal.Paid then "Season Pass: " else "Reward: ") .. Rewards.Text(data, goal.Reward)
+		UIKit.SetBar(row, Goals.Progress(data, goal), goal.Count)
+		UIKit.SetButton(row, if claimed then "DONE" elseif ready then "CLAIM!" elseif goal.Paid and not data.Passes.Season then "🔒 PASS" else "NOT YET", if ready then "Go" else "Off")
+		return ready
+	end
+end
+
+return UIKit

@@ -154,11 +154,13 @@ local function refresh()
 	claimGradient.Color = UITheme.Button(if ready then "Go" else "Off");
 
 	(panel:WaitForChild("TitleLabel") :: TextLabel).Text = "DAY " .. (if ready then nextDay else done);
-	(panel:WaitForChild("RewardLabel") :: TextLabel).Text = if ready then "CLAIM!" else waitText
+	local more = hud:GetAttribute("RewardsReady") == true; -- set by RewardsClient: a gift, spin or overnight build is waiting
+	(panel:WaitForChild("RewardLabel") :: TextLabel).Text = if ready then "CLAIM!" elseif more then "GIFTS!" else waitText
 	panel.Visible = next(data.AppsShipped) ~= nil -- a new player ships an app first
 	local dot = panel:WaitForChild("ReadyDot") :: Frame
-	dot.Visible = ready
+	dot.Visible = ready or more
 end
+hud:GetAttributeChangedSignal("RewardsReady"):Connect(refresh)
 
 local function throwConfetti(cell: Frame, pieces: number)
 	local start = cell.AbsolutePosition + cell.AbsoluteSize / 2 - coinsLayer.AbsolutePosition

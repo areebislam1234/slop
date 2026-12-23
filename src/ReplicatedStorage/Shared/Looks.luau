@@ -1,0 +1,51 @@
+--!strict
+-- Cosmetics: the city outside the window, and the mug. Looks only, never a bonus. Prices are drafts.
+-- Never rename an Id: it is saved in Data.Looks.
+export type Look = {
+	Id: string,
+	Kind: "City" | "Mug",
+	Name: string,
+	Icon: string,
+	Colors: { Color3 }, -- City: the sky from top to bottom. Mug: one color.
+	Cost: number?, -- in VibeCoin
+	From: string?, -- how to earn it, for looks that aren't sold
+}
+
+local hex = Color3.fromHex
+local List: { Look } = {
+	{ Id = "Sunset", Kind = "City", Name = "Sunset City", Icon = "🌇", Colors = { hex("4a1fa8"), hex("a02fc4"), hex("ff5fa8"), hex("ffb07a") }, Cost = 0 },
+	{ Id = "Midnight", Kind = "City", Name = "Midnight City", Icon = "🌙", Colors = { hex("070b2e"), hex("14206b"), hex("27449e"), hex("4a7fd0") }, Cost = 20_000 },
+	{ Id = "Candy", Kind = "City", Name = "Candy City", Icon = "🍭", Colors = { hex("ff7fd0"), hex("ffa8dc"), hex("ffd0e8"), hex("fff0c8") }, Cost = 150_000 },
+	{ Id = "Ocean", Kind = "City", Name = "Ocean City", Icon = "🌊", Colors = { hex("06406e"), hex("0a7fa8"), hex("22c4c4"), hex("b0fff0") }, Cost = 1_000_000 },
+	{ Id = "Morning", Kind = "City", Name = "Fresh Morning", Icon = "🌅", Colors = { hex("4aa8ff"), hex("8fd0ff"), hex("d8f0ff"), hex("fff3c0") }, From = "Finish the First Steps quests" },
+	{ Id = "Aurora", Kind = "City", Name = "Aurora Night", Icon = "🌌", Colors = { hex("0a0f3a"), hex("0f5a6e"), hex("2fd08f"), hex("8a5bff") }, From = "Season Pass, step 10" },
+	{ Id = "Golden", Kind = "City", Name = "Golden City", Icon = "🏆", Colors = { hex("6e2f0a"), hex("c4700f"), hex("ffb52e"), hex("fff0a0") }, From = "Roblox Premium" },
+	{ Id = "Coral", Kind = "Mug", Name = "Coral Mug", Icon = "☕", Colors = { hex("ff7a4d") }, Cost = 0 },
+	{ Id = "Lime", Kind = "Mug", Name = "Lime Mug", Icon = "🍏", Colors = { hex("7de04a") }, Cost = 5_000 },
+	{ Id = "Sky", Kind = "Mug", Name = "Sky Mug", Icon = "💙", Colors = { hex("4fc4ff") }, Cost = 40_000 },
+	{ Id = "Grape", Kind = "Mug", Name = "Grape Mug", Icon = "🍇", Colors = { hex("9b4dff") }, From = "Collect 30 different reviews" },
+	{ Id = "Bubblegum", Kind = "Mug", Name = "Bubblegum Mug", Icon = "🌸", Colors = { hex("ff6fc4") }, From = "Season, step 10" },
+	{ Id = "Sunshine", Kind = "Mug", Name = "Sunshine Mug", Icon = "🌻", Colors = { hex("ffd23f") }, From = "Founder Starter Pack" },
+}
+
+local byId: { [string]: Look } = {}
+for _, look in List do
+	byId[look.Id] = look
+end
+
+local Looks = { List = table.freeze(List), Start = table.freeze({ City = "Sunset", Mug = "Coral" }) }
+
+function Looks.Find(id: string): Look?
+	return byId[id]
+end
+
+-- For ids that are already known to be real.
+function Looks.Get(id: string): Look
+	return byId[id]
+end
+
+function Looks.Owns(data: { Looks: { [string]: boolean }, Premium: boolean }, look: Look): boolean
+	return look.Cost == 0 or data.Looks[look.Id] == true or (look.Id == "Golden" and data.Premium)
+end
+
+return table.freeze(Looks)
