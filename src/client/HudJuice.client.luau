@@ -350,3 +350,24 @@ if guide then
 	guide:GetPropertyChangedSignal("Visible"):Connect(syncGuide)
 	syncGuide()
 end
+
+-- The wallpaper is alive too: code symbols float gently and the city's lights blink.
+if not GuiService.ReducedMotionEnabled then
+	local lights: { Frame } = {}
+	for i, thing in hud:WaitForChild("Wallpaper"):WaitForChild("Art"):GetChildren() do
+		if thing.Name == "Floaty" then
+			local label = thing :: TextLabel
+			local float = TweenInfo.new(2.6 + i % 5 * 0.35, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true)
+			TweenService:Create(label, float, { Position = label.Position - UDim2.fromScale(0, 0.06), Rotation = -label.Rotation }):Play()
+		elseif thing.Name == "Light" then
+			table.insert(lights, thing :: Frame)
+		end
+	end
+	task.spawn(function()
+		while true do
+			task.wait(0.4)
+			local light = lights[coinRng:NextInteger(1, #lights)]
+			light.Visible = not light.Visible
+		end
+	end)
+end

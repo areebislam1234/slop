@@ -1,0 +1,148 @@
+--!strict
+-- The city outside the window behind the player's desk: clouds, hover cars, a blimp, twinkling lights,
+-- and fireworks when an app ships. Looks only. The model is ReplicatedStorage > CityView, built around the monitor's screen.
+local GuiService = game:GetService("GuiService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Cards = require(Shared:WaitForChild("Cards"))
+local Tiers = require(Shared:WaitForChild("Tiers"))
+local BuildCompleted = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("BuildCompleted") :: RemoteEvent
+local desks = workspace:WaitForChild("Office"):WaitForChild("Desks")
+
+local TWINKLE_SECONDS = 0.25
+local SIGN_SECONDS = 6
+local SIGN_TEXTS = { "SHIP IT!", "BEEP BOOP!", "HI, BUILDER!", "NO BUGS!", "NICE APP!", "ZOOM ZOOM!" }
+local FIREWORK_COLORS = { Color3.fromHex("22c1ff"), Color3.fromHex("ff4fc8"), Color3.fromHex("ff9a3d"), Color3.fromHex("9b6bff") }
+
+local city = ReplicatedStorage:WaitForChild("CityView"):Clone() :: Model
+local origin = city:WaitForChild("Origin") :: BasePart -- the middle of the monitor's screen; +Z is toward the player
+local rng = Random.new()
+
+-- Things that cross the view: each drives along X and comes back in on the other side.
+type Mover = { Model: Model, Start: CFrame, Speed: number, Edge: number, Bob: number, Phase: number }
+local movers: { Mover } = {}
+local function addMover(model: Model, speed: number, bob: number)
+	local start = origin.CFrame:ToObjectSpace(model:GetPivot())
+	if speed < 0 then
+		start *= CFrame.Angles(0, math.pi, 0) -- nose first
+	end
+	-- Past the edge of the view at that distance, even on a wide screen.
+	table.insert(movers, { Model = model, Start = start, Speed = speed, Edge = -start.Z * 1.5 + 12, Bob = bob, Phase = rng:NextNumber(0, 6) })
+end
+
+local cars = 0
+for _, child in city:GetChildren() do
+	if child.Name == "Car" then
+		cars += 1
+		addMover(child :: Model, (if cars % 2 == 0 then -1 else 1) * rng:NextNumber(3.5, 6), 0.25)
+	elseif child.Name == "Cloud" then
+		addMover(child :: Model, rng:NextNumber(0.5, 1.1), 0)
+	elseif child.Name == "Blimp" then
+		addMover(child :: Model, 1.8, 0.6)
+	end
+end
+
+local function animate()
+	local clock = 0
+	RunService.Heartbeat:Connect(function(dt)
+		clock += dt
+		for _, mover in movers do
+			local x = (mover.Start.X + mover.Speed * clock + mover.Edge) % (mover.Edge * 2) - mover.Edge
+			local y = mover.Start.Y + math.sin(clock * 1.3 + mover.Phase) * mover.Bob
+			mover.Model:PivotTo(origin.CFrame * CFrame.new(x, y, mover.Start.Z) * mover.Start.Rotation)
+		end
+	end)
+
+	task.spawn(function() -- lights go off and on around town
+		local windows = city:WaitForChild("Windows"):GetChildren()
+		while true do
+			local window = windows[rng:NextInteger(1, #windows)] :: BasePart
+			window.Transparency = 1 - window.Transparency
+			task.wait(TWINKLE_SECONDS)
+		end
+	end)
+	task.spawn(function()
+		local label = (city :: any).Blimp.Sign.SurfaceGui.TextLabel :: TextLabel
+		local i = 1
+		while true do
+			label.Text = SIGN_TEXTS[i]
+			i = i % #SIGN_TEXTS + 1
+			task.wait(SIGN_SECONDS)
+		end
+	end)
+end
+
+local function makeFirework(): (Attachment, ParticleEmitter)
+	local spot = Instance.new("Attachment")
+	spot.Parent = origin
+	local sparks = Instance.new("ParticleEmitter")
+	sparks.Enabled = false
+	sparks.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	sparks.LightEmission = 0.4 -- more would wash the colors out to white
+	sparks.Lifetime = NumberRange.new(0.9, 1.5)
+	sparks.Speed = NumberRange.new(5, 9)
+	sparks.SpreadAngle = Vector2.new(180, 180)
+	sparks.Drag = 2.5
+	sparks.Acceleration = Vector3.new(0, -2, 0)
+	sparks.Size = NumberSequence.new(1.1, 0)
+	sparks.Parent = spot
+	return spot, sparks
+end
+local fireworks: { { Spot: Attachment, Sparks: ParticleEmitter } } = {}
+for _ = 1, 4 do
+	local spot, sparks = makeFirework()
+	table.insert(fireworks, { Spot = spot, Sparks = sparks })
+end
+
+-- Bigger shows for rarer apps. They go off beside the monitor, where the player can see them.
+local function celebrate(tierOrder: number)
+	local depth = 26
+	for i = 1, math.min(2 + tierOrder, 10) do
+		local firework = fireworks[(i - 1) % #fireworks + 1]
+		local side = if i % 2 == 0 then 1 else -1
+		firework.Spot.Position = Vector3.new(side * depth * rng:NextNumber(0.8, 1.05), depth * rng:NextNumber(0.15, 0.38), -depth)
+		firework.Sparks.Color = ColorSequence.new(FIREWORK_COLORS[rng:NextInteger(1, #FIREWORK_COLORS)])
+		firework.Sparks:Emit(45)
+		task.wait(rng:NextNumber(0.2, 0.4))
+	end
+end
+
+-- The window belongs to the desk the player sits at, which is Desk01 if every desk is taken.
+local openWall: BasePart? = nil
+local function moveToMyDesk()
+	local desk = desks:WaitForChild("Desk01")
+	for _, other in desks:GetChildren() do
+		if other:GetAttribute("OwnerUserId") == Players.LocalPlayer.UserId then
+			desk = other
+		end
+	end
+	if openWall then
+		openWall.Transparency = 0
+	end
+	local wall = desk:WaitForChild("Decor"):WaitForChild("BackWall") :: BasePart
+	wall.Transparency = 1
+	openWall = wall
+	city:PivotTo((desk:WaitForChild("Screen") :: BasePart).CFrame)
+end
+for _, desk in desks:GetChildren() do
+	desk:GetAttributeChangedSignal("OwnerUserId"):Connect(moveToMyDesk)
+end
+moveToMyDesk()
+city.Parent = workspace
+
+if not GuiService.ReducedMotionEnabled then
+	animate()
+	BuildCompleted.OnClientEvent:Connect(function(result: any)
+		if result.Payout == 0 then
+			return
+		end
+		for _, card in Cards do
+			if card.Id == result.CardId then
+				celebrate(Tiers[card.Tier].Order)
+			end
+		end
+	end)
+end

@@ -122,6 +122,8 @@ StartTime and EndTime use `workspace:GetServerTimeNow()`. Compare them with that
 - Desk attribute `OwnerUserId` (number): the owner's UserId, or 0 if free. Set by the server.
 - There is no character: `Players.CharacterAutoLoads` is off. The camera sits at the player's own desk, facing `DeskXX > Screen`, and the HUD is drawn on that screen.
 - `DeskXX > Decor` (lamp, mug, plant, duck, notes) is only for looks. `BuildPrompt` was removed.
+- The view out of the window is `ReplicatedStorage > CityView` (a model built around the monitor's screen, kept in Studio only). `StarterPlayerScripts > CityView` puts a copy behind the player's own desk, hides that desk's `Decor > BackWall`, and runs the clouds, cars, blimp, lights and fireworks. Rarer apps get bigger fireworks. All of it is still when reduced motion is on.
+- The game is for 12 players per server, one per desk. That limit is a setting on Roblox, not in the code.
 - If all 12 desks are taken, extra players get no desk but can still build.
 
 ## HUD (StarterGui, never read by the server)
@@ -131,7 +133,7 @@ Roblox does not copy StarterGui without a character, so `Main` copies everything
 | Path | What it is |
 |---|---|
 | TycoonHUD (SurfaceGui) | Drawn on the monitor. Fixed 1280 x 720 canvas on every device. TycoonClient sets `Adornee`. |
-| TycoonHUD > Wallpaper | Desktop background |
+| TycoonHUD > Wallpaper | Desktop background. `Art` holds the city, stars and floating symbols; HudJuice moves them. Keep it dimmer than the panels. |
 | TycoonHUD > RebirthPanel | Rebirth count and progress to the next rebirth. Tap it to open RebirthWindow. |
 | TycoonHUD > RebirthWindow | What a rebirth gives, keeps and resets, plus the token perks (`StarterPlayerScripts > RebirthClient`) |
 | TycoonHUD > UpgradesWindow | The three upgrades (`StarterPlayerScripts > UpgradeClient`). Opened by `SideLeft > UpgradesButton`; its ReadyDot shows when one is affordable. |
@@ -229,7 +231,7 @@ Played while an app builds, in `TycoonHUD > BugPanel` (`StarterPlayerScripts > B
 - If a save can't load, the player is kicked with a friendly message. They never start over by accident.
 - New data keys: add them to `Profile.New()`. Old saves get the start value. Never rename a key.
 - `ServerScriptService > Tests` checks saving and rebirth. How to run it is at the top of the script.
-- `studio-backup/*.rbxm` are copies of what lives only in Studio (screens, office, pets, sounds, remotes). To restore one, drag it into Studio.
+- `studio-backup/*.rbxm` are copies of what lives only in Studio (screens, office, city, pets, sounds, remotes). To restore one, drag it into Studio.
 
 ## Upgrades
 Bought with VibeCoin, one level at a time. All numbers are drafts.
