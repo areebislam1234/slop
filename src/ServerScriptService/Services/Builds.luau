@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Services = script.Parent
 local Catalog = require(Services.Catalog)
+local Offers = require(Services.Offers)
 local Payout = require(Services.Payout)
 local PlayerData = require(Services.PlayerData)
 local Unlocks = require(Services.Unlocks)
@@ -61,6 +62,9 @@ function Builds.Request(player: Player, cardId: unknown): RequestResult
 	if not Unlocks.IsUnlocked(data, card) then
 		return { Ok = false, Reason = "CardLocked" }
 	end
+	if not table.find(Offers.Get(player), card.Id) then
+		return { Ok = false, Reason = "NotOffered" }
+	end
 	if #active >= data.AppSlots then
 		return { Ok = false, Reason = "NoFreeSlot" }
 	end
@@ -76,6 +80,7 @@ function Builds.Request(player: Player, cardId: unknown): RequestResult
 	}
 	table.insert(active, build)
 	task.delay(seconds, finish, player, build)
+	Offers.Deal(player)
 	return { Ok = true, Build = build }
 end
 

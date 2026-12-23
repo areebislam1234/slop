@@ -1,0 +1,60 @@
+# design/ui-style.md: How every HUD should look and feel
+
+For Gemini and any other AI that builds UI. Claude reviews and polishes the result.
+Rules for every task: Luau only, built-in APIs only, server decides money, SFX only (no music), kid-friendly.
+
+## The idea
+The player is sitting at a computer. There is no character and no walking around.
+Four random prompts are already on the screen. Pick one, watch it build, read the review, and the next four appear on their own.
+
+- Never make the player press a button just to reach the prompts.
+- One thing on screen at a time: prompts, then progress, then review.
+- The taskbar at the bottom is always there. It holds VibeCoin and Slots.
+
+## Color tells the player where to look
+Keep most of the screen quiet so the one bright thing wins. Each color has one job.
+
+| Color | Means | Never use it for |
+|---|---|---|
+| Green | Go, or coins gained | Decoration |
+| Gold | VibeCoin: amounts, and an unlock you can afford | Plain labels |
+| Purple | Rare card | Common cards |
+| Red | Close, or "not yet" flash | Anything good |
+| Gray | Can't do this yet | Something tappable now |
+| Charcoal and slate | Panels, Common cards, taskbar | |
+
+The title bar changes with the moment, so the mood changes too:
+- Choosing: blue to violet (calm, curious)
+- Working: orange (energy)
+- Reward: gold (celebration)
+
+Quick test: squint at a screenshot. The first thing you notice must be the next thing to do. If two things compete, make one quieter.
+
+## Shapes and text
+- Charcoal panel, thick near-black outline, small rounded corners.
+- Bright title strip with a diagonal shine.
+- Buttons have a darker lip along the bottom so they look 3D.
+- Heavy white text with a dark outline. Tilt badges and icons a few degrees for personality.
+- Never rely on color alone. Add a word or an icon (lock, price, stars).
+
+## Building it
+- Take colors from `ReplicatedStorage > Shared > UITheme`. Do not type new color values into scripts.
+  - `UITheme.Button("Go" | "Reward" | "Stop" | "Off")`: UIGradient, Rotation 90
+  - `UITheme.Header("Choose" | "Working" | "Reward")`: UIGradient, Rotation 0
+- A frame with a UIGradient needs a white BackgroundColor3, or the colors turn dark.
+- A UIGradient on a TextButton also tints its text. Put the text in a child TextLabel.
+- Size with Scale, and cap it with UISizeConstraint and UITextSizeConstraint.
+- Keep existing object names. Scripts find them by name (see contract.md).
+- Motion lives in `TycoonHUD > HudJuice`: pop in when shown, squish when pressed. Turn it off when `GuiService.ReducedMotionEnabled` is true.
+
+## Fun, not tricks
+Players should come back because the prompts and reviews are funny, builds are quick, and the next unlock is close.
+- No fake timers, fake sales, or "Limited time!" pressure.
+- No paid spins or paid random items.
+- Show the real payout range and the chance of 0.
+- Every prompt is funny, kid-friendly and about 40 characters long.
+
+## Done when
+- It fits on an iPhone 7 in Studio's device emulator with no cut-off text.
+- It passes the squint test.
+- A full loop (prompt, build, review, next prompts) runs with no errors in Output.

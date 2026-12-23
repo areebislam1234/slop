@@ -1,4 +1,5 @@
 --!strict
+local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -7,7 +8,7 @@ local TweenService = game:GetService("TweenService")
 
 local LOCAL_PLAYER = Players.LocalPlayer
 local REMOTE_WAIT_SECONDS = 5
-local TOAST_HOLD_SECONDS = 4.5
+local REVIEW_SECONDS = 8 -- then the next prompts appear on their own
 local GET_STATE_MAX_ATTEMPTS = 30
 local COIN_SFX_DELAY_SECONDS = 0.12
 
@@ -45,6 +46,7 @@ type CardMeta = {
 	rarity: string,
 	buildTimeSeconds: number,
 	unlockCost: number,
+	prompt: string,
 }
 
 type FooterStyle = {
@@ -53,22 +55,12 @@ type FooterStyle = {
 	textColor: Color3,
 }
 
-local AFFORDABLE_GRADIENT = ColorSequence.new({
-	ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 228, 92)),
-	ColorSequenceKeypoint.new(0.82, Color3.fromRGB(240, 168, 28)),
-	ColorSequenceKeypoint.new(0.825, Color3.fromRGB(168, 96, 12)),
-	ColorSequenceKeypoint.new(1, Color3.fromRGB(168, 96, 12)),
-})
-
-local ZERO_PAYOUT_GRADIENT = ColorSequence.new({
-	ColorSequenceKeypoint.new(0, Color3.fromRGB(120, 134, 164)),
-	ColorSequenceKeypoint.new(0.82, Color3.fromRGB(82, 94, 122)),
-	ColorSequenceKeypoint.new(0.825, Color3.fromRGB(50, 58, 78)),
-	ColorSequenceKeypoint.new(1, Color3.fromRGB(50, 58, 78)),
-})
-
-local FLASH_OK_COLOR = Color3.fromRGB(76, 232, 118)
-local FLASH_WARN_COLOR = Color3.fromRGB(255, 92, 108)
+-- All HUD colors come from Shared.UITheme; see design/ui-style.md.
+local UITheme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UITheme"))
+local AFFORDABLE_GRADIENT = UITheme.Button("Reward")
+local ZERO_PAYOUT_GRADIENT = UITheme.Button("Off")
+local FLASH_OK_COLOR = UITheme.Good
+local FLASH_WARN_COLOR = UITheme.Bad
 
 local function formatNumber(amount: number): string
 	local rounded = math.floor(amount + 0.5)
@@ -105,8 +97,6 @@ local slotsLabel = topBar:WaitForChild("SlotsBadge"):WaitForChild("SlotsLabel") 
 local openPickerButton = hud:WaitForChild("OpenPickerButton") :: TextButton
 
 local cardPickerFrame = hud:WaitForChild("CardPickerFrame") :: Frame
-local pickerHeader = cardPickerFrame:WaitForChild("Header") :: Frame
-local closeButton = pickerHeader:WaitForChild("CloseButton") :: TextButton
 local cardsGrid = cardPickerFrame:WaitForChild("CardsGrid") :: Frame
 
 local buildProgressFrame = hud:WaitForChild("BuildProgressFrame") :: Frame
@@ -140,10 +130,58 @@ if not sfxFolder then
 	warn("[TycoonClient] SoundService.SFX folder not found; continuing muted.")
 end
 
+type SfxProfile = {
+	pitchMin: number,
+	pitchMax: number,
+	volMin: number,
+	volMax: number,
+	minDelta: number,
+}
+
+local SFX_PROFILES: { [string]: SfxProfile } = {
+	ButtonClick = { pitchMin = 0.90, pitchMax = 1.12, volMin = 0.88, volMax = 1.04, minDelta = 0.05 },
+	BuildComplete = { pitchMin = 0.95, pitchMax = 1.07, volMin = 0.92, volMax = 1.04, minDelta = 0.03 },
+	CoinChaChing = { pitchMin = 0.93, pitchMax = 1.10, volMin = 0.90, volMax = 1.05, minDelta = 0.04 },
+}
+
+local sfxRng = Random.new()
+local lastSfxPitch: { [Sound]: number } = {}
+
 local function playSfx(sound: Sound?)
-	if sound and sound:IsA("Sound") then
-		sound:Play()
+	if not sound or not sound:IsA("Sound") then
+		return
 	end
+	local profile = SFX_PROFILES[sound.Name]
+	if not profile then
+		sound:Play()
+		return
+	end
+
+	-- Avoid repeating nearly the same pitch twice in a row on rapid taps.
+	local prev = lastSfxPitch[sound]
+	local pitch = sfxRng:NextNumber(profile.pitchMin, profile.pitchMax)
+	if prev then
+		for _ = 1, 5 do
+			if math.abs(pitch - prev) >= profile.minDelta then
+				break
+			end
+			pitch = sfxRng:NextNumber(profile.pitchMin, profile.pitchMax)
+		end
+	end
+	lastSfxPitch[sound] = pitch
+
+	-- Clone so overlapping taps don't cut off or bend pitches of sounds already playing.
+	local instance = sound:Clone()
+	instance.PlaybackSpeed = pitch
+	instance.Volume = sound.Volume * sfxRng:NextNumber(profile.volMin, profile.volMax)
+	instance.Parent = sound.Parent
+	instance:Play()
+
+	local fallbackSeconds = if sound.TimeLength > 0 then (sound.TimeLength / pitch) + 1 else 5
+	Debris:AddItem(instance, fallbackSeconds)
+	instance.Ended:Once(function()
+		instance:Destroy()
+	end)
 end
 
 local modulesFolder = ReplicatedStorage:WaitForChild("Modules", REMOTE_WAIT_SECONDS)
@@ -179,6 +217,7 @@ if cardConfig and typeof(cardConfig.Cards) == "table" then
 			rarity = entry.rarity,
 			buildTimeSeconds = entry.buildTimeSeconds,
 			unlockCost = 0,
+			prompt = entry.name,
 		}
 	end
 end
@@ -188,6 +227,7 @@ if sharedCardsData then
 		local meta = cardMetaById[entry.Id]
 		if meta then
 			meta.unlockCost = tonumber(entry.UnlockCost) or 0
+			meta.prompt = entry.Prompt or meta.name
 		end
 	end
 end
@@ -202,6 +242,7 @@ local unlockCardRemote = waitForChildOfClass(remotesFolder, "UnlockCard", "Remot
 local getStateRemote = waitForChildOfClass(remotesFolder, "GetState", "RemoteFunction", "GetState") :: RemoteFunction?
 local dataChangedRemote = waitForChildOfClass(remotesFolder, "DataChanged", "RemoteEvent", "DataChanged") :: RemoteEvent?
 local buildCompletedRemote = waitForChildOfClass(remotesFolder, "BuildCompleted", "RemoteEvent", "BuildCompleted") :: RemoteEvent?
+local offerChangedRemote = waitForChildOfClass(remotesFolder, "OfferChanged", "RemoteEvent", "OfferChanged") :: RemoteEvent?
 
 -- Mirror of server state for display only; server remains authoritative for all currency and unlocks.
 local playerData: PlayerData = {
@@ -213,8 +254,10 @@ local activeBuilds: { [number]: BuildInfo } = {}
 local cardButtons: { [string]: TextButton } = {}
 local baseStrokeColors: { [TextButton]: Color3 } = {}
 local baseLockedStyles: { [string]: FooterStyle } = {}
-local unlockedFooterStyle: FooterStyle? = nil
 local inFlightByCard: { [string]: boolean } = {}
+local offer: { string } = {} -- card ids the server dealt, in display order
+local reviewOpen = false
+local reviewCount = 0
 
 local activeDisplayBuildId: number? = nil
 local progressTween: Tween? = nil
@@ -228,7 +271,6 @@ local toastEnterPosition = UDim2.new(
 	toastRestPosition.Y.Offset
 )
 local toastTween: Tween? = nil
-local toastSequence = 0
 
 local function captureFooterStyle(button: TextButton): FooterStyle?
 	local footer = button:FindFirstChild("FooterStrip")
@@ -315,29 +357,34 @@ local function countActiveBuilds(): number
 	return count
 end
 
+local function showOfferedCards()
+	for cardId, button in pairs(cardButtons) do
+		local index = table.find(offer, cardId)
+		button.Visible = index ~= nil
+		button.LayoutOrder = index or 0
+	end
+end
+
+-- One thing on screen at a time: the review, then the prompts, then the progress bar.
+local function syncPanelVisibility()
+	local activeCount = countActiveBuilds()
+	local showPicker = not reviewOpen and #offer > 0 and activeCount < math.max(1, playerData.AppSlots)
+	if showPicker and not cardPickerFrame.Visible then
+		showOfferedCards()
+	end
+	cardPickerFrame.Visible = showPicker
+	openPickerButton.Visible = reviewOpen
+	buildProgressFrame.Visible = not reviewOpen and not showPicker and activeCount > 0
+end
+
 local function dismissReviewToast()
-	toastSequence += 1
+	reviewOpen = false
 	if toastTween then
 		toastTween:Cancel()
 		toastTween = nil
 	end
 	reviewToastFrame.Visible = false
 	reviewToastFrame.Position = toastRestPosition
-end
-
-local function syncPanelVisibility()
-	local pickerOpen = cardPickerFrame.Visible
-	local hasActiveBuild = countActiveBuilds() > 0
-	-- OpenPickerButton and BuildProgressFrame share the bottom anchor, so only one shows at a time.
-	openPickerButton.Visible = (not pickerOpen) and (not hasActiveBuild)
-	buildProgressFrame.Visible = (not pickerOpen) and hasActiveBuild
-	if pickerOpen then
-		dismissReviewToast()
-	end
-end
-
-local function setPickerOpen(isOpen: boolean)
-	cardPickerFrame.Visible = isOpen
 	syncPanelVisibility()
 end
 
@@ -367,17 +414,14 @@ local function refreshCardStates()
 			lockIcon.Visible = not unlocked
 		end
 
-		if unlocked then
-			if unlockedFooterStyle then
-				applyFooterStyle(button, unlockedFooterStyle)
-			end
-			actionLabel.Text = "BUILD!"
-		else
+		-- Tapping a free prompt just sends it, so only locked ones show a price strip.
+		footer.Visible = not unlocked
+		if not unlocked then
 			local cost = getCardUnlockCost(cardId)
 			local lockedStyle = baseLockedStyles[cardId]
 			if balance >= cost then
 				applyFooterStyle(button, {
-					bgColor = Color3.fromRGB(240, 168, 28),
+					bgColor = Color3.new(1, 1, 1),
 					gradient = AFFORDABLE_GRADIENT,
 					textColor = Color3.fromRGB(255, 255, 255),
 				})
@@ -460,9 +504,6 @@ local function showNextActiveBuildOrHide()
 end
 
 local function showReviewToast(payload: BuildCompletedPayload)
-	toastSequence += 1
-	local currentToken = toastSequence
-
 	local payout = tonumber(payload.Payout) or 0
 	local review = payload.Review or {}
 	local author = review.Author or "Happy User"
@@ -482,7 +523,7 @@ local function showReviewToast(payload: BuildCompletedPayload)
 		end
 		payoutLabel.Text = "+" .. formatNumber(payout) .. " VibeCoin"
 	else
-		payoutBadge.BackgroundColor3 = Color3.fromRGB(82, 94, 122)
+		payoutBadge.BackgroundColor3 = Color3.new(1, 1, 1)
 		payoutLabel.TextColor3 = Color3.fromRGB(226, 234, 248)
 		if payoutBadgeGradient then
 			payoutBadgeGradient.Color = ZERO_PAYOUT_GRADIENT
@@ -505,26 +546,12 @@ local function showReviewToast(payload: BuildCompletedPayload)
 	)
 	toastTween:Play()
 
-	task.delay(TOAST_HOLD_SECONDS, function()
-		if toastSequence ~= currentToken then
-			return
+	reviewCount += 1
+	local thisReview = reviewCount
+	task.delay(REVIEW_SECONDS, function()
+		if reviewOpen and reviewCount == thisReview then
+			dismissReviewToast()
 		end
-		if toastTween then
-			toastTween:Cancel()
-		end
-		local hideTween = TweenService:Create(
-			reviewToastFrame,
-			TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
-			{ Position = toastEnterPosition }
-		)
-		toastTween = hideTween
-		hideTween.Completed:Once(function(playbackState)
-			if toastSequence == currentToken and playbackState == Enum.PlaybackState.Completed then
-				reviewToastFrame.Visible = false
-				reviewToastFrame.Position = toastRestPosition
-			end
-		end)
-		hideTween:Play()
 	end)
 end
 
@@ -539,6 +566,7 @@ local function applyServerData(rawData: any)
 	}
 	refreshTopBar()
 	refreshCardStates()
+	syncPanelVisibility()
 end
 
 local function handleCardTap(cardId: string, button: TextButton)
@@ -589,9 +617,9 @@ local function handleCardTap(cardId: string, button: TextButton)
 		local build = result.Build :: BuildInfo
 		activeBuilds[build.BuildId] = build
 		refreshTopBar()
-		cardPickerFrame.Visible = false
+		showOfferedCards()
 		startBuildProgress(build)
-	elseif result.Reason == "NoFreeSlot" or result.Reason == "CardLocked" then
+	elseif result.Reason == "NoFreeSlot" or result.Reason == "CardLocked" or result.Reason == "NotOffered" then
 		flashCardStroke(button, FLASH_WARN_COLOR)
 	else
 		warn("[TycoonClient] RequestBuild rejected:", result.Reason)
@@ -611,17 +639,14 @@ for _, child in ipairs(cardsGrid:GetChildren()) do
 
 		local unlockAttr = child:GetAttribute("UnlockCost")
 		local style = captureFooterStyle(child)
-		if style then
-			if typeof(unlockAttr) == "number" and unlockAttr > 0 then
-				baseLockedStyles[cardId] = style
-			elseif not unlockedFooterStyle then
-				unlockedFooterStyle = style
-			end
+		if style and typeof(unlockAttr) == "number" and unlockAttr > 0 then
+			baseLockedStyles[cardId] = style
 		end
 
 		local titleLabel = child:FindFirstChild("CardTitle")
 		if titleLabel and titleLabel:IsA("TextLabel") then
-			titleLabel.Text = getCardDisplayName(cardId)
+			local meta = cardMetaById[cardId]
+			titleLabel.Text = if meta then meta.prompt else cardId
 		end
 
 		child.Activated:Connect(function()
@@ -632,12 +657,7 @@ end
 
 openPickerButton.Activated:Connect(function()
 	playSfx(buttonClickSfx)
-	setPickerOpen(true)
-end)
-
-closeButton.Activated:Connect(function()
-	playSfx(buttonClickSfx)
-	setPickerOpen(false)
+	dismissReviewToast()
 end)
 
 reviewToastFrame.Visible = false
@@ -654,6 +674,20 @@ if dataChangedRemote then
 	end)
 end
 
+if offerChangedRemote then
+	offerChangedRemote.OnClientEvent:Connect(function(newOffer: any)
+		if typeof(newOffer) ~= "table" then
+			return
+		end
+		offer = newOffer
+		-- A tapped card is still waiting on the server, so don't swap the cards under the player's finger.
+		if next(inFlightByCard) == nil then
+			showOfferedCards()
+			syncPanelVisibility()
+		end
+	end)
+end
+
 if buildCompletedRemote then
 	buildCompletedRemote.OnClientEvent:Connect(function(result: any)
 		if typeof(result) ~= "table" then
@@ -663,6 +697,7 @@ if buildCompletedRemote then
 		if payload.BuildId ~= nil then
 			activeBuilds[payload.BuildId] = nil
 		end
+		reviewOpen = true
 		refreshTopBar()
 
 		if payload.BuildId == activeDisplayBuildId or activeDisplayBuildId == nil then
@@ -687,6 +722,10 @@ if getStateRemote then
 				return getStateRemote:InvokeServer()
 			end)
 			if ok and typeof(state) == "table" then
+				if typeof(state.Offer) == "table" then
+					offer = state.Offer
+					showOfferedCards()
+				end
 				if state.Data then
 					applyServerData(state.Data)
 				end
@@ -706,45 +745,3 @@ if getStateRemote then
 		warn("[TycoonClient] GetState returned nil after repeated attempts.")
 	end)
 end
-
--- Client enables only its own desk's BuildPrompt per contract.md; server never listens to it.
-local function bindDeskPrompt(desk: Instance)
-	local monitor = desk:FindFirstChild("Monitor") or desk:WaitForChild("Monitor", 10)
-	if not monitor then
-		return
-	end
-	local prompt = monitor:FindFirstChild("BuildPrompt") or monitor:WaitForChild("BuildPrompt", 10)
-	if not prompt or not prompt:IsA("ProximityPrompt") then
-		return
-	end
-
-	local function syncPrompt()
-		prompt.Enabled = desk:GetAttribute("OwnerUserId") == LOCAL_PLAYER.UserId
-	end
-
-	syncPrompt()
-	desk:GetAttributeChangedSignal("OwnerUserId"):Connect(syncPrompt)
-	prompt.Triggered:Connect(function()
-		if desk:GetAttribute("OwnerUserId") == LOCAL_PLAYER.UserId then
-			playSfx(buttonClickSfx)
-			setPickerOpen(true)
-		end
-	end)
-end
-
-task.spawn(function()
-	local office = workspace:WaitForChild("Office", 10)
-	if not office then
-		return
-	end
-	local desks = office:WaitForChild("Desks", 10)
-	if not desks then
-		return
-	end
-	for _, desk in ipairs(desks:GetChildren()) do
-		task.spawn(bindDeskPrompt, desk)
-	end
-	desks.ChildAdded:Connect(function(desk)
-		task.spawn(bindDeskPrompt, desk)
-	end)
-end)

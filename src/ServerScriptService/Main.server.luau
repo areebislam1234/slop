@@ -2,10 +2,12 @@
 -- Starts the server: sets up players and answers the client's remotes.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local StarterGui = game:GetService("StarterGui")
 
 local Services = script.Parent.Services
 local Builds = require(Services.Builds)
 local Desks = require(Services.Desks)
+local Offers = require(Services.Offers)
 local PlayerData = require(Services.PlayerData)
 local RateLimiter = require(Services.RateLimiter)
 local Unlocks = require(Services.Unlocks)
@@ -20,17 +22,27 @@ local function addPlayer(player: Player)
 	PlayerData.Load(player)
 	Builds.AddPlayer(player)
 	Desks.Assign(player)
+	Offers.Deal(player)
+
+	-- Roblox only copies StarterGui when a character spawns, and Players.CharacterAutoLoads is off.
+	local playerGui = player:WaitForChild("PlayerGui")
+	for _, gui in StarterGui:GetChildren() do
+		if not playerGui:FindFirstChild(gui.Name) then
+			gui:Clone().Parent = playerGui
+		end
+	end
 end
 
 Players.PlayerAdded:Connect(addPlayer)
 Players.PlayerRemoving:Connect(function(player: Player)
 	Builds.RemovePlayer(player)
 	Desks.Release(player)
+	Offers.RemovePlayer(player)
 	PlayerData.Unload(player)
 	RateLimiter.RemovePlayer(player)
 end)
 for _, player in Players:GetPlayers() do
-	addPlayer(player)
+	task.spawn(addPlayer, player)
 end
 
 Remotes.RequestBuild.OnServerInvoke = function(player: Player, cardId: unknown)
@@ -53,5 +65,5 @@ Remotes.GetState.OnServerInvoke = function(player: Player)
 	if not data or not RateLimiter.Allow(player, "GetState") then
 		return nil
 	end
-	return { Data = data, ActiveBuilds = Builds.GetActive(player) }
+	return { Data = data, ActiveBuilds = Builds.GetActive(player), Offer = Offers.Get(player) }
 end
