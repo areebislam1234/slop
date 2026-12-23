@@ -86,7 +86,7 @@ if rebirthOpen and rebirthOpen:IsA("GuiButton") then
 	react(rebirthOpen, rebirthPanel :: GuiObject)
 end
 
-for _, winName in { "ShopWindow", "PassesWindow", "PetsWindow", "RebirthWindow" } do
+for _, winName in { "ShopWindow", "PassesWindow", "PetsWindow", "RebirthWindow", "WelcomeBackWindow", "StreakWindow", "ClaimWindow", "WheelWindow" } do
 	local win = hud:FindFirstChild(winName)
 	if win and win:IsA("GuiObject") then
 		popWhenShown(win, 0.85)
@@ -96,10 +96,10 @@ for _, winName in { "ShopWindow", "PassesWindow", "PetsWindow", "RebirthWindow" 
 			local glyph = closeBtn:FindFirstChild("Glyph")
 			react(closeBtn, if glyph and glyph:IsA("GuiObject") then glyph else closeBtn)
 		end
-		if winName == "RebirthWindow" then
+		if winName == "RebirthWindow" or winName == "WelcomeBackWindow" or winName == "StreakWindow" or winName == "ClaimWindow" or winName == "WheelWindow" then
 			local body = win:FindFirstChild("Body")
 			if body then
-				for _, child in body:GetChildren() do
+				for _, child in body:GetDescendants() do
 					if child:IsA("GuiButton") then
 						react(child, child)
 					end

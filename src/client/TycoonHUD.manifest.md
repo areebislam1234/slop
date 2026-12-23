@@ -744,6 +744,17 @@ Exported from Studio place `speedyo565's Place` (placeId `847972087`, universeId
 | `LockedBump` | `rbxassetid://9125746460` | 0.45 | 0.78 | `false` |
 | `PetVoice` | `rbxasset://sounds/electronicpingshort.wav` | 0.24 | 1.00 | `false` |
 | `PetConfused` | `rbxasset://sounds/electronicpingshort.wav` | 0.18 | 0.85 | `false` |
+| `PetTalk` | `rbxasset://sounds/electronicpingshort.wav` | 0.16 | 1.00 | `false` |
+| `BugSquash` | `rbxasset://sounds/Kerplunk.wav` | 0.35 | 1.00 | `false` |
+| `WheelTick` | `rbxasset://sounds/electronicpingshort.wav` | 0.14 | 1.65 | `false` |
+| `StreakClaim` | `rbxassetid://134959003375403` | 0.52 | 1.12 | `false` |
+
+## Phase 2 Step 2 Hidden Windows (`StarterGui > TycoonHUD`, all `Visible = false`)
+
+- `WelcomeBackWindow` (`Frame`, `ZIndex=4`, `UITheme.Header("Reward")`) — offline earnings card, mini rebirth & next-unlock goals, green `ClaimButton`.
+- `StreakWindow` (`Frame`, `ZIndex=4`, `UITheme.Header("Choose")`) — 7-day calendar (`Day1`–`Day7`, `Day1` golden `V` coin badge, `Day3`/`Day7` `BadgeTag`, `Day7` Rare purple card), `TomorrowLabel`, `ClaimButton`.
+- `ClaimWindow` (`Frame`, `ZIndex=4`, `UITheme.Header("Choose")`) — 4 gift tiers (`Tier15m`, `Tier30m`, `Tier1h`, `Tier6h`, `Tier15m` golden `V` coin badge, `--:--` initial buttons).
+- `WheelWindow` (`Frame`, `ZIndex=4`, `UITheme.Header("Reward")`) — 8-slice daily spin wheel (`WheelDisc.Slice1`–`Slice8`, `V` coin glyphs), `Pointer`, `InfoPanel.{StatusLabel, SpinButton}`.
 
 ## ReplicatedStorage > Modules, Shared, Pets & Remotes
 
