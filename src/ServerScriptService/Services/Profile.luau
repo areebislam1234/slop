@@ -91,6 +91,7 @@ export type Data = {
 	Passes: { [string]: boolean }, -- the same
 	PassGifts: { [string]: boolean }, -- one-time contents already given
 	ProcessedReceipts: { string }, -- newest last
+	FunnelSteps: { [string]: number }, -- the last step sent for each list in Services.Funnel
 }
 
 local Profile = {}
@@ -177,6 +178,7 @@ function Profile.New(): Data
 		Passes = {},
 		PassGifts = {},
 		ProcessedReceipts = {},
+		FunnelSteps = {},
 	}
 end
 

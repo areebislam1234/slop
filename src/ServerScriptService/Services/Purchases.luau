@@ -16,6 +16,7 @@ local LOAD_WAIT_SECONDS = 30
 local CHECK_TRIES = 5 -- Roblox can take a moment to know about a new pass
 
 local Purchases = {}
+Purchases.OnBought = function(_player: Player) end -- set by Main
 
 -- Gives a product once. Returns nil if this receipt was already handled.
 function Purchases.Deliver(data: PlayerData.Data, product: Products.Product, receiptId: string): boolean?
@@ -48,6 +49,7 @@ local function onReceipt(receipt: any): Enum.ProductPurchaseDecision
 		if product.Id ~= 0 and product.Id == receipt.ProductId then
 			if PlayerData.Change(player, Purchases.Deliver, product, tostring(receipt.PurchaseId)) then
 				PurchaseArrived:FireClient(player, product.Key)
+				Purchases.OnBought(player)
 			end
 			Party.Update(Players:GetPlayers(), PlayerData.Get, workspace:GetServerTimeNow()) -- a server party starts at once
 			return if PlayerData.SaveNow(player) then Enum.ProductPurchaseDecision.PurchaseGranted else later
@@ -94,6 +96,7 @@ function Purchases.Start()
 						return true
 					end)
 					PurchaseArrived:FireClient(player, pass.Key)
+					Purchases.OnBought(player)
 					return
 				end
 				task.wait(2)

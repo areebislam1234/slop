@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Services = script.Parent.Services
 local Catalog = require(Services.Catalog)
 local Extras = require(Services.Extras)
+local Funnel = require(Services.Funnel)
 local Passes = require(Services.Passes)
 local Profile = require(Services.Profile)
 local Purchases = require(Services.Purchases)
@@ -1256,6 +1257,51 @@ tests["Trades: any spares for any spares, and nothing is made or lost"] = functi
 	end
 	assert(ok, problem)
 	assert(Versions.IsUnfair({ y }, { x }) and not Versions.IsUnfair({ x }, { y }) and not Versions.IsUnfair({ x }, { x }))
+end
+
+tests["Funnels: steps go in order, once, and never for old players"] = function()
+	local function sent(data: any, seen: any): { [string]: string }
+		local names: { [string]: string } = {}
+		for _, step in Funnel.Advance(data, seen) do
+			assert(Funnel.List[step.Funnel][step.Step].Name == step.Name)
+			names[step.Funnel] = (names[step.Funnel] or "") .. step.Step
+		end
+		return names
+	end
+	local data = Profile.New()
+	assert(same(sent(data, {}), { Onboarding = "1", Apps = "1", Minutes = "1" }) and same(sent(data, {}), {}))
+	assert(same(sent(data, { Picked = true }), {})) -- not before "loaded"
+	assert(same(sent(data, { Loaded = true, Picked = true }), { Onboarding = "23" }))
+	data.TotalCounts.Upgrade = 1 -- before the first unlock, so it has to wait
+	data.BuildsDone, data.PlaySeconds = 3, 130
+	assert(same(sent(data, {}), { Onboarding = "4", Apps = "234", Minutes = "23" }))
+	data.TotalCounts.Unlock = 1
+	assert(same(sent(data, {}), { Onboarding = "56" }))
+	assert(same(sent(Profile.FromSave(HttpService:JSONDecode(HttpService:JSONEncode(data))), {}), {})) -- remembered in the save
+	local old = Profile.New()
+	old.BuildsDone = 40
+	assert(same(sent(old, { Loaded = true }), {}))
+	local lists = 1 -- the shop
+	for _, steps in Funnel.List do
+		lists += 1
+		assert(#steps <= 100)
+	end
+	assert(lists <= 10) -- Roblox's limit
+end
+
+tests["Funnels: where a player quit"] = function()
+	local data = Profile.New()
+	local keys = Enum.AnalyticsCustomFieldKeys
+	local function fields(...: any): { string }
+		local all = Funnel.QuitFields(...)
+		return { all[keys.CustomField01.Name], all[keys.CustomField02.Name], all[keys.CustomField03.Name] }
+	end
+	assert(same(fields(nil, "", nil, 5), { "Loading", "Apps 0", "Minutes 0" }))
+	data.BuildsDone = 4
+	assert(same(fields(data, "", "Squash", 179), { "Game Squash", "Apps 2 to 4", "Minutes 1 to 2" }))
+	assert(same(fields(data, "Shop", "Squash", 60 * 30), { "Window Shop", "Apps 2 to 4", "Minutes 30+" }))
+	data.BuildsDone = 100
+	assert(same(fields(data, "", nil, 0), { "Choosing", "Apps 100+", "Minutes 0" }))
 end
 
 return function()

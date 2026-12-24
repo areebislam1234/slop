@@ -28,6 +28,7 @@ The server decides everything. The client only sends a card Id and shows what co
 | StartParty | RemoteFunction | client to server | nothing. Owners only | `{ Ok, Reason?, AllServers? }` (`TooFast`, `NotHost`, `AlreadyOn`) |
 | UseCode | RemoteFunction | client to server | `code: string` | `Result` |
 | UseDesk | RemoteFunction | client to server | `id: string` from `Shared.Desk` (`Pet`, `Rocket`, `Coffee`, `Cookie`, `Plant`, `Duck`, `Lamp`). It replaced `FindSecret` | `Result` |
+| Track | RemoteEvent | client to server | `action: string`, `value: string`: `"Window"` with the open window's name (`""` when closed), or `"Want"` with a key from `Shared.Products` when a Robux price is pressed. Only for statistics: it never gives anything. Use `UIKit.Track` | none |
 | ChoosePath | RemoteFunction | client to server | `pathId: string` (`Fast`, `Craft`, `Viral`) | `Result` (`UnknownPath`, `TooEarly`, `AlreadyChosen`, `TooSoon`) |
 | SetExpert | RemoteFunction | client to server | `on: boolean`. Harder mini-games, from the next build on | `Result` (`BadValue`, `TooEarly`) |
 | GetLeaders | RemoteFunction | client to server | `board: string` (`CoinsEarned`, `BuildsDone`, `Rebirths`, `ExpertBest`) | `{ { UserId, Name, Score } }`, or nil |
@@ -208,6 +209,7 @@ StartTime and EndTime use `workspace:GetServerTimeNow()`. Compare them with that
 | CodesUsed | {} | Each pays once |
 | Premium, Passes | false, {} | Checked with Roblox on every join. `Premium` is true with Roblox Plus (`HasRobloxSubscription`) or the older Roblox Premium |
 | PassGifts | {} | One-time pass contents already given |
+| FunnelSteps | {} | `{ [list]: step }`, the last step sent for each list in `Services.Funnel` |
 | ProcessedReceipts | {} | Last 100 purchase ids, so nothing is delivered twice |
 
 - `Upgrades` is a nested table because it is saved as one key called `Upgrades`. design/p1.md lists its three fields separately.
@@ -285,6 +287,7 @@ Roblox does not copy StarterGui without a character, so `Main` copies everything
 | Services > Desks | `Assign(player)`, `Release(player)`, `ShowRebirths(player, rebirths)`, `ShowTier(player, tier)` |
 | Services > Extras | The rules of everything free in Phase 2. Pure functions on the data, checked by Tests. |
 | Services > Passes, Purchases | Pass ownership, Roblox Plus and Premium, receipts |
+| Services > Funnel | Tells Roblox analytics where players stop (see "Where players stop") |
 | Services > Leaders | Leaderboards (`OrderedDataStore`, off in Studio) |
 | Services > UpgradeShop | `Buy(player, upgradeId)` |
 | Services > RateLimiter | `AddPlayer`, `RemovePlayer`, `Allow(player, remoteName)` |
@@ -523,3 +526,21 @@ Rules for every new screen:
 - Long lists go in a `ScrollingFrame` right inside `Body`.
 - Say "pick", "open" or "press", not "tap" or "click".
 - Button pictures come from `UIKit.ButtonIcon`, never drawn by hand: PlayStation has different ones.
+
+## Where players stop
+
+`Services.Funnel` sends steps to Roblox. Only the published game sends them, never Studio. See them in the Creator Hub under Analytics.
+
+| Name | Where | What it shows |
+|---|---|---|
+| Onboarding | Funnel | Joined, game loaded, picked a prompt, first app shipped, first unlock, first upgrade, first daily gift, first rebirth |
+| Apps | Funnel | How many reach 1, 2, 3, 5, 10, 25, 50 and 100 apps |
+| Minutes | Funnel | How many reach 1, 2, 3, 5, 10, 20, 30 and 60 minutes of play |
+| Shop | Funnel | Each visit: opened the shop, tapped a price, bought it |
+| Quit | Custom | On leaving: seconds played, what they were doing (window, mini-game or choosing), number of apps, minutes |
+| Wanted | Custom | Which Robux item was pressed, once per item per visit |
+
+- Roblox counts a skipped step as done, so a step waits until every step before it is done.
+- Add new steps at the end of a list only: a player's place is saved as a number.
+- Players who already had apps before this existed are left out of the first three.
+- A new Robux button must call `UIKit.Track("Want", key)`.

@@ -102,6 +102,7 @@ Before launch
 - [ ] Turn on Console in the game's device settings and fill in the content questionnaire, then try a real Xbox or PlayStation
 - [ ] Create the 8 Roblox badges (2 streak, 6 titles) and put their ids in `Shared.Products.Badges`
 - [ ] Make the invite banner in the Creator Hub
+- [x] Track where players stop: first steps, apps, minutes, shop, and what they were doing when they quit (Creator Hub > Analytics > Funnel and Custom, only after publishing)
 - [ ] Watch D1 and D7 after every update. D1 low = fix the first 5 minutes. D7 low = add goals and variety.
 
 ## Popular, but not for us

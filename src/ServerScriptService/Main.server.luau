@@ -1,7 +1,6 @@
 --!strict
 -- Starts the server: sets up players and answers the client's remotes.
 local Players = game:GetService("Players")
-local AnalyticsService = game:GetService("AnalyticsService")
 local BadgeService = game:GetService("BadgeService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local StarterGui = game:GetService("StarterGui")
@@ -11,6 +10,7 @@ local Services = script.Parent.Services
 local Builds = require(Services.Builds)
 local Desks = require(Services.Desks)
 local Extras = require(Services.Extras)
+local Funnel = require(Services.Funnel)
 local Invites = require(Services.Invites)
 local Leaders = require(Services.Leaders)
 local Offers = require(Services.Offers)
@@ -33,27 +33,14 @@ local Remotes = ReplicatedStorage.Remotes
 
 local rng = Random.new()
 
--- Counts something for the quests, and tells Roblox's analytics about a new player's first steps.
-local FUNNEL: { [string]: { Step: number, Name: string } } = {
-	Unlock = { Step = 2, Name = "First unlock" },
-	Upgrade = { Step = 3, Name = "First upgrade" },
-	Pet = { Step = 4, Name = "Second pet" },
-	Rebirth = { Step = 5, Name = "First rebirth" },
-}
-local function logStep(player: Player, step: number, name: string)
-	pcall(function()
-		AnalyticsService:LogOnboardingFunnelStepEvent(player, step, name)
-	end)
-end
+-- Counts something for the quests.
 local function count(player: Player, event: string)
 	PlayerData.Change(player, function(data)
 		Extras.Roll(data, os.time())
 		Extras.Count(data, event)
-		if FUNNEL[event] and data.TotalCounts[event] == 1 then
-			logStep(player, FUNNEL[event].Step, FUNNEL[event].Name)
-		end
 		return true
 	end)
+	Funnel.Check(player)
 end
 
 -- Startups: what each player's screen shows about their team and the other players here.
@@ -103,6 +90,7 @@ local function addPlayer(player: Player)
 	end
 	joined[player] = true
 	RateLimiter.AddPlayer(player)
+	Funnel.AddPlayer(player)
 	Desks.Assign(player)
 	player:SetAttribute("PartyHost", Party.IsHost(player)) -- only shows the button; Party checks again
 
@@ -117,9 +105,7 @@ local function addPlayer(player: Player)
 	-- Last, because it can take a while. Until then GetState returns nil and every request is refused.
 	if PlayerData.Load(player) then
 		local data = PlayerData.Get(player) :: PlayerData.Data
-		if data.BuildsDone == 0 then
-			logStep(player, 1, "Joined")
-		end
+		Funnel.Check(player)
 		Builds.AddPlayer(player)
 		Desks.ShowRebirths(player, data.Rebirths)
 		Desks.ShowTier(player, data.Upgrades.DeskTier)
@@ -135,6 +121,8 @@ end
 
 Players.PlayerAdded:Connect(addPlayer)
 Players.PlayerRemoving:Connect(function(player: Player)
+	local building = Builds.GetActive(player)[1]
+	Funnel.RemovePlayer(player, if building then building.Game.Id else nil)
 	Startups.RemovePlayer(player)
 	Trades.RemovePlayer(player)
 	Invites.RemovePlayer(player)
@@ -171,6 +159,7 @@ task.spawn(function()
 				end
 				return if changed then true else nil
 			end)
+			Funnel.Check(player)
 			task.spawn(Invites.Check, player)
 		end
 	end
@@ -196,8 +185,19 @@ Remotes.RequestBuild.OnServerInvoke = function(player: Player, cardId: unknown, 
 	if not RateLimiter.Allow(player, "RequestBuild") then
 		return { Ok = false, Reason = "TooFast" }
 	end
-	return Builds.Request(player, cardId, swarm)
+	local result = Builds.Request(player, cardId, swarm)
+	if result.Ok then
+		Funnel.Picked(player)
+	end
+	return result
 end
+
+-- What the player is looking at, only for the statistics.
+Remotes.Track.OnServerEvent:Connect(function(player: Player, action: unknown, value: unknown)
+	if RateLimiter.Allow(player, "Track") then
+		Funnel.Track(player, action, value)
+	end
+end)
 
 Remotes.BuildTap.OnServerEvent:Connect(function(player: Player, buildId: unknown, tapTime: unknown, value: unknown, round: unknown)
 	if RateLimiter.Allow(player, "BuildTap") then
@@ -477,6 +477,7 @@ Remotes.StartParty.OnServerInvoke = function(player: Player)
 end
 
 task.spawn(Party.Listen)
+Purchases.OnBought = Funnel.Bought
 Purchases.Start()
 
 -- Returns nil if the player isn't ready yet or is calling too fast.
@@ -485,5 +486,6 @@ Remotes.GetState.OnServerInvoke = function(player: Player)
 	if not data or not RateLimiter.Allow(player, "GetState") then
 		return nil
 	end
+	Funnel.Loaded(player)
 	return { Data = data, ActiveBuilds = Builds.GetActive(player), Offer = Offers.Get(player), Golden = Offers.GetGolden(player), Ideas = Offers.GetIdeas(player) }
 end

@@ -220,6 +220,11 @@ function UIKit.Ask(remoteName: string, value: any?): any
 	return result
 end
 
+-- For the statistics (Services.Funnel): "Window" with its name, or "Want" with the key of something for Robux.
+function UIKit.Track(action: string, value: string)
+	(ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Track") :: RemoteEvent):FireServer(action, value)
+end
+
 function UIKit.Celebrate(reward: any)
 	if not reward then
 		UIKit.Play("UnlockSuccess")

@@ -57,6 +57,9 @@ local function refreshTabs()
 	end
 end
 hud.AttributeChanged:Connect(refreshTabs)
+hud:GetAttributeChangedSignal("WindowOpen"):Connect(function()
+	Kit.Track("Window", hud:GetAttribute("WindowOpen") or "")
+end)
 refreshTabs()
 
 sideRight:WaitForChild("QuestsPanel"):WaitForChild("OpenButton").Activated:Connect(function()

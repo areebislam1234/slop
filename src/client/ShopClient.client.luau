@@ -69,6 +69,7 @@ for i, product in Products.Products do
 		Sub = "",
 		Tint = if isBest then UITheme.Header("Reward") else UITheme.Button("Reward"),
 		Button = function()
+			Kit.Track("Want", product.Key)
 			if product.KeepTickets then
 				hud.OpenWindow:Fire("Keep") -- pick the app first
 			elseif product.Id == 0 then
@@ -167,7 +168,10 @@ for i, pass in Products.Passes do
 		Button = function()
 			if Kit.Data().Passes[pass.Key] then
 				Kit.Refuse("AlreadyOwned")
-			elseif pass.Id == 0 then
+				return
+			end
+			Kit.Track("Want", pass.Key)
+			if pass.Id == 0 then
 				Kit.Refuse("SoldOut")
 			else
 				MarketplaceService:PromptGamePassPurchase(player, pass.Id)

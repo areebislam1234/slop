@@ -283,6 +283,7 @@ for _, pet in Pets.List do
 		end
 		local mine = owned[pet.Id]
 		if pet.PassKey and not mine then
+			Kit.Track("Want", pet.PassKey)
 			if petPass[pet.Id].Id == 0 then
 				Kit.Refuse("SoldOut")
 			else
