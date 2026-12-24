@@ -33,7 +33,7 @@ Designed for the verified responsive targets (`iPhone 17 Pro 750x381`, `Galaxy A
 
 1. **Taskbar Buttons (compact Scale pills flanking `TopBar`):**
    - `UpgradesButton` (`🛠 Upgrades`) — opens `UpgradesPanel`, closes other overlays.
-   - `RebirthButton` (`✨ Rebirth`) — shows pulsing glow badge when player meets Rebirth cost (10M draft).
+   - `RebirthButton` (`✨ Rebirth`) — shows pulsing glow badge when player meets Rebirth cost (1M draft).
 2. **`UpgradesPanel` (`Frame`, centered, `MaxSize` capped to fit 705×338 landscape):**
    - 3 big horizontal rows/cards:
      - **Build Speed** — shows level, current speed bonus (e.g. `1.0x → 1.15x`), cost button.
@@ -41,7 +41,7 @@ Designed for the verified responsive targets (`iPhone 17 Pro 750x381`, `Galaxy A
      - **Desk Tier** — shows tier `1/3 → 2/3 → 3/3` with upgrade cost (`MAXED` at tier 3).
    - Server always returns `{ Ok }` and fires `DataChanged`; button flashes green on success, coral on `"NotEnoughVibeCoin"`.
 3. **`RebirthPanel` (`Frame`, centered confirmation modal):**
-   - Displays current `Rebirths`, permanent multiplier (`+1x` additive per rebirth), `RebirthTokens` count, exclusive cosmetic badge preview, and Rebirth cost (`10,000,000 VC` draft).
+   - Displays current `Rebirths`, permanent multiplier (`+1x` additive per rebirth), `RebirthTokens` count, exclusive cosmetic badge preview, and Rebirth cost (`1,000,000 VC` draft).
    - Clear kid-friendly note: *"Keeps your first 2 upgrades unlocked!"*
    - Token Shop row with 3 buttons: **Starting VibeCoin**, **Starting Speed**, **Extra App Slot**.
 4. **Multi-Slot Progress Bar (`BuildProgressFrame`):**

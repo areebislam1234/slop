@@ -199,6 +199,12 @@ tests["Day 7 pays coins when every Rare is unlocked"] = function()
 	assert(reward and reward.CardId == nil and reward.Coins > 0 and reward.Badge == "Day7")
 end
 
+tests["Head Start coins never pay for a whole rebirth"] = function()
+	local headStart = Rebirths.Perks[1]
+	assert(headStart.Id == "StartingCoin")
+	assert(Rebirths.StartingVibeCoin({ StartingCoin = headStart.MaxLevel }) < Rebirths.Cost(0) / 2)
+end
+
 tests["Rebirth needs the full price"] = function()
 	local data = rich()
 	assert(not Profile.Rebirth(data, 101, 0, {}))
