@@ -23,6 +23,7 @@ local GROUPS = {
 	{ { "Reviews", "REVIEWS" }, { "Apps", "APPS" }, { "Trade", "TRADE" }, { "Fuse", "FUSE" }, { "Titles", "TITLES" }, { "Leaders", "TOP 10" } },
 	{ { "Shop", "SHOP" }, { "Passes", "PASSES" }, { "Looks", "LOOKS" }, { "WhatsNew", "NEWS" } },
 	{ { "Rebirth", "REBIRTH" }, { "Keep", "KEEP" } },
+	{ { "CoOp", "TEAM" }, { "Offices", "VISIT" } },
 }
 local tabs: { { Button: TextButton, Window: string, Group: number, Dot: Frame } } = {}
 for g, group in GROUPS do

@@ -890,6 +890,29 @@ tests["What's new: every update has its own code, and it works once"] = function
 	end
 end
 
+tests["Office stars: once a day per office, never your own, and the pay has a limit"] = function()
+	local rng, now = Random.new(3), 1_700_000_000
+	local me, owner = Profile.New(), Profile.New()
+	Extras.Start(me, now)
+	assert(Extras.GiveStar(me, me, 1, now, rng).Reason == "OwnOffice" and me.OfficeStars == 0)
+	local result, theirs = Extras.GiveStar(me, owner, 1, now, rng)
+	assert(result.Ok and result.Reward and theirs and owner.OfficeStars == 1 and me.OfficeStars == 0)
+	assert(me.VibeCoin > Profile.New().VibeCoin and owner.VibeCoin > Profile.New().VibeCoin)
+	assert(Extras.GiveStar(me, owner, 1, now, rng).Reason == "AlreadyStarred" and owner.OfficeStars == 1)
+	assert(Extras.GiveStar(me, owner, 1, now + 86400, rng).Ok and owner.OfficeStars == 2) -- a new day
+	local paidMe, paidOwner = 0, 0
+	local busy, popular = Profile.New(), Profile.New()
+	for i = 1, 20 do
+		local given = Extras.GiveStar(busy, Profile.New(), i, now, rng)
+		paidMe += if given.Reward then 1 else 0
+		local _, got = Extras.GiveStar(Profile.New(), popular, 99, now, rng)
+		paidOwner += if got then 1 else 0
+	end
+	assert(paidMe == 5 and paidOwner == 10 and popular.OfficeStars == 20)
+	local office = Extras.Office(popular)
+	assert(office.Stars == 20 and office.VibeCoin == nil and office.Passes == nil and Looks.Find(office.City))
+end
+
 tests["Versions: the chances are right, and a special app earns more"] = function()
 	local rng, data = Random.new(6), Profile.New()
 	local found = { Shiny = 0, Rainbow = 0 }

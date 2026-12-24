@@ -68,6 +68,8 @@ export type Data = {
 	SeasonClaimed: { [string]: boolean },
 	Looks: { [string]: boolean },
 	EquippedLooks: { [string]: string }, -- one per kind
+	OfficeStars: number, -- from visitors, ever
+	StarsGiven: { [string]: boolean }, -- UserIds of the offices this player gave a star today
 	Title: string, -- the Id of the title in Shared.Goals the player wears, or ""
 	StartupName: string, -- typed by the player; it must go through the text filter again before anyone sees it
 	CodesUsed: { [string]: boolean },
@@ -147,6 +149,8 @@ function Profile.New(): Data
 		SeasonClaimed = {},
 		Looks = {},
 		EquippedLooks = table.clone(Looks.Start) :: { [string]: string },
+		OfficeStars = 0,
+		StarsGiven = {},
 		Title = "",
 		StartupName = "",
 		CodesUsed = {},

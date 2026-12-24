@@ -27,6 +27,9 @@ export type Finished = { CardId: string, IdeaId: string?, Daily: boolean, Golden
 export type Extra = { Drop: Drop?, Combo: number, FiveStar: boolean, NewReview: boolean, CanFix: boolean, Mastery: number?, Coins: number, Version: string? }
 
 local GREAT_SCORE = 0.7 -- of a perfect bug-squash game
+local STAR_REWARD: Rewards.Reward = { Builds = 1 } -- for the visitor and for the owner of the office
+local STARS_GIVEN_PAID = 5 -- a day; more stars still count, they just don't pay
+local STARS_GOT_PAID = 10
 local SECRETS = { Duck = true, Mug = true, Plant = true }
 local SECRET_REWARD: Rewards.Reward = { Builds = 1 }
 -- Written without spaces, in capitals. Each works once per player.
@@ -54,6 +57,7 @@ function Extras.Roll(data: Data, now: number): boolean
 	-- Only forward: another server's clock may be a little behind.
 	if Daily.Today(now) > data.CountDay then
 		data.CountDay, data.DayCounts, data.DayClaimed = Daily.Today(now), {}, {}
+		data.StarsGiven = {}
 		changed = true
 	end
 	if Daily.Week(now) > data.CountWeek then
@@ -353,6 +357,52 @@ function Extras.UseLook(data: Data, lookId: unknown): Result
 	end
 	data.EquippedLooks[look.Kind] = look.Id
 	return { Ok = true }
+end
+
+local function total(copies: { [string]: number }): number
+	local sum = 0
+	for _, count in copies do
+		sum += count
+	end
+	return sum
+end
+
+-- What a visitor sees of an office. Nothing private: no coins and no purchases.
+function Extras.Office(data: Data): { [string]: any }
+	local apps = 0
+	for _ in data.AppsShipped do
+		apps += 1
+	end
+	return {
+		City = data.EquippedLooks.City,
+		Mug = data.EquippedLooks.Mug,
+		PetId = data.EquippedPet,
+		Title = data.Title,
+		Rebirths = data.Rebirths,
+		Apps = apps,
+		Shiny = total(data.ShinyApps),
+		Rainbow = total(data.RainbowApps),
+		Stars = data.OfficeStars,
+	}
+end
+
+-- A visitor gives an office a star: once a day for each office. The second result is what the owner gets, if anything.
+function Extras.GiveStar(data: Data, owner: Data, ownerId: number, now: number, rng: Random): (Result, Given?)
+	Extras.Roll(data, now)
+	Extras.Roll(owner, now)
+	local key = tostring(ownerId)
+	if data == owner then
+		return no("OwnOffice"), nil
+	elseif data.StarsGiven[key] then
+		return no("AlreadyStarred"), nil
+	end
+	data.StarsGiven[key] = true
+	owner.OfficeStars += 1
+	Extras.Count(data, "StarGiven")
+	Extras.Count(owner, "StarGot")
+	local mine = if data.DayCounts.StarGiven <= STARS_GIVEN_PAID then give(data, STAR_REWARD, rng) else nil
+	local theirs = if owner.DayCounts.StarGot <= STARS_GOT_PAID then give(owner, STAR_REWARD, rng) else nil
+	return { Ok = true, Reward = mine }, theirs
 end
 
 -- Uses a Keep Ticket: this app stays through every rebirth.

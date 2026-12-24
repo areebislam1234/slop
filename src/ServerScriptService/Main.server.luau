@@ -298,6 +298,48 @@ Remotes.TradeAction.OnServerInvoke = function(player: Player, action: unknown, a
 	return { Ok = false, Reason = "UnknownAction" }
 end
 
+-- action: "List", or "Star" (userId). Both values come from the client. Visiting itself is only a different view, so the server isn't asked.
+Remotes.OfficeAction.OnServerInvoke = function(player: Player, action: unknown, userId: unknown): any
+	if not RateLimiter.Allow(player, "OfficeAction") then
+		return { Ok = false, Reason = "TooFast" }
+	end
+	local data = PlayerData.Get(player)
+	if not data then
+		return { Ok = false, Reason = "NotReady" }
+	end
+	if action == "List" then
+		local offices = {}
+		for _, other in Players:GetPlayers() do
+			local theirs = PlayerData.Get(other)
+			if other ~= player and theirs then
+				local office = Extras.Office(theirs)
+				office.UserId, office.Name, office.StartupName = other.UserId, other.DisplayName, Startups.OwnName(other)
+				office.Starred = data.StarsGiven[tostring(other.UserId)] == true
+				table.insert(offices, office)
+			end
+		end
+		return { Ok = true, Offices = offices }
+	elseif action == "Star" then
+		for _, owner in Players:GetPlayers() do
+			local theirs = PlayerData.Get(owner)
+			if owner.UserId == userId and theirs then
+				local result, given = Extras.GiveStar(data, theirs, owner.UserId, os.time(), rng)
+				if result.Ok then
+					for _, both in { player, owner } do
+						PlayerData.Change(both, function()
+							return true
+						end)
+					end
+					Remotes.OfficeStar:FireClient(owner, player.DisplayName, given)
+				end
+				return result
+			end
+		end
+		return { Ok = false, Reason = "NotHere" }
+	end
+	return { Ok = false, Reason = "UnknownAction" }
+end
+
 Remotes.RequestRebirth.OnServerInvoke = function(player: Player)
 	if not RateLimiter.Allow(player, "RequestRebirth") then
 		return { Ok = false, Reason = "TooFast" }

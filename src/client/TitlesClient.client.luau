@@ -103,5 +103,14 @@ Kit.OnData(function(data)
 	end
 	count.Text = string.format("YOURS: %d of %d. The one you wear is on your desk, and your team sees it.", earned, #rows)
 	hud:SetAttribute("ReadyTitles", waiting)
-	showPlaque(Goals.TitleName(data.Title))
+	showPlaque(Goals.TitleName(hud:GetAttribute("VisitTitle") or data.Title))
+end)
+-- On a visit: the title of that office (set by OfficesClient). Deferred, so the view has moved to the other desk.
+hud:GetAttributeChangedSignal("VisitUserId"):Connect(function()
+	task.defer(function()
+		local data = Kit.Data()
+		if data then
+			showPlaque(Goals.TitleName(hud:GetAttribute("VisitTitle") or data.Title))
+		end
+	end)
 end)

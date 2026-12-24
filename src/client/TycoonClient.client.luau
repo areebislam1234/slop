@@ -146,8 +146,9 @@ task.spawn(function()
 
 	local function sitDown()
 		local myDesk = desks:WaitForChild("Desk01") -- used if every desk is taken
+		local sitAt = hud:GetAttribute("VisitUserId") or LOCAL_PLAYER.UserId -- OfficesClient sets it during a visit
 		for _, desk in ipairs(desks:GetChildren()) do
-			if desk:GetAttribute("OwnerUserId") == LOCAL_PLAYER.UserId then
+			if desk:GetAttribute("OwnerUserId") == sitAt then
 				myDesk = desk
 			end
 		end
@@ -167,6 +168,7 @@ task.spawn(function()
 	end
 
 	sitDown()
+	hud:GetAttributeChangedSignal("VisitUserId"):Connect(sitDown)
 	camera:GetPropertyChangedSignal("ViewportSize"):Connect(sitDown)
 	camera:GetPropertyChangedSignal("CameraType"):Connect(function()
 		if camera.CameraType ~= Enum.CameraType.Scriptable then

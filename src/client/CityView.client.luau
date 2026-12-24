@@ -196,12 +196,15 @@ local function showWeather(cityLook: string)
 	end
 end
 
--- The window belongs to the desk the player sits at, which is Desk01 if every desk is taken.
+local hud = Players.LocalPlayer:WaitForChild("PlayerGui"):WaitForChild("TycoonHUD")
+
+-- The window belongs to the desk the player sits at (or visits), which is Desk01 if every desk is taken.
 local openWall: BasePart? = nil
 local function moveToMyDesk()
 	local desk = desks:WaitForChild("Desk01")
+	local sitAt = hud:GetAttribute("VisitUserId") or Players.LocalPlayer.UserId
 	for _, other in desks:GetChildren() do
-		if other:GetAttribute("OwnerUserId") == Players.LocalPlayer.UserId then
+		if other:GetAttribute("OwnerUserId") == sitAt then
 			desk = other
 		end
 	end
@@ -222,10 +225,10 @@ city.Parent = workspace
 -- The equipped looks: the sky's colors and this player's mug.
 local skyGradient = (city :: any).Sky.SurfaceGui.Frame.UIGradient :: UIGradient
 local sunsetSky = skyGradient.Color -- hand-made, so it stays exactly as it is
-local hud = Players.LocalPlayer:WaitForChild("PlayerGui"):WaitForChild("TycoonHUD")
 local function paintLooks(data: any)
 	-- In someone's startup you sit in their office, so you see their city (set by StartupClient).
-	local cityLook = hud:GetAttribute("HostCity") or data.EquippedLooks.City
+	-- On a visit you see that office's city and mug (set by OfficesClient).
+	local cityLook = hud:GetAttribute("VisitCity") or hud:GetAttribute("HostCity") or data.EquippedLooks.City
 	showOffice(cityLook)
 	showWeather(cityLook)
 	local colors = Looks.Get(cityLook).Colors
@@ -239,11 +242,18 @@ local function paintLooks(data: any)
 			ColorSequenceKeypoint.new(1, colors[4]),
 		})
 	if openWall then
-		(openWall.Parent :: any).Mug.Color = Looks.Get(data.EquippedLooks.Mug).Colors[1]
+		(openWall.Parent :: any).Mug.Color = Looks.Get(hud:GetAttribute("VisitMug") or data.EquippedLooks.Mug).Colors[1]
 	end
 end
 Kit.OnData(paintLooks)
 hud:GetAttributeChangedSignal("HostCity"):Connect(function()
+	if Kit.Data() then
+		paintLooks(Kit.Data())
+	end
+end)
+
+hud:GetAttributeChangedSignal("VisitUserId"):Connect(function()
+	moveToMyDesk()
 	if Kit.Data() then
 		paintLooks(Kit.Data())
 	end

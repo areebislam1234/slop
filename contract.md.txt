@@ -24,6 +24,7 @@ The server decides everything. The client only sends a card Id and shows what co
 | UseTitle | RemoteFunction | client to server | `titleId: string`. Wears a claimed title; `""` takes it off | `Result` (`UnknownTitle`, `NotEarned`) |
 | FuseApps | RemoteFunction | client to server | `cardId: string`. 3 spare Shiny copies of that app become 1 Rainbow | `Result` (`NotEnoughSpares`) |
 | KeepApp | RemoteFunction | client to server | `cardId: string`. Uses a Keep Ticket: that app stays through every rebirth | `Result` (`NoTicket`, `CantKeep`) |
+| OfficeAction | RemoteFunction | client to server | `action: string, userId: number?`: `List`; `Star` (the owner's UserId) | `List`: `{ Ok, Offices: { Office } }`. `Star`: `Result` (`OwnOffice`, `AlreadyStarred`, `NotHere`). Also `NotReady`, `TooFast`, `UnknownAction` |
 | StartParty | RemoteFunction | client to server | nothing. Owners only | `{ Ok, Reason?, AllServers? }` (`TooFast`, `NotHost`, `AlreadyOn`) |
 | UseCode | RemoteFunction | client to server | `code: string` | `Result` |
 | FindSecret | RemoteFunction | client to server | `name: string` (`Duck`, `Mug`, `Plant`) | `Result` |
@@ -31,6 +32,7 @@ The server decides everything. The client only sends a card Id and shows what co
 | FinishTutorial | RemoteFunction | client to server | nothing. The tutorial was finished or skipped | `Result` |
 | StartupAction | RemoteFunction | client to server | `action: string, value: any?`: `Get`; `Invite` (UserId); `Join` (the host's UserId); `Leave`; `Name` (the typed name, host only) | `{ Ok, Reason?, State: StartupState?, Name: string? }` (`State` for `Get`, `Name` for `Name`) |
 | ServerGoalDone | RemoteEvent | server to client | `Given`: `{ Coins, Text, Drop? }`. The server goal is full and this player helped; already paid | |
+| OfficeStar | RemoteEvent | server to client | `name: string, reward: Given?`. A visitor gave this player's office a star; already paid | |
 | StartupChanged | RemoteEvent | server to client | `StartupState?, combo: { With: string, Coins: number }?`. `Coins` is the rest of the double pay if that build was already done, else 0 | |
 | InviteNews | RemoteEvent | server to client | `kind: "Welcome" or "Friend" or "Inviter", reward: Reward` (as in `Result`) | |
 | TradeAction | RemoteFunction | client to server | `action: "Get"`, `"Offer", userId, give: {item}, want: {item}` (an empty `want` is a gift) or `"Accept", offerId` | `{ Ok, Reason?, State? }`. Reasons: `TooFast`, `NotReady`, `NotHere`, `OfferOpen`, `NoSpare`, `OfferGone`, `UnknownAction` |
@@ -184,6 +186,8 @@ StartTime and EndTime use `workspace:GetServerTimeNow()`. Compare them with that
 | HolidayKey | "" | The last holiday that started, with its year, like `Winter2026` |
 | HolidayCounts | {} | Like `WeekCounts`, since that holiday started |
 | DayClaimed, WeekClaimed, HolidayClaimed, GoalsClaimed | {} | `{ [goalId]: true }` |
+| OfficeStars | 0 | Stars from visitors, ever |
+| StarsGiven | {} | `{ [UserId as text]: true }`, the offices this player gave a star today |
 | Season, SeasonApps, SeasonClaimed | 0, 0, {} | Start over when `Goals.Season` goes up |
 | Looks, EquippedLooks | {}, `{ City, Mug }` | Owned and worn looks |
 | StartupName | `""` | The startup name the player typed. Always send it through the text filter before anyone sees it |
@@ -235,6 +239,7 @@ Roblox does not copy StarterGui without a character, so `Main` copies everything
 | TycoonHUD > TradeWindow | Swapping spares (`TradeClient`). A tab next to Apps |
 | TycoonHUD > FuseWindow | The fuse machine (`FuseClient`). A tab next to Trade |
 | TycoonHUD > KeepWindow | Keep an app through rebirths (`KeepClient`). A tab next to Rebirth; the Shop opens it too |
+| TycoonHUD > OfficesWindow | Visit the other players' offices (`OfficesClient`). A tab next to Team |
 | TycoonHUD > WhatsNewWindow | The newest update and its free code (`WhatsNewClient`). A tab next to Looks. Opens by itself once per visit until the code is used, from 10 builds on |
 | TycoonHUD > SocialWindow, ClansWindow | Hidden shells for Phase 3 Steps 2 and 4. Not used yet |
 | TycoonHUD > Coach, CoachRing, CoachMouse, CoachDone | The tutorial: what the pet says, the green ring, the moving mouse, the goodbye (`Tutorial`) |
@@ -388,6 +393,12 @@ After that, the server first checks `ZeroChance` (Common 10%, all others 0%). Ot
 - The server sends every typed name through Roblox's text filter, also a saved one on join. If the filter changes it or is down, the name isn't used. One new name per 60 seconds, because Roblox limits games where names work as a chat. Never show typed text that skipped this.
 - `Name` reasons: `NotHost`, `BadName`, `TooSoon`, `NotAllowed`, `TryLater`.
 - `StartupClient` sets the attributes `Teammates` (number, used for the payouts on the cards) and `HostCity` (a look Id, or nil) on `TycoonHUD`.
+
+## Office visits
+- `Services > Extras` (`Office`, `GiveStar`), `OfficesClient`. A visit only moves the view: you sit at that player's desk and see their city, monitor, mug, pet and title. Your own builds and coins go on as usual. Closing the window goes home.
+- `Office`: `{ UserId, Name, StartupName, City, Mug, PetId, Title, Rebirths, Apps, Shiny, Rainbow, Stars, Starred }`. Never coins or purchases.
+- One star per office per day, never your own. It pays both players 1 average build: the visitor for 5 stars a day, the owner for 10 a day. More stars still count.
+- `OfficesClient` sets these attributes on `TycoonHUD` during a visit, and they are nil at home: `VisitCity`, `VisitMug`, `VisitTitle`, `VisitUserId`, `VisitPet`. Any script that shows something on or around the desk must use them first.
 
 ## Friend invites
 - `Services > Invites`. Roblox tells the server who sent the invite (`GetJoinData().ReferredByPlayerId`), so the client can't fake it.

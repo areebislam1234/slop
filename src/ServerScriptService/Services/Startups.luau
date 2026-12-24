@@ -39,11 +39,16 @@ local function find(userId: unknown): Player?
 	return nil
 end
 
+-- The name of a player's own office, also while they are in someone else's team.
+function Startups.OwnName(player: Player): string
+	return ownName[player] or player.DisplayName .. "'s Startup"
+end
+
 local function newTeam(host: Player): Team
 	local team: Team = {
 		Host = host,
 		Members = { host },
-		Name = ownName[host] or host.DisplayName .. "'s Startup",
+		Name = Startups.OwnName(host),
 	}
 	teamOf[host] = team
 	return team

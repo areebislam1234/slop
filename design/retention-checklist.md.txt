@@ -56,7 +56,7 @@ Friends
 - [x] **Open trading** of spare Shiny and Rainbow apps: any for any, or as a gift, with a warning when it is unfair.
 - [x] **Timers** on daily quests, weekly quests and events.
 - [x] **Bigger goals after Rebirth 5:** the Sky Penthouse (Rebirth 5), the Moon Base (Rebirth 10), 4 new pets up to 25M, 4 more Mythical apps with 32 prompts.
-- [x] **18 titles** to earn, wear on the desk and show to teammates. Roblox badges for 6 of them are ready to connect, but not created yet.
+- [x] **19 titles** to earn, wear on the desk and show to teammates. Roblox badges for 6 of them are ready to connect, but not created yet.
 
 ## Recheck: do we have every popular trick?
 
@@ -72,7 +72,8 @@ Friends
 | Reminders outside the game (notifications, "Notify me" on events) | **No** |
 | Group with a joining gift | **No** |
 | Everyone on the server working on one big goal | Yes |
-| Visiting each other, clans | **No** |
+| Visiting each other's offices | Yes |
+| Clans | **No** |
 | A "What's new" window with every update | Yes |
 
 ## To add, best first
@@ -84,13 +85,13 @@ Friends
 5. [ ] **A Roblox group with a small joining gift,** and new codes with every update. The game can now show the join window itself. Needs the group's id.
 6. [x] **Server goal.** Everyone's builds fill one bar; when it is full, everyone who helped gets a gift. A small first step to the hackathon. Only fun with more than 1 player. (new)
 7. [x] **"What's new" window** after every update, with a free code in it. (new)
-8. [ ] **Visit offices, send a gift, Vibe Off races.** (Phase 3 Step 2)
+8. [ ] **Visit offices, send a gift, Vibe Off races.** Visits, stars and gifts (through Trade) are done. The races are left. (Phase 3 Step 2)
 9. [ ] **Clans and a weekly server hackathon.** Strong for month-long play, but only worth it once there are enough players. (Phase 3 Step 4)
 
 After launch, forever: a small update every 1 to 2 weeks and a big one every 2 to 3 months. That is Roblox's own advice, and no feature replaces it.
 
 Before launch
-- [ ] Raise the server size from 1, or nobody can team up
+- [ ] Raise the server size from 1 to 12, or nobody can team up. Decided: one shared mode for everyone, no separate single player servers
 - [ ] Turn on Console in the game's device settings and fill in the content questionnaire, then try a real Xbox or PlayStation
 - [ ] Create the 8 Roblox badges (2 streak, 6 titles) and put their ids in `Shared.Products.Badges`
 - [ ] Make the invite banner in the Creator Hub

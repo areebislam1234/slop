@@ -204,13 +204,21 @@ local function applyData(data: any)
 	if data.EquippedPet ~= equipped then
 		local justJoined = equipped == ""
 		equipped = data.EquippedPet
-		showDeskPet(equipped)
+		showDeskPet(hud:GetAttribute("VisitPet") or equipped)
 		if not justJoined then
 			cheer()
 		end
 	end
 	refreshCards()
 end
+
+-- On a visit, that office's pet floats here and says hello (set by OfficesClient).
+hud:GetAttributeChangedSignal("VisitPet"):Connect(function()
+	local id = hud:GetAttribute("VisitPet") or equipped
+	if id ~= "" then
+		showDeskPet(id)
+	end
+end)
 
 for _, pet in Pets.List do
 	local card = cards:WaitForChild(pet.Id) :: TextButton
