@@ -23,7 +23,9 @@ local props = workspace:WaitForChild("DeskProps") :: Model -- DeskDecor's; it mo
 
 local BUILDS_FIRST = 3 -- the keys show up after this many builds, so the first minute stays simple
 local HOLD_SECONDS = 0.5
-local BADGE = 0.066 -- a key's size, of the screen's height
+local BADGE = 0.056 -- a key's size, of the screen's height
+local NEAR = 0.13 -- pointing this close to a thing shows its key, of the screen's height
+local HINT_SECONDS = 8 -- otherwise one key that pays shows, and then the next one
 local LAMP_COLORS = { Color3.fromHex("ff6fc4"), Color3.fromHex("35e6ff"), Color3.fromHex("7de04a"), Color3.fromHex("ffd23f") }
 
 -- Everything is measured from the middle of the monitor's screen. Badge: where the key floats. At: its middle, for tapping and for growing.
@@ -187,10 +189,39 @@ layer.IgnoreGuiInset = true
 layer.DisplayOrder = -1 -- under the pet's speech bubble
 layer.Parent = playerGui
 local spots: { [string]: Vector2 } = {} -- where each key is on the screen
-local badges: { [string]: { Holder: Frame, Lip: Frame, Cap: Frame, Letter: TextLabel, Word: TextLabel, Bar: Frame, Fill: Frame } } = {}
+local middles: { [string]: Vector2 } = {} -- and the thing itself
+local badges: { [string]: { Holder: Frame, Lip: Frame, Cap: Frame, Letter: TextLabel, Word: TextLabel, Bar: Frame, Fill: Frame, Pays: boolean } } = {}
 
 local function badgeSize(): number
 	return math.max(26, workspace.CurrentCamera.ViewportSize.Y * BADGE)
+end
+
+local held: { [string]: InputObject } = {}
+local showKeys = false
+
+-- Only one key shows at a time, so the desk stays tidy: the thing the mouse is near, or else a hint at one that pays.
+local function pickKey(): string?
+	local view = workspace.CurrentCamera.ViewportSize
+	if UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse then
+		local mouse = UserInputService:GetMouseLocation()
+		local best, bestFar = nil :: string?, view.Y * NEAR
+		for id, spot in spots do
+			local far = math.min((spot - mouse).Magnitude, (middles[id] - mouse).Magnitude)
+			if far < bestFar then
+				best, bestFar = id, far
+			end
+		end
+		if best then
+			return best
+		end
+	end
+	local paying = {}
+	for _, item in Desk.List do
+		if badges[item.Id].Pays then
+			table.insert(paying, item.Id)
+		end
+	end
+	return if #paying > 0 then paying[os.clock() // HINT_SECONDS % #paying + 1] else nil
 end
 
 -- A white key like on a keyboard, with one word under it.
@@ -254,7 +285,7 @@ for _, item in Desk.List do
 		corner.CornerRadius = UDim.new(0.5, 0)
 		corner.Parent = part
 	end
-	badges[item.Id] = { Holder = holder, Lip = lip, Cap = cap, Letter = letter, Word = word, Bar = bar, Fill = fill }
+	badges[item.Id] = { Holder = holder, Lip = lip, Cap = cap, Letter = letter, Word = word, Bar = bar, Fill = fill, Pays = false }
 end
 
 RunService.RenderStepped:Connect(function()
@@ -263,7 +294,9 @@ RunService.RenderStepped:Connect(function()
 		return
 	end
 	local camera = workspace.CurrentCamera
-	local function look(id: string, at: Vector3)
+	local function look(id: string, at: Vector3, middle: Vector3)
+		local center = camera:WorldToViewportPoint(middle)
+		middles[id] = Vector2.new(center.X, center.Y)
 		local point = camera:WorldToViewportPoint(at)
 		local edge = badgeSize()
 		local x = math.clamp(point.X, edge, camera.ViewportSize.X - edge)
@@ -273,11 +306,22 @@ RunService.RenderStepped:Connect(function()
 		badges[id].Holder.Position = UDim2.fromOffset(x, y + bob)
 	end
 	for id, thing in THINGS do
-		look(id, screen.CFrame * thing.Badge)
+		look(id, screen.CFrame * thing.Badge, screen.CFrame * thing.At)
 	end
 	local pet = workspace:FindFirstChild("DeskPet") :: Model?
 	if pet then -- on its belly
-		look("Pet", pet:GetPivot().Position + Vector3.new(0, -0.3 * pet:GetScale(), 0))
+		look("Pet", pet:GetPivot().Position + Vector3.new(0, -0.3 * pet:GetScale(), 0), pet:GetPivot().Position)
+	end
+	local picked = if showKeys then pickKey() else nil
+	for id, badge in badges do
+		local visible = held[id] ~= nil or (id == picked and next(held) == nil)
+		if visible and not badge.Holder.Visible and not GuiService.ReducedMotionEnabled then
+			local pop = badge.Holder:FindFirstChildOfClass("UIScale") or Instance.new("UIScale")
+			pop.Scale = 0.5
+			pop.Parent = badge.Holder
+			TweenService:Create(pop, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+		end
+		badge.Holder.Visible = visible
 	end
 end)
 
@@ -311,19 +355,17 @@ local function ready(item: Desk.Item): boolean
 	return data ~= nil and Desk.ReadyIn(data.GiftTimes, item, workspace:GetServerTimeNow()) <= 0
 end
 
-local held: { [string]: InputObject } = {}
-
 local function refresh()
 	local data = Kit.Data()
 	if not data then
 		return
 	end
 	local touch = UserInputService.PreferredInput == Enum.PreferredInput.Touch
-	local show = data.BuildsDone >= BUILDS_FIRST and not data.Focus and not hud.BugPanel.Visible and not Kit.OnController()
+	showKeys = data.BuildsDone >= BUILDS_FIRST and not data.Focus and not hud.BugPanel.Visible and not Kit.OnController()
 	local size = badgeSize()
 	for _, item in Desk.List do
 		local badge, pays = badges[item.Id], ready(item)
-		badge.Holder.Visible = held[item.Id] ~= nil or show and (pays or not touch) -- on a phone it only says "tap me"
+		badge.Pays = pays
 		badge.Holder.Size = UDim2.fromOffset(size, size)
 		badge.Letter.Text = if touch then "👆" else item.Key
 		badge.Lip.BackgroundColor3 = if pays then UITheme.Gold else UITheme.Edge
