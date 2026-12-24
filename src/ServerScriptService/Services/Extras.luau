@@ -4,6 +4,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage.Shared
+local BugGame = require(Shared.BugGame)
 local BuildStats = require(Shared.BuildStats)
 local Cards = require(Shared.Cards)
 local Daily = require(Shared.Daily)
@@ -12,6 +13,7 @@ local Events = require(Shared.Events)
 local Fans = require(Shared.Fans)
 local Goals = require(Shared.Goals)
 local Looks = require(Shared.Looks)
+local Paths = require(Shared.Paths)
 local Rebirths = require(Shared.Rebirths)
 local Rewards = require(Shared.Rewards)
 local Tiers = require(Shared.Tiers)
@@ -23,10 +25,9 @@ type Data = Profile.Data
 export type Drop = { Tier: string, CardId: string?, Coins: number }
 export type Given = { Coins: number, Text: string, Drop: Drop? }
 export type Result = { Ok: boolean, Reason: string?, Reward: Given?, Slice: number? }
-export type Finished = { CardId: string, IdeaId: string?, Daily: boolean, Golden: boolean, Skill: number, Review: any, SpecialLuck: number? }
+export type Finished = { CardId: string, IdeaId: string?, Daily: boolean, Golden: boolean, Skill: number, Review: any, SpecialLuck: number?, Expert: number? }
 export type Extra = { Drop: Drop?, Combo: number, FiveStar: boolean, NewReview: boolean, CanFix: boolean, Mastery: number?, Coins: number, Version: string? }
 
-local GREAT_SCORE = 0.7 -- of a perfect bug-squash game
 local STAR_REWARD: Rewards.Reward = { Builds = 1 } -- for the visitor and for the owner of the office
 local STARS_GIVEN_PAID = 5 -- a day; more stars still count, they just don't pay
 local STARS_GOT_PAID = 10
@@ -216,8 +217,19 @@ function Extras.AfterBuild(data: Data, done: Finished, now: number, rng: Random)
 	elseif done.Golden then
 		Extras.Count(data, "Golden")
 	end
-	if done.Skill >= GREAT_SCORE then
+	local great = done.Skill >= BugGame.GreatScore
+	if great then
 		Extras.Count(data, "PerfectBugs")
+	end
+	if done.Expert then -- an expert game the player really played: points for its rarity, until one goes wrong
+		data.ExpertRun = if great then data.ExpertRun + done.Expert else 0
+		data.ExpertBest = math.max(data.ExpertBest, data.ExpertRun)
+		if great then
+			Extras.Count(data, "ExpertGreat")
+		end
+	end
+	if data.Path ~= "" then
+		Extras.Count(data, "Path" .. data.Path)
 	end
 
 	local extra: Extra = {
@@ -426,6 +438,37 @@ function Extras.Fuse(data: Data, cardId: unknown): Result
 	local id = cardId :: string
 	data.ShinyApps[id] -= Versions.FuseCount
 	data.RainbowApps[id] = (data.RainbowApps[id] or 0) + 1
+	return { Ok = true }
+end
+
+-- Picks a startup path. The first pick can be changed right away; after that once a day.
+function Extras.ChoosePath(data: Data, pathId: unknown, now: number): Result
+	local path = Paths.Find(pathId)
+	if not path then
+		return no("UnknownPath")
+	elseif data.BuildsDone < Paths.BuildsNeeded then
+		return no("TooEarly")
+	elseif data.Path == path.Id then
+		return no("AlreadyChosen")
+	end
+	if data.Path ~= "" then
+		if Daily.Today(now) <= data.PathDay then
+			return no("TooSoon")
+		end
+		data.PathDay = Daily.Today(now)
+	end
+	data.Path = path.Id
+	return { Ok = true }
+end
+
+-- Turns the harder mini-games on or off, from the next build on.
+function Extras.SetExpert(data: Data, on: unknown): Result
+	if typeof(on) ~= "boolean" then
+		return no("BadValue")
+	elseif data.BuildsDone < Paths.BuildsNeeded then
+		return no("TooEarly")
+	end
+	data.Expert = on
 	return { Ok = true }
 end
 

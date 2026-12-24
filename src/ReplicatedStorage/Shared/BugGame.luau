@@ -43,6 +43,8 @@ local FRIEND_CHANCE = 0.25
 local TWIN_CHANCE = 0.35
 local TWIN_GAP = 0.3
 local MIN_TAP_GAP = 0.05
+-- Expert mode: the same games, but tighter timing, more bugs, and faster ones (draft).
+local EXPERT_WINDOW, EXPERT_GAP, EXPERT_CRAWL = 0.75, 0.8, 0.8
 
 type Twist = { Name: string, Hint: string, Lanes: number, Hops: boolean?, Ghosts: boolean?, Friends: boolean?, Racers: boolean?, Twins: boolean? }
 -- In tier order. Nearly every tier adds one new idea; the top ones mix them.
@@ -60,18 +62,21 @@ local TWISTS: { Twist } = {
 	{ Name = "TOTAL CHAOS", Hint = "EVERYTHING AT ONCE!", Lanes = 3, Hops = true, Ghosts = true, Friends = true, Racers = true, Twins = true },
 }
 
-local BugGame = {}
+local BugGame = {
+	GreatScore = 0.7, -- counts as a great score
+	ExpertBonusMult = 2, -- expert mode doubles the bonus for playing well
+}
 
 -- Rarer tiers also have less time between bugs, faster crawling and tighter timing (draft).
-function BugGame.Level(tierOrder: number): Level
+function BugGame.Level(tierOrder: number, expert: boolean?): Level
 	local step = tierOrder - 1 -- 0 for Common, 10 for Transcendental
 	local twist = TWISTS[tierOrder]
 	return {
 		Name = twist.Name,
 		Hint = twist.Hint,
-		Window = 0.2 - step * 0.006,
-		Gap = 0.9 - step * 0.02,
-		Crawl = 1.5 - step * 0.04,
+		Window = (0.2 - step * 0.006) * (if expert then EXPERT_WINDOW else 1),
+		Gap = (0.9 - step * 0.02) * (if expert then EXPERT_GAP else 1),
+		Crawl = (1.5 - step * 0.04) * (if expert then EXPERT_CRAWL else 1),
 		Lanes = twist.Lanes,
 		Hops = twist.Hops == true,
 		Ghosts = twist.Ghosts == true,
@@ -82,8 +87,8 @@ function BugGame.Level(tierOrder: number): Level
 end
 
 -- Bugs from the start of the build to its end, however long it takes.
-function BugGame.Plan(tierOrder: number, buildSeconds: number, rng: Random): { Bug }
-	local level = BugGame.Level(tierOrder)
+function BugGame.Plan(tierOrder: number, buildSeconds: number, rng: Random, expert: boolean?): { Bug }
+	local level = BugGame.Level(tierOrder, expert)
 	-- Upgraded Common builds get very short, so the quiet time at both ends shrinks with them.
 	local first = math.min(FIRST_BUG, buildSeconds / 3)
 	local last = buildSeconds - math.min(LAST_BUG, buildSeconds / 6)
@@ -118,14 +123,14 @@ function BugGame.Plan(tierOrder: number, buildSeconds: number, rng: Random): { B
 	return bugs
 end
 
-function BugGame.New(tierOrder: number, bugs: { Bug }): Game
+function BugGame.New(tierOrder: number, bugs: { Bug }, expert: boolean?): Game
 	local total = 0
 	for _, bug in bugs do
 		if not bug.Friend then
 			total += 1
 		end
 	end
-	return { Level = BugGame.Level(tierOrder), Bugs = bugs, Done = {}, Next = 1, Total = total, Points = 0, Combo = 0, LastTap = -1 }
+	return { Level = BugGame.Level(tierOrder, expert), Bugs = bugs, Done = {}, Next = 1, Total = total, Points = 0, Combo = 0, LastTap = -1 }
 end
 
 -- Forgets the bugs that got away before `at`. A missed bug ends the combo.
@@ -168,6 +173,11 @@ function BugGame.Tap(game: Game, at: number, lane: number): (Hit?, number?)
 	game.Points += MISTAP_POINTS
 	game.Combo = 0
 	return "Miss"
+end
+
+-- False for a build the player only waited for.
+function BugGame.WasPlayed(game: Game): boolean
+	return game.LastTap >= 0
 end
 
 -- 0 (no hits) to 1 (every bug hit perfectly).

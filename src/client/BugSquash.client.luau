@@ -75,7 +75,7 @@ local LANE_KEYS: { [Enum.KeyCode]: number } = {
 	[Enum.KeyCode.D] = 3,
 }
 
-type Build = { BuildId: number, CardId: string, Tier: string, StartTime: number, EndTime: number, Bugs: { BugGame.Bug } }
+type Build = { BuildId: number, CardId: string, Tier: string, StartTime: number, EndTime: number, Expert: boolean, Bugs: { BugGame.Bug } }
 type Lane = { Frame: TextButton, Ring: Frame, Stroke: UIStroke, Scale: UIScale }
 local build: Build? = nil
 local score: BugGame.Game? = nil
@@ -127,7 +127,8 @@ end
 
 local function showScore(game: BugGame.Game)
 	local share = BugGame.Score(game)
-	bonusLabel.Text = string.format("+%d%%", math.floor(share * GameConfig.SkillBonusMax * 100 + 0.5))
+	local most = GameConfig.SkillBonusMax * (if build and build.Expert then BugGame.ExpertBonusMult else 1)
+	bonusLabel.Text = string.format("+%d%%", math.floor(share * most * 100 + 0.5))
 	TweenService:Create(meterFill, TweenInfo.new(0.15), { Size = UDim2.fromScale(share, 1) }):Play()
 end
 
@@ -218,7 +219,7 @@ end
 		return
 	end
 	clear()
-	local newScore = scores[newBuild.BuildId] or BugGame.New(Tiers[newBuild.Tier].Order, newBuild.Bugs)
+	local newScore = scores[newBuild.BuildId] or BugGame.New(Tiers[newBuild.Tier].Order, newBuild.Bugs, newBuild.Expert)
 	scores[newBuild.BuildId] = newScore
 	local mode = modesByBuild[newBuild.BuildId] or pickNextMode()
 	modesByBuild[newBuild.BuildId] = mode
@@ -267,6 +268,9 @@ end
 		end
 		titleLabel.Text = mode.Title
 		hitLabel.Text = mode.Hint
+	end
+	if newBuild.Expert then
+		titleLabel.Text = "🎯 EXPERT: " .. titleLabel.Text
 	end
 	hitLabel.TextColor3 = UITheme.Text
 	showScore(newScore)
@@ -372,5 +376,5 @@ end);
 	end
 	local percent = math.floor(result.SkillBonus * 100 + 0.5)
 	bonusSticker.Visible = percent > 0 and result.Payout > 0
-	bonusStickerLabel.Text = string.format("BUG BONUS +%d%%", percent)
+	bonusStickerLabel.Text = string.format("%s BONUS +%d%%", if result.Expert then "EXPERT" else "BUG", percent)
 end)

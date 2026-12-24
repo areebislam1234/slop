@@ -28,7 +28,9 @@ The server decides everything. The client only sends a card Id and shows what co
 | StartParty | RemoteFunction | client to server | nothing. Owners only | `{ Ok, Reason?, AllServers? }` (`TooFast`, `NotHost`, `AlreadyOn`) |
 | UseCode | RemoteFunction | client to server | `code: string` | `Result` |
 | FindSecret | RemoteFunction | client to server | `name: string` (`Duck`, `Mug`, `Plant`) | `Result` |
-| GetLeaders | RemoteFunction | client to server | `board: string` (`CoinsEarned`, `BuildsDone`, `Rebirths`) | `{ { UserId, Name, Score } }`, or nil |
+| ChoosePath | RemoteFunction | client to server | `pathId: string` (`Fast`, `Craft`, `Viral`) | `Result` (`UnknownPath`, `TooEarly`, `AlreadyChosen`, `TooSoon`) |
+| SetExpert | RemoteFunction | client to server | `on: boolean`. Harder mini-games, from the next build on | `Result` (`BadValue`, `TooEarly`) |
+| GetLeaders | RemoteFunction | client to server | `board: string` (`CoinsEarned`, `BuildsDone`, `Rebirths`, `ExpertBest`) | `{ { UserId, Name, Score } }`, or nil |
 | FinishTutorial | RemoteFunction | client to server | nothing. The tutorial was finished or skipped | `Result` |
 | StartupAction | RemoteFunction | client to server | `action: string, value: any?`: `Get`; `Invite` (UserId); `Join` (the host's UserId); `Leave`; `Name` (the typed name, host only) | `{ Ok, Reason?, State: StartupState?, Name: string? }` (`State` for `Get`, `Name` for `Name`) |
 | ServerGoalDone | RemoteEvent | server to client | `Given`: `{ Coins, Text, Drop? }`. The server goal is full and this player helped; already paid | |
@@ -71,19 +73,19 @@ UnlockResult = { Ok: boolean, Reason: string? }
 Build       = { BuildId: number, CardId: string, PetId: string, StartTime: number, EndTime: number, SwarmCost: number,
                 Tier: string, Boosted: boolean, UsesBoostBuild: boolean, Golden: boolean, Bugs: {Bug}, IdeaId: string?,
                 Teammates: number, Combo: boolean, Rush: "Viral" or "Turbo" or "Sparkle" or "Party" or nil,
-                ServerParty: boolean }
+                ServerParty: boolean, Expert: boolean }
               SwarmCost: paid for an agent swarm, 0 without one
               Bugs: the mini-game. Bug: { At: seconds after StartTime when it reaches the ring, Lane: 1 to 3,
                     Friend: boolean (don't tap), Crawl: seconds from appearing to the ring }
 Offer       = { cardId, ... }   4 different card Ids in display order, at least 1 usable now, and always the cheapest unlock the player can afford
 State       = { Data: Data, ActiveBuilds: {Build}, Offer: Offer, Golden: string, Ideas: { [cardId]: ideaId } }
-BuildResult = { BuildId: number, CardId: string, IdeaId: string?, Tier: string, Payout: number, SkillBonus: number, Review: Review, Extra: Extra }
+BuildResult = { BuildId: number, CardId: string, IdeaId: string?, Tier: string, Payout: number, SkillBonus: number, Expert: boolean, Review: Review, Extra: Extra }
 Extra       = { Drop: Drop?, Combo: number, FiveStar: boolean, NewReview: boolean, CanFix: boolean, Mastery: number?, Coins: number,
                 Version: "Shiny" or "Rainbow" or nil }
               Mastery: the star just earned (1 to 3); Coins: what it paid
 Drop        = { Tier: string, CardId: string?, Coins: number }   CardId for a new app, Coins for a spare
 Result      = { Ok: boolean, Reason: string?, Slice: number?, Reward: { Coins: number, Text: string, Drop: Drop? }? }
-              SkillBonus: 0 to 0.5, already included in Payout
+              SkillBonus: 0 to 0.5 (to 1 for an expert build), already included in Payout
 StartupState = { HostId: number, StartupName: string, Members: {Member}, Invites: {Invite}, Others: {Other} }
               HostId is you when you are alone; Members always has you
 Member      = { UserId, Name, PetId, City, ComboUntil: number, Build: { CardId, IdeaId?, StartTime, EndTime }? }
@@ -104,13 +106,14 @@ StartTime and EndTime use `workspace:GetServerTimeNow()`. Compare them with that
 | AppIncome | `PerSecond(data)`: VibeCoin per second from shipped apps, with the pet, rebirth and desk bonuses. The server pays with it and the HUD shows it. |
 | Rebirths | `Cost(rebirths)`, `CoinMult(rebirths)`, `StartingVibeCoin(perks)`, `TimeCut(perks)`, `MonitorSkin(rebirths)`, `Perks`, `KeptUnlocks`, `Kept` (the ids of those), `CanKeep(data, cardId)` |
 | Upgrades | `List`, `Cost(id, level)`, `TimeCut(levels)`, `CoinBonus(levels)`, `IncomeMult(levels)`, `DeskName(tier)`, `Effect(id, level)` |
-| BuildStats | `Seconds(data, tierName)`, `CoinMult(data, petId)`: every build bonus in one place. The server builds with it; the cards show it. |
+| Paths | The 3 startup paths: `List`, `Find(id)`, `Get(id)`, `BuildsNeeded` |
+| BuildStats | `Seconds(data, tierName)`, `CoinMult(data, petId)`, `StarBoost(data)`: every build bonus in one place. The server builds with it; the cards show it. |
 | Swarm | `RebirthsNeeded`, `TimeMult`, `IsUnlocked(rebirths)`, `Cost(data, tierName)`, `PaysBack(cost)` |
 | Startup | Co-Op numbers (`MaxMembers`, `TeammateBonus`, `ComboSeconds`, `ComboMult`, `InviteSeconds`), `MinNameLength`, `MaxNameLength`, `RenameSeconds`, `RetrySeconds`, `CleanName(text)`, `CoinMult(teammates)` |
 | Invite | Friend invite rewards: `BuildsNeeded`, `MaxFriends`, `Welcome`, `Reward`, `LookFriends`, `LookId` |
 | Events | `Rush(now, partyEnd?)`: the rush or live party, if it is running, and the seconds left. `Theme(now)`, `WeekLeft(now)`, `PartyEnd()`, `Gives(rushId, bonus)`, `ServerPartyLeft(now)`, `ServerPartyMult`, `Holidays`, `HolidayNow(now)` (the holiday or nil, its key, seconds left), `ServerGoalEach`, `ServerGoalReward`, and what each rush does |
 | Versions | Shiny and Rainbow apps: `List` (chance, income), `Copies`, `IncomeMult`, `CanGive`, `Spares`, `CanFuse`, `FuseCount`, `IsUnfair`, `Pages` |
-| BugGame | Rules of the bug-squash mini-game: `Level(tierOrder)`, `Plan`, `New`, `Tap`, `Score`. The server scores with it; the client shows hits with it. |
+| BugGame | Rules of the bug-squash mini-game: `Level(tierOrder, expert)`, `Plan`, `New`, `Tap`, `Score`, `WasPlayed`, `GreatScore`, `ExpertBonusMult`. The server scores with it; the client shows hits with it. |
 | Tiers | Dictionary by tier name: `{ Order, MinPayout, MaxPayout, ZeroChance, BuildSeconds }`. All 11 tiers. |
 | Cards | List: `{ Id, Name, Icon, Prompt, Description, Tier, UnlockCost }`. All 28 cards. `Prompt` is the text the player picks. |
 | Ideas | 192 more prompts, 8 per card, with 2 reviews each: `For[cardId]`, `List`, `Get(ideaId)`, `Pick(cardId, last, rng)`. Add new ones only at the end of a card's list: their Ids (`Starter01_I1`) are saved. |
@@ -118,7 +121,7 @@ StartTime and EndTime use `workspace:GetServerTimeNow()`. Compare them with that
 | Rewards | What a reward is: `{ Builds?, BoostBuilds?, BoostSeconds?, LookId?, Drop? }`. `Builds` = coins worth that many average builds. |
 | Daily | Gifts, wheel slices, overnight build, and the Prompts of the Day with their reviews |
 | Drops | Drop chances and pity |
-| Goals | Quests, first steps, review milestones, the season, the week's event, holidays, album pages |
+| Goals | Quests, first steps, review milestones, the season, the week's event, holidays, album pages, rare collections, titles |
 | Updates | What's new, newest first: `{ Name, Code, Reward, Lines }`. Add one at the top with every update. Its code works by itself |
 | Fans | Replies, fix-its, customer stories, star boost and mastery numbers |
 | Looks | City and mug looks |
@@ -186,6 +189,10 @@ StartTime and EndTime use `workspace:GetServerTimeNow()`. Compare them with that
 | HolidayKey | "" | The last holiday that started, with its year, like `Winter2026` |
 | HolidayCounts | {} | Like `WeekCounts`, since that holiday started |
 | DayClaimed, WeekClaimed, HolidayClaimed, GoalsClaimed | {} | `{ [goalId]: true }` |
+| Path, PathDay | "", 0 | The startup path (`Shared.Paths`), and the day of the last switch |
+| Expert | false | Wants the harder mini-games |
+| ExpertRun, ExpertBest | 0, 0 | Points of great expert games in a row: now, and the best ever (leaderboard) |
+| BestPayout, PlaySeconds | 0, 0 | For the STATS window |
 | OfficeStars | 0 | Stars from visitors, ever |
 | StarsGiven | {} | `{ [UserId as text]: true }`, the offices this player gave a star today |
 | Season, SeasonApps, SeasonClaimed | 0, 0, {} | Start over when `Goals.Season` goes up |
@@ -239,6 +246,7 @@ Roblox does not copy StarterGui without a character, so `Main` copies everything
 | TycoonHUD > TradeWindow | Swapping spares (`TradeClient`). A tab next to Apps |
 | TycoonHUD > FuseWindow | The fuse machine (`FuseClient`). A tab next to Trade |
 | TycoonHUD > KeepWindow | Keep an app through rebirths (`KeepClient`). A tab next to Rebirth; the Shop opens it too |
+| TycoonHUD > PathWindow, StatsWindow | Startup paths and expert mode; rare collections and lifetime numbers (`PathClient`). Tabs next to Upgrades |
 | TycoonHUD > OfficesWindow | Visit the other players' offices (`OfficesClient`). A tab next to Team |
 | TycoonHUD > WhatsNewWindow | The newest update and its free code (`WhatsNewClient`). A tab next to Looks. Opens by itself once per visit until the code is used, from 10 builds on |
 | TycoonHUD > SocialWindow, ClansWindow | Hidden shells for Phase 3 Steps 2 and 4. Not used yet |
@@ -313,8 +321,19 @@ Played while an app builds, in `TycoonHUD > BugPanel` (`StarterPlayerScripts > B
 - Perks (draft): `StartingCoin` +50,000 VibeCoin after each rebirth (1 token, max 5), `StartingSpeed` builds 5% faster (1 token, max 5), `ExtraSlot` +1 app slot (3 tokens, max 2). Speed and slots work right away.
 - `RequestRebirth` reasons: `TooFast`, `NotReady`, `NotEnoughVibeCoin`. `SpendRebirthToken` reasons: `TooFast`, `NotReady`, `UnknownPerk`, `MaxLevel`, `NotEnoughTokens`.
 
+## Startup paths and expert mode
+- Both are free and optional, and open after 15 builds (`Paths.BuildsNeeded`). A rebirth keeps them.
+- `Fast`: 25% less time, 10% less pay. `Craft`: 25% more time, 50% more pay. `Viral`: five-star boosts twice as strong, 10% less pay. All come out at about 1.2x per second. Paths never change gifts, quests or App Income.
+- The first pick can be changed right away; after that once a day (UTC).
+- Every build on a path counts as `PathFast`, `PathCraft` or `PathViral` in `TotalCounts`.
+- Expert mode: 25% tighter timing, 20% less time between bugs, 20% faster bugs, and twice the bonus (up to +100%).
+- Expert streak: every great game (70% or more) adds the rarity's order (Common 1 to Transcendental 11). A worse one ends the streak. A build nobody tapped in doesn't count. `ExpertBest` never goes down.
+
+## Rare collections
+- 5 goals of kind `Collection` in `Shared > Goals`, claimed with `ClaimGoal`. Each needs 4 apps as Rainbow and gives a mug that is never sold.
+
 ## Titles
-- 18 goals of kind `Title` in `Shared > Goals`, claimed with `ClaimGoal` like the others (saved in `GoalsClaimed`). Each pays once and can be worn with `UseTitle`.
+- 29 goals of kind `Title` in `Shared > Goals`, claimed with `ClaimGoal` like the others (saved in `GoalsClaimed`). Each pays once and can be worn with `UseTitle`.
 - `TycoonHUD > TitlesWindow` (`TitlesClient`), a tab next to TOP 10. The worn title is on a golden plaque under the monitor, and teammates see it: every member in the startup state has `Title`.
 - To give a Roblox badge with a title, put the badge id in `Shared.Products.Badges` under the title's Id. 0 = no badge.
 

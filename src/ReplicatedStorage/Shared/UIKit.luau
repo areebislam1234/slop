@@ -326,7 +326,9 @@ end
 function UIKit.SetBar(row: Row, have: number, need: number)
 	if row.Fill and row.Amount then
 		row.Fill.Size = UDim2.fromScale(math.clamp(have / need, 0, 1), 1)
-		row.Amount.Text = math.min(have, need) .. " / " .. need
+		local short = (require(script.Parent.Rewards) :: any).Short
+		have = math.min(have, need)
+		row.Amount.Text = if need >= 1e6 then short(have) .. " / " .. short(need) else have .. " / " .. need
 	end
 end
 

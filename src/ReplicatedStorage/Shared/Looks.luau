@@ -38,6 +38,11 @@ local List: { Look } = {
 	{ Id = "SnackAttack", Kind = "Mug", Name = "Waffle Mug", Icon = "🧇", Colors = { hex("e8a04a") }, From = "Snack Attack Week. It comes back every 4 weeks" },
 	{ Id = "RetroArcade", Kind = "Mug", Name = "Arcade Mug", Icon = "🕹️", Colors = { hex("ff3b6b") }, From = "Retro Arcade Week. It comes back every 4 weeks" },
 	{ Id = "PetParade", Kind = "Mug", Name = "Pawprint Mug", Icon = "🐾", Colors = { hex("2fd6a8") }, From = "Pet Parade Week. It comes back every 4 weeks" },
+	{ Id = "Breakfast", Kind = "Mug", Name = "Syrup Mug", Icon = "🥞", Colors = { hex("b5651d") }, From = "Rare collection: Breakfast Club" },
+	{ Id = "Critter", Kind = "Mug", Name = "Jungle Mug", Icon = "🦖", Colors = { hex("1f9d55") }, From = "Rare collection: Animal House" },
+	{ Id = "Hardhat", Kind = "Mug", Name = "Hard Hat Mug", Icon = "👷", Colors = { hex("ff9f1c") }, From = "Rare collection: Master Builders" },
+	{ Id = "Encore", Kind = "Mug", Name = "Encore Mug", Icon = "🎤", Colors = { hex("c81d77") }, From = "Rare collection: Music Night" },
+	{ Id = "Blackhole", Kind = "Mug", Name = "Black Hole Mug", Icon = "🕳️", Colors = { hex("15132b") }, From = "Rare collection: Space Race" },
 	{ Id = "Sunshine", Kind = "Mug", Name = "Sunshine Mug", Icon = "🌻", Colors = { hex("ffd23f") }, From = "Founder Starter Pack" },
 }
 

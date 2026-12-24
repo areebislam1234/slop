@@ -19,7 +19,7 @@ function Rewards.Coins(data: BuildStats.Bonuses, reward: Reward): number
 end
 
 function Rewards.Short(amount: number): string
-	for _, unit in { { 1e9, 1e9, "B" }, { 1e6, 1e6, "M" }, { 1e4, 1e3, "K" } } :: { { any } } do
+	for _, unit in { { 1e12, 1e12, "T" }, { 1e9, 1e9, "B" }, { 1e6, 1e6, "M" }, { 1e4, 1e3, "K" } } :: { { any } } do
 		if amount >= unit[1] then
 			return string.format("%g%s", math.floor(amount / unit[2] * 10) / 10, unit[3])
 		end

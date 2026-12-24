@@ -1,13 +1,14 @@
 --!strict
 -- Quests, first steps, review milestones and the season: do something a number of times, then claim a fixed reward.
 -- The server counts; the windows show. All numbers are drafts. Never rename an Id: claimed ones are saved.
+local Cards = require(script.Parent.Cards)
 local Daily = require(script.Parent.Daily)
 local Events = require(script.Parent.Events)
 local Pets = require(script.Parent.Pets)
 local Rewards = require(script.Parent.Rewards)
 local Versions = require(script.Parent.Versions)
 
-export type Kind = "Daily" | "Weekly" | "Start" | "Reviews" | "Season" | "Event" | "Holiday" | "Album" | "Title"
+export type Kind = "Daily" | "Weekly" | "Start" | "Reviews" | "Season" | "Event" | "Holiday" | "Album" | "Collection" | "Title"
 export type Goal = {
 	Id: string,
 	Kind: Kind,
@@ -16,7 +17,7 @@ export type Goal = {
 	Text: string,
 	Reward: Rewards.Reward,
 	Paid: boolean?, -- needs the Season Pass
-	Cards: { string }?, -- Album: the apps on this page
+	Cards: { string }?, -- Album and Collection: the apps on this page
 	Special: boolean?, -- Album: only Shiny and Rainbow ones count
 	Title: string?, -- Title: the words the player can wear
 	Icon: string?,
@@ -98,7 +99,27 @@ for i, page in Versions.Pages() do
 	table.insert(album, special)
 end
 
--- Titles are earned once and worn for good. What they count is a number in the save, a TotalCounts event, or "Pets".
+-- Rare collections: a few apps that belong together, all as Rainbow. For the long run; each has a mug nobody can buy.
+local collections = {}
+for _, set in {
+	{ Id = "Breakfast", Name = "Breakfast Club", Cards = { "Starter01", "Uncommon01", "Mythical04", "Legendary01" } },
+	{ Id = "Critter", Name = "Animal House", Cards = { "Starter04", "Starter05", "Epic01", "Mythical01" } },
+	{ Id = "Hardhat", Name = "Master Builders", Cards = { "Starter06", "Epic02", "Mythical06", "Celestial02" } },
+	{ Id = "Encore", Name = "Music Night", Cards = { "Epic01", "Mythical03", "Exotic02", "Celestial01" } },
+	{ Id = "Blackhole", Name = "Space Race", Cards = { "Mythical05", "Legendary01", "Astronomical02", "Transcendental01" } },
+} do
+	local icons = ""
+	for _, cardId in set.Cards do
+		for _, card in Cards do
+			icons ..= if card.Id == cardId then card.Icon else ""
+		end
+	end
+	local item = goal("Collection", "CO_" .. set.Id, "Collection", #set.Cards, set.Name .. ": " .. icons .. " as Rainbow", { LookId = set.Id, Builds = 100 })
+	item.Cards = set.Cards
+	table.insert(collections, item)
+end
+
+-- Titles are earned once and worn for good. What they count is a number in the save, a TotalCounts event, "Pets" or "Rainbows".
 local function title(id: string, icon: string, name: string, event: string, count: number, text: string, builds: number): Goal
 	local item = goal("Title", id, event, count, text, { Builds = builds })
 	item.Icon, item.Title = icon, name
@@ -124,6 +145,17 @@ local titles = {
 	title("TI_Fresh", "🌱", "Fresh Starter", "Rebirths", 1, "Rebirth for the first time", 10),
 	title("TI_Sky", "🏙️", "Sky Boss", "Rebirths", 5, "Reach Rebirth 5", 30),
 	title("TI_Moon", "🚀", "Moon Coder", "Rebirths", 10, "Reach Rebirth 10", 60),
+	-- For the long run
+	title("TI_Fast", "🏎️", "Speed Founder", "PathFast", 500, "Ship 500 apps on the Move Fast path", 60),
+	title("TI_Craft", "💎", "Master Crafter", "PathCraft", 500, "Ship 500 apps on the Polish Everything path", 60),
+	title("TI_Viral", "📣", "Trend Setter", "PathViral", 500, "Ship 500 apps on the Go Viral path", 60),
+	title("TI_Expert", "🎯", "Expert Debugger", "ExpertGreat", 50, "Get 50 great scores in expert mode", 60),
+	title("TI_Untouchable", "🧊", "Untouchable", "ExpertBest", 100, "Reach an expert streak of 100 points", 100),
+	title("TI_Hundred", "💯", "100-Day Hero", "StreakDay", 100, "Claim 100 daily rewards", 100),
+	title("TI_Titan", "🏛️", "App Titan", "BuildsDone", 10_000, "Ship 10,000 apps", 150),
+	title("TI_Galaxy", "🌌", "Galaxy Founder", "Rebirths", 15, "Reach Rebirth 15", 150),
+	title("TI_Trillion", "🐳", "VibeCoin Trillionaire", "CoinsEarned", 1_000_000_000_000, "Earn 1T VibeCoin in total", 150),
+	title("TI_Rainbow", "🌈", "Rainbow Royalty", "Rainbows", #Cards, "Own every app as Rainbow", 300),
 }
 
 local eventGoals: { [string]: { Goal } } = {}
@@ -147,7 +179,7 @@ end
 local Goals = {
 	Season = 1, -- raise it to start a new season; progress and claims start over
 	SeasonName = "SEASON 1: CITY LIGHTS",
-	Lists = { Daily = daily, Weekly = weekly, Start = start, Reviews = reviews, Season = season, Album = album, Title = titles } :: { [string]: { Goal } },
+	Lists = { Daily = daily, Weekly = weekly, Start = start, Reviews = reviews, Season = season, Album = album, Collection = collections, Title = titles } :: { [string]: { Goal } },
 }
 
 -- Everyone gets the same three daily quests on the same day.
@@ -183,8 +215,20 @@ function Goals.Progress(data: Counter, item: Goal): number
 			end
 		end
 		return have
+	elseif item.Kind == "Collection" then
+		local have = 0
+		for _, cardId in item.Cards :: { string } do
+			have += if (data.RainbowApps[cardId] or 0) > 0 then 1 else 0
+		end
+		return have
 	elseif item.Kind == "Title" then
-		if item.Event == "Pets" then
+		if item.Event == "Rainbows" then
+			local have = 0
+			for _, copies in data.RainbowApps do
+				have += if copies > 0 then 1 else 0
+			end
+			return have
+		elseif item.Event == "Pets" then
 			local pets = 0
 			for _ in data.OwnedPets do
 				pets += 1

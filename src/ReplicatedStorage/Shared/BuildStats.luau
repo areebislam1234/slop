@@ -1,6 +1,7 @@
 --!strict
 -- What a build takes and pays with every bonus the player has. The server builds with it; the cards show it.
 local Cards = require(script.Parent.Cards)
+local Paths = require(script.Parent.Paths)
 local Pets = require(script.Parent.Pets)
 local Rebirths = require(script.Parent.Rebirths)
 local Tiers = require(script.Parent.Tiers)
@@ -18,6 +19,7 @@ export type Bonuses = {
 	StarBuilds: number,
 	SlowBuilds: number, -- from fix-it choices; always temporary
 	LowPayBuilds: number,
+	Path: string, -- an Id in Shared.Paths, or ""
 }
 
 local BuildStats = {
@@ -36,6 +38,12 @@ function BuildStats.Seconds(data: Bonuses, tierName: string): number
 		* (if data.Passes.Speed then 1 - BuildStats.PassSpeedCut else 1)
 		* (if data.Premium then 1 - BuildStats.PremiumBonus else 1)
 		* (if data.SlowBuilds > 0 then BuildStats.SlowMult else 1)
+		* Paths.Get(data.Path).TimeMult
+end
+
+-- What five-star reviews add right now: 0.5 is +50%.
+function BuildStats.StarBoost(data: Bonuses): number
+	return if data.StarBuilds > 0 then data.StarStack * BuildStats.StarBonus * Paths.Get(data.Path).StarMult else 0
 end
 
 -- Bonuses that last. Rewards are counted with this, so a short boost or penalty never changes a prize.
@@ -49,8 +57,9 @@ end
 -- petId: the pet that was equipped when the build started.
 function BuildStats.CoinMult(data: Bonuses, petId: string): number
 	return lastingMult(data, petId)
-		* (if data.StarBuilds > 0 then 1 + data.StarStack * BuildStats.StarBonus else 1)
+		* (1 + BuildStats.StarBoost(data))
 		* (if data.LowPayBuilds > 0 then BuildStats.LowPayMult else 1)
+		* Paths.Get(data.Path).PayMult
 end
 
 function BuildStats.BestTier(data: Bonuses): string

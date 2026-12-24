@@ -159,6 +159,7 @@ task.spawn(function()
 			PlayerData.Change(player, function(data)
 				local now = os.time()
 				local changed = Extras.Roll(data, now)
+				data.PlaySeconds += GameConfig.AppIncomeEverySeconds
 				if data.BoostSeconds > 0 then
 					data.BoostSeconds = math.max(0, data.BoostSeconds - GameConfig.AppIncomeEverySeconds)
 					changed = true
@@ -423,6 +424,10 @@ local actions: { [string]: (PlayerData.Data, unknown) -> Extras.Result } = {
 	KeepApp = Extras.Keep,
 	UseLook = Extras.UseLook,
 	UseTitle = Extras.UseTitle,
+	ChoosePath = function(data, pathId)
+		return Extras.ChoosePath(data, pathId, os.time())
+	end,
+	SetExpert = Extras.SetExpert,
 	UseCode = function(data, code)
 		return Extras.UseCode(data, code, rng)
 	end,

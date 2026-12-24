@@ -39,7 +39,7 @@ Coming back tomorrow
 Coming back next week and next month
 - [x] Weekly quests, and a season with a free row
 - [x] Rebirths, tokens, gem monitors, agent swarms
-- [x] 28 apps in 11 rarities, 561 reviews to collect, mastery stars, customer stories
+- [x] 28 apps in 11 rarities, 673 reviews to collect, mastery stars, customer stories
 - [x] Lucky drops with a guaranteed one after enough builds, and Golden Prompts
 - [x] Pets, looks, secrets, codes, leaderboards
 
@@ -56,7 +56,8 @@ Friends
 - [x] **Open trading** of spare Shiny and Rainbow apps: any for any, or as a gift, with a warning when it is unfair.
 - [x] **Timers** on daily quests, weekly quests and events.
 - [x] **Bigger goals after Rebirth 5:** the Sky Penthouse (Rebirth 5), the Moon Base (Rebirth 10), 4 new pets up to 25M, 4 more Mythical apps with 32 prompts.
-- [x] **19 titles** to earn, wear on the desk and show to teammates. Roblox badges for 6 of them are ready to connect, but not created yet.
+- [x] **29 titles** to earn (10 of them very hard), wear on the desk and show to teammates. Roblox badges for 6 of them are ready to connect, but not created yet.
+- [x] **For older players too, on top of everything else:** 56 prompts with office and startup jokes and a new customer story, 3 startup paths, expert mini-games with a leaderboard, 5 rare collections, and a stats page.
 
 ## Recheck: do we have every popular trick?
 

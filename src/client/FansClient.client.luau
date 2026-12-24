@@ -151,7 +151,7 @@ Remotes.BuildCompleted.OnClientEvent:Connect(function(result: any)
 	elseif drop then
 		Kit.News(drop)
 	elseif extra.FiveStar then
-		Kit.News(string.format("★★★★★ Builds pay +%d%% for %d builds!", Kit.Data().StarStack * BuildStats.StarBonus * 100 + 0.5, Fans.StarBuilds))
+		Kit.News(string.format("★★★★★ Builds pay +%d%% for %d builds!", BuildStats.StarBoost(Kit.Data()) * 100 + 0.5, Fans.StarBuilds))
 	elseif extra.Combo >= COMBO_NEWS then
 		Kit.News(string.format("🔥 %d GOOD REVIEWS IN A ROW!", extra.Combo))
 	end
@@ -280,6 +280,7 @@ local BOARDS = {
 	{ Key = "CoinsEarned", Title = "💰 MOST VIBECOIN EARNED" },
 	{ Key = "BuildsDone", Title = "📱 MOST APPS BUILT" },
 	{ Key = "Rebirths", Title = "💎 MOST REBIRTHS" },
+	{ Key = "ExpertBest", Title = "🎯 BEST EXPERT STREAK" },
 }
 local MEDALS = { "🥇", "🥈", "🥉" }
 local fillCount = 0

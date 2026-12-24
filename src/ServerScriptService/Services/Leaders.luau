@@ -9,10 +9,10 @@ local REFRESH_SECONDS = 120
 local MAX_SCORE = 2 ^ 53
 
 export type Row = { UserId: number, Name: string, Score: number }
-type Scores = { CoinsEarned: number, BuildsDone: number, Rebirths: number }
+type Scores = { CoinsEarned: number, BuildsDone: number, Rebirths: number, ExpertBest: number }
 
 local Leaders = {}
-local KEYS = { "CoinsEarned", "BuildsDone", "Rebirths" }
+local KEYS = { "CoinsEarned", "BuildsDone", "Rebirths", "ExpertBest" }
 local stores: { [string]: OrderedDataStore } = {}
 local cache: { [string]: { Rows: { Row }, Time: number } } = {}
 local posted: { [number]: { [string]: number } } = {}

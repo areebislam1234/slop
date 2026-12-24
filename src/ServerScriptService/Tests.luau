@@ -24,6 +24,7 @@ local BuildStats = require(ReplicatedStorage.Shared.BuildStats)
 local Daily = require(ReplicatedStorage.Shared.Daily)
 local Drops = require(ReplicatedStorage.Shared.Drops)
 local Fans = require(ReplicatedStorage.Shared.Fans)
+local Paths = require(ReplicatedStorage.Shared.Paths)
 local Products = require(ReplicatedStorage.Shared.Products)
 local Rebirths = require(ReplicatedStorage.Shared.Rebirths)
 local GameConfig = require(ReplicatedStorage.Shared.GameConfig)
@@ -389,8 +390,8 @@ tests["Titles: only earned ones can be worn, and each pays once"] = function()
 	assert(Extras.UseTitle(data, "").Ok and data.Title == "")
 	for _, item in Goals.Lists.Title do
 		-- What it counts must be a real number in the save, or something the server counts.
-		local counted = item.Event == "Pets" or typeof((data :: any)[item.Event]) == "number"
-			or table.find({ "PerfectBugs", "FiveStar", "Reply", "Fix", "Golden", "DailyPrompt" }, item.Event) ~= nil
+		local counted = item.Event == "Pets" or item.Event == "Rainbows" or typeof((data :: any)[item.Event]) == "number"
+			or table.find({ "PerfectBugs", "FiveStar", "Reply", "Fix", "Golden", "DailyPrompt", "ExpertGreat", "PathFast", "PathCraft", "PathViral" }, item.Event) ~= nil
 		assert(counted and not Goals.IsReady(Profile.New(), item), item.Id)
 	end
 	for _, pet in Pets.List do
@@ -506,11 +507,12 @@ tests["The bug game fills the whole build and can be won"] = function()
 	local rng = Random.new(1)
 	for _, tier in Tiers do
 		for _, share in { 1, 0.5, 0.1 } do -- upgrades and swarms make builds much shorter
-			for _ = 1, 30 do
+			for round = 1, 30 do
+				local expert = round % 2 == 0
 				local seconds = tier.BuildSeconds * share
-				local bugs = BugGame.Plan(tier.Order, seconds, rng)
+				local bugs = BugGame.Plan(tier.Order, seconds, rng, expert)
 				assert(bugs[1].At <= 0.91 and bugs[#bugs].At < seconds and bugs[#bugs].At > seconds - 0.36)
-				local perfect, wild, wrongLane = BugGame.New(tier.Order, bugs), BugGame.New(tier.Order, bugs), BugGame.New(tier.Order, bugs)
+				local perfect, wild, wrongLane = BugGame.New(tier.Order, bugs, expert), BugGame.New(tier.Order, bugs, expert), BugGame.New(tier.Order, bugs, expert)
 				for i, bug in bugs do
 					assert(i == 1 or bug.At >= bugs[i - 1].At)
 					if not bug.Friend then
@@ -888,6 +890,71 @@ tests["What's new: every update has its own code, and it works once"] = function
 		local data = Profile.New()
 		assert(Extras.UseCode(data, update.Code:lower(), Random.new(1)).Ok and not Extras.UseCode(data, update.Code, Random.new(1)).Ok)
 	end
+end
+
+tests["Paths: open after 15 builds, change once a day, and are about equally good"] = function()
+	local data = started()
+	assert(Extras.ChoosePath(data, "Fast", NOW).Reason == "TooEarly" and Extras.SetExpert(data, true).Reason == "TooEarly")
+	data.BuildsDone = Paths.BuildsNeeded
+	for _, bad in { "", "Nope", 5, {}, 0 / 0 } :: { any } do
+		assert(Extras.ChoosePath(data, bad, NOW).Reason == "UnknownPath")
+	end
+	data.StarStack, data.StarBuilds = Fans.StarStackMax, 10 -- as it is for someone who ships non-stop
+	local seconds, pay, prize = BuildStats.Seconds(data, "Rare"), BuildStats.CoinMult(data, "Byte"), BuildStats.AverageBuild(data)
+	for _, path in Paths.List do
+		data.Path = path.Id
+		local rate = (BuildStats.CoinMult(data, "Byte") / pay) / (BuildStats.Seconds(data, "Rare") / seconds)
+		assert(math.abs(rate - 1.2) < 0.01, path.Id)
+		assert(BuildStats.AverageBuild(data) == prize) -- gifts and quests stay the same on every path
+	end
+	data.Path = ""
+	assert(Extras.ChoosePath(data, "Fast", NOW).Ok and Extras.ChoosePath(data, "Fast", NOW).Reason == "AlreadyChosen")
+	assert(Extras.ChoosePath(data, "Viral", NOW).Ok and Extras.ChoosePath(data, "Craft", NOW).Reason == "TooSoon" and data.Path == "Viral")
+	assert(Extras.ChoosePath(data, "Craft", NOW + 86400).Ok)
+	ship(data, 3)
+	assert(data.TotalCounts.PathCraft == 1)
+end
+
+tests["Expert mode: a run grows with great games, ends with a bad one, and waiting never hurts it"] = function()
+	local data = started()
+	data.BuildsDone = Paths.BuildsNeeded
+	assert(Extras.SetExpert(data, "yes").Reason == "BadValue" and not data.Expert and Extras.SetExpert(data, true).Ok and data.Expert)
+	local function play(skill: number, expert: number?)
+		Extras.AfterBuild(data, { CardId = "Starter01", Daily = false, Golden = false, Skill = skill, Expert = expert, Review = { Id = "R1", Stars = 3 } }, NOW, rng)
+	end
+	play(1, 3)
+	play(0.7, 5)
+	assert(data.ExpertRun == 8 and data.ExpertBest == 8 and data.TotalCounts.ExpertGreat == 2)
+	play(0, nil) -- a build the player only waited for, or a normal game
+	assert(data.ExpertRun == 8)
+	play(0.5, 5)
+	assert(data.ExpertRun == 0 and data.ExpertBest == 8)
+	local level, hard = BugGame.Level(5), BugGame.Level(5, true)
+	assert(hard.Window < level.Window and hard.Gap < level.Gap and hard.Crawl < level.Crawl)
+	local game = BugGame.New(1, { { At = 1, Lane = 1, Friend = false, Crawl = 1 } }, true)
+	assert(not BugGame.WasPlayed(game))
+	BugGame.Tap(game, 1, 1)
+	assert(BugGame.WasPlayed(game))
+end
+
+tests["Rare collections: only Rainbows count, and each pays its own mug once"] = function()
+	local data = started()
+	for _, item in Goals.Lists.Collection do
+		for _, cardId in item.Cards :: { string } do
+			assert(Catalog.GetCard(cardId), cardId)
+			data.ShinyApps[cardId] = 5
+			assert(Extras.ClaimGoal(data, item.Id, NOW, rng).Reason == "NotReady")
+			data.RainbowApps[cardId] = 1
+		end
+		assert(Extras.ClaimGoal(data, item.Id, NOW, rng).Ok and data.Looks[item.Reward.LookId :: string])
+		assert(Extras.ClaimGoal(data, item.Id, NOW, rng).Reason == "AlreadyClaimed")
+		table.clear(data.RainbowApps)
+	end
+	for _, card in Cards do
+		assert(not Extras.ClaimGoal(data, "TI_Rainbow", NOW, rng).Ok)
+		data.RainbowApps[card.Id] = 1
+	end
+	assert(Extras.ClaimGoal(data, "TI_Rainbow", NOW, rng).Ok)
 end
 
 tests["Office stars: once a day per office, never your own, and the pay has a limit"] = function()

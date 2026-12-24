@@ -75,6 +75,13 @@ Fans.Stories = {
 		"A visiting cousin brought two spare blankets and doubled the courtyard in five minutes. Historic day!",
 		"The grand opening ended with imaginary trumpets and a shiny cardboard flag. Long live the Blanket Kingdom!",
 	} },
+	{ Author = "GarageGenius", Title = "The Two-Person Startup", Chapters = {
+		"We started a company in my garage! There are two of us. We already have three logos and no product.",
+		"First big meeting. We agreed on everything except what we make, so we ordered a very nice whiteboard.",
+		"An investor came by and loved it. She thought the lawnmower was the product. We sell lawnmower apps now.",
+		"Our first customer found a bug. We thanked her, named the bug Gerald, and gave Gerald a desk.",
+		"We made it! Forty happy customers, one working app, and Gerald is employee of the month. Thanks for the inspiration!",
+	} },
 }
 
 -- The review for chapter 1, 2, 3... across all stories. Nil when every story is finished.
@@ -92,6 +99,6 @@ function Fans.Chapter(number: number): any
 		Text = string.format("Chapter %d of %d: %s", chapter, perStory, story.Chapters[chapter]),
 	}
 end
-Fans.ChapterCount = 15
+Fans.ChapterCount = 20
 
 return table.freeze(Fans)

@@ -40,6 +40,7 @@ export type Build = {
 	Combo: boolean, -- pays Startup.ComboMult times as much
 	Rush: string?, -- the rush that was running when the build started
 	ServerParty: boolean, -- a server party was on when the build started
+	Expert: boolean, -- plays the harder mini-game, for a bigger bonus
 	Paid: number?, -- set once it has paid
 	Bugs: { BugGame.Bug }, -- the mini-game, from the start of the build to its end
 }
@@ -64,11 +65,12 @@ local function finish(player: Player, build: Build)
 	end
 	table.remove(active, index)
 	local skill = BugGame.Score(gameByBuild[build])
+	local playedExpert = build.Expert and BugGame.WasPlayed(gameByBuild[build])
 	gameByBuild[build] = nil
 
 	local card = Catalog.GetCard(build.CardId) :: any
 	local luck = GameConfig.WelcomeLuck[PlayerData.CountBuild(player, card.Id)]
-	local skillBonus = skill * GameConfig.SkillBonusMax
+	local skillBonus = skill * GameConfig.SkillBonusMax * (if build.Expert then BugGame.ExpertBonusMult else 1)
 	local data = PlayerData.Get(player) :: PlayerData.Data
 	local tier = Tiers[build.Tier]
 	local bonus = BuildStats.CoinMult(data, build.PetId) * (1 + skillBonus)
@@ -93,6 +95,7 @@ local function finish(player: Player, build: Build)
 	end
 	local payout = math.floor(Payout.Roll(tier, rng, luck, skill) * bonus)
 	build.Paid = payout
+	data.BestPayout = math.max(data.BestPayout, payout)
 	payout += Swarm.PaysBack(build.SwarmCost)
 	local review = Extras.NextChapter(data) or Catalog.PickReview(build.IdeaId or build.CardId, rng)
 	local extra = Extras.AfterBuild(data, {
@@ -103,6 +106,7 @@ local function finish(player: Player, build: Build)
 		Skill = skill,
 		Review = review,
 		SpecialLuck = if Events.Gives(build.Rush, "Sparkle") then Events.SparkleMult else 1,
+		Expert = if playedExpert then tier.Order else nil,
 	}, os.time(), rng)
 	PlayerData.FinishSwarm(player, build.SwarmCost)
 	PlayerData.AddVibeCoin(player, payout)
@@ -118,6 +122,7 @@ local function finish(player: Player, build: Build)
 		Tier = build.Tier,
 		Payout = payout,
 		SkillBonus = skillBonus,
+		Expert = build.Expert,
 		Review = review,
 		Extra = extra,
 	})
@@ -199,9 +204,10 @@ function Builds.Request(player: Player, cardId: unknown, swarm: unknown): Reques
 		Combo = false,
 		Rush = if running then rush.Id else nil,
 		ServerParty = serverParty,
-		Bugs = BugGame.Plan(Tiers[tierName].Order, seconds, rng),
+		Expert = data.Expert,
+		Bugs = BugGame.Plan(Tiers[tierName].Order, seconds, rng, data.Expert),
 	}
-	gameByBuild[build] = BugGame.New(Tiers[tierName].Order, build.Bugs)
+	gameByBuild[build] = BugGame.New(Tiers[tierName].Order, build.Bugs, build.Expert)
 	table.insert(active, build)
 	task.delay(seconds, finish, player, build)
 	local mate, theirs = Startups.StartBuild(player, build :: any)

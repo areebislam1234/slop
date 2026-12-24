@@ -68,6 +68,13 @@ export type Data = {
 	SeasonClaimed: { [string]: boolean },
 	Looks: { [string]: boolean },
 	EquippedLooks: { [string]: string }, -- one per kind
+	Path: string, -- the Id of the startup path in Shared.Paths, or ""
+	PathDay: number, -- Daily.Today() of the last switch
+	Expert: boolean, -- wants the harder mini-games
+	ExpertRun: number, -- points of great expert games in a row
+	ExpertBest: number, -- the best run ever; on the leaderboard
+	BestPayout: number, -- the most one build ever paid
+	PlaySeconds: number, -- time in the game, ever
 	OfficeStars: number, -- from visitors, ever
 	StarsGiven: { [string]: boolean }, -- UserIds of the offices this player gave a star today
 	Title: string, -- the Id of the title in Shared.Goals the player wears, or ""
@@ -149,6 +156,13 @@ function Profile.New(): Data
 		SeasonClaimed = {},
 		Looks = {},
 		EquippedLooks = table.clone(Looks.Start) :: { [string]: string },
+		Path = "",
+		PathDay = 0,
+		Expert = false,
+		ExpertRun = 0,
+		ExpertBest = 0,
+		BestPayout = 0,
+		PlaySeconds = 0,
 		OfficeStars = 0,
 		StarsGiven = {},
 		Title = "",

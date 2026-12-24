@@ -16,6 +16,9 @@ local Updates: { Update } = {
 		Code = "WINTERBYTE",
 		Reward = { Builds = 5, BoostBuilds = 5 },
 		Lines = {
+			{ Icon = "🧭", Title = "Startup paths", Sub = "Move fast, polish everything or go viral. Open UPGRADES, then PATH." },
+			{ Icon = "🎯", Title = "Expert mode", Sub = "Harder mini-games with twice the bonus, and a leaderboard. You choose!" },
+			{ Icon = "🌈", Title = "Rare collections", Sub = "Sets of Rainbow apps with their own mugs, and 10 very hard titles." },
 			{ Icon = "⛄", Title = "Holidays are here", Sub = "Special quests and a city look to earn. It snows outside, too!" },
 			{ Icon = "🤝", Title = "Server goal", Sub = "Everyone's builds fill one bar. When it's full, everyone who helped gets a gift." },
 			{ Icon = "🌈", Title = "Fuse machine", Sub = "3 spare Shiny copies of an app make 1 Rainbow. It always works." },

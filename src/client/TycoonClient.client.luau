@@ -49,6 +49,7 @@ type PlayerData = {
 	StarBuilds: number,
 	SlowBuilds: number,
 	LowPayBuilds: number,
+	Path: string,
 }
 
 type ReviewPayload = {
@@ -397,6 +398,7 @@ local playerData: PlayerData = {
 	StarBuilds = 0,
 	SlowBuilds = 0,
 	LowPayBuilds = 0,
+	Path = "",
 	StreakClaimDay = math.huge, -- not ready until the save has loaded
 }
 local displayedVibeCoin = 0
@@ -1051,6 +1053,7 @@ local function applyServerData(rawData: any, snapCoins: boolean?)
 		StarBuilds = rawData.StarBuilds,
 		SlowBuilds = rawData.SlowBuilds,
 		LowPayBuilds = rawData.LowPayBuilds,
+		Path = rawData.Path,
 		StreakClaimDay = rawData.StreakClaimDay,
 	}
 
