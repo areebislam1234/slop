@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Events = require(Shared:WaitForChild("Events"))
 local Kit = require(Shared:WaitForChild("UIKit"))
 local Looks = require(Shared:WaitForChild("Looks"))
 local OfficeViews = require(script.Parent:WaitForChild("OfficeViews"))
@@ -159,6 +160,42 @@ local function celebrate(tierOrder: number)
 	end
 end
 
+-- Holiday weather: snow, petals and so on fall past the window. The holiday looks have theirs all year.
+local weather = Instance.new("Part")
+weather.Name = "Weather"
+weather.Anchored = true
+weather.CanCollide, weather.CanQuery, weather.CanTouch = false, false, false
+weather.Transparency = 1
+weather.Size = Vector3.new(70, 1, 8)
+weather.CFrame = origin.CFrame * CFrame.new(0, 17, -20)
+weather.Parent = city
+local flakes = Instance.new("ParticleEmitter")
+flakes.Enabled = false
+flakes.EmissionDirection = Enum.NormalId.Bottom
+flakes.Shape = Enum.ParticleEmitterShape.Box
+flakes.Texture = "rbxasset://textures/particles/smoke_main.dds" -- tiny, so it looks like a soft flake
+flakes.LightEmission = 0.3
+flakes.Rate = 55
+flakes.Lifetime = NumberRange.new(8)
+flakes.Speed = NumberRange.new(2.5, 4.5)
+flakes.SpreadAngle = Vector2.new(12, 12)
+flakes.RotSpeed = NumberRange.new(-60, 60)
+flakes.Size = NumberSequence.new(0.55)
+flakes.Transparency = NumberSequence.new(0)
+flakes.Parent = weather
+local function showWeather(cityLook: string)
+	local shown = Events.HolidayNow(workspace:GetServerTimeNow())
+	for _, holiday in Events.Holidays do
+		if holiday.Id == cityLook then
+			shown = holiday
+		end
+	end
+	flakes.Enabled = shown ~= nil and cityLook ~= "MoonBase" and not GuiService.ReducedMotionEnabled -- no weather on the moon
+	if shown then
+		flakes.Color = ColorSequence.new(shown.Weather[1], shown.Weather[2])
+	end
+end
+
 -- The window belongs to the desk the player sits at, which is Desk01 if every desk is taken.
 local openWall: BasePart? = nil
 local function moveToMyDesk()
@@ -190,6 +227,7 @@ local function paintLooks(data: any)
 	-- In someone's startup you sit in their office, so you see their city (set by StartupClient).
 	local cityLook = hud:GetAttribute("HostCity") or data.EquippedLooks.City
 	showOffice(cityLook)
+	showWeather(cityLook)
 	local colors = Looks.Get(cityLook).Colors
 	skyGradient.Color = if cityLook == Looks.Start.City
 		then sunsetSky

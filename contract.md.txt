@@ -30,6 +30,7 @@ The server decides everything. The client only sends a card Id and shows what co
 | GetLeaders | RemoteFunction | client to server | `board: string` (`CoinsEarned`, `BuildsDone`, `Rebirths`) | `{ { UserId, Name, Score } }`, or nil |
 | FinishTutorial | RemoteFunction | client to server | nothing. The tutorial was finished or skipped | `Result` |
 | StartupAction | RemoteFunction | client to server | `action: string, value: any?`: `Get`; `Invite` (UserId); `Join` (the host's UserId); `Leave`; `Name` (the typed name, host only) | `{ Ok, Reason?, State: StartupState?, Name: string? }` (`State` for `Get`, `Name` for `Name`) |
+| ServerGoalDone | RemoteEvent | server to client | `Given`: `{ Coins, Text, Drop? }`. The server goal is full and this player helped; already paid | |
 | StartupChanged | RemoteEvent | server to client | `StartupState?, combo: { With: string, Coins: number }?`. `Coins` is the rest of the double pay if that build was already done, else 0 | |
 | InviteNews | RemoteEvent | server to client | `kind: "Welcome" or "Friend" or "Inviter", reward: Reward` (as in `Result`) | |
 | TradeAction | RemoteFunction | client to server | `action: "Get"`, `"Offer", userId, give: {item}, want: {item}` (an empty `want` is a gift) or `"Accept", offerId` | `{ Ok, Reason?, State? }`. Reasons: `TooFast`, `NotReady`, `NotHere`, `OfferOpen`, `NoSpare`, `OfferGone`, `UnknownAction` |
@@ -105,7 +106,7 @@ StartTime and EndTime use `workspace:GetServerTimeNow()`. Compare them with that
 | Swarm | `RebirthsNeeded`, `TimeMult`, `IsUnlocked(rebirths)`, `Cost(data, tierName)`, `PaysBack(cost)` |
 | Startup | Co-Op numbers (`MaxMembers`, `TeammateBonus`, `ComboSeconds`, `ComboMult`, `InviteSeconds`), `MinNameLength`, `MaxNameLength`, `RenameSeconds`, `RetrySeconds`, `CleanName(text)`, `CoinMult(teammates)` |
 | Invite | Friend invite rewards: `BuildsNeeded`, `MaxFriends`, `Welcome`, `Reward`, `LookFriends`, `LookId` |
-| Events | `Rush(now, partyEnd?)`: the rush or live party, if it is running, and the seconds left. `Theme(now)`, `WeekLeft(now)`, `PartyEnd()`, `Gives(rushId, bonus)`, `ServerPartyLeft(now)`, `ServerPartyMult`, and what each rush does |
+| Events | `Rush(now, partyEnd?)`: the rush or live party, if it is running, and the seconds left. `Theme(now)`, `WeekLeft(now)`, `PartyEnd()`, `Gives(rushId, bonus)`, `ServerPartyLeft(now)`, `ServerPartyMult`, `Holidays`, `HolidayNow(now)` (the holiday or nil, its key, seconds left), `ServerGoalEach`, `ServerGoalReward`, and what each rush does |
 | Versions | Shiny and Rainbow apps: `List` (chance, income), `Copies`, `IncomeMult`, `CanGive`, `Spares`, `CanFuse`, `FuseCount`, `IsUnfair`, `Pages` |
 | BugGame | Rules of the bug-squash mini-game: `Level(tierOrder)`, `Plan`, `New`, `Tap`, `Score`. The server scores with it; the client shows hits with it. |
 | Tiers | Dictionary by tier name: `{ Order, MinPayout, MaxPayout, ZeroChance, BuildSeconds }`. All 11 tiers. |
@@ -115,7 +116,8 @@ StartTime and EndTime use `workspace:GetServerTimeNow()`. Compare them with that
 | Rewards | What a reward is: `{ Builds?, BoostBuilds?, BoostSeconds?, LookId?, Drop? }`. `Builds` = coins worth that many average builds. |
 | Daily | Gifts, wheel slices, overnight build, and the Prompts of the Day with their reviews |
 | Drops | Drop chances and pity |
-| Goals | Quests, first steps, review milestones, the season, the week's event, album pages |
+| Goals | Quests, first steps, review milestones, the season, the week's event, holidays, album pages |
+| Updates | What's new, newest first: `{ Name, Code, Reward, Lines }`. Add one at the top with every update. Its code works by itself |
 | Fans | Replies, fix-its, customer stories, star boost and mastery numbers |
 | Looks | City and mug looks |
 | Products | Everything sold for Robux, and the badge ids. A product has `Coins` (VibeCoin pack), `BoostSeconds`, `PartySeconds` (server party) or `KeepTickets` |
@@ -179,7 +181,9 @@ StartTime and EndTime use `workspace:GetServerTimeNow()`. Compare them with that
 | OvernightStart | 0 | `os.time()`, or 0 when nothing is building |
 | CountDay, CountWeek | 0 | The day and week the counts are for |
 | DayCounts, WeekCounts, TotalCounts | {} | `{ [event]: count }` for the quests |
-| DayClaimed, WeekClaimed, GoalsClaimed | {} | `{ [goalId]: true }` |
+| HolidayKey | "" | The last holiday that started, with its year, like `Winter2026` |
+| HolidayCounts | {} | Like `WeekCounts`, since that holiday started |
+| DayClaimed, WeekClaimed, HolidayClaimed, GoalsClaimed | {} | `{ [goalId]: true }` |
 | Season, SeasonApps, SeasonClaimed | 0, 0, {} | Start over when `Goals.Season` goes up |
 | Looks, EquippedLooks | {}, `{ City, Mug }` | Owned and worn looks |
 | StartupName | `""` | The startup name the player typed. Always send it through the text filter before anyone sees it |
@@ -227,10 +231,11 @@ Roblox does not copy StarterGui without a character, so `Main` copies everything
 | TycoonHUD > ClaimWindow, WheelWindow, OvernightWindow, QuestsWindow, SeasonWindow | Free rewards (`RewardsClient`) |
 | TycoonHUD > ReviewsWindow, AppsWindow, LeadersWindow, ReplyWindow, FixWindow | Reviews, apps and drop chances, top 10, answers (`FansClient`) |
 | TycoonHUD > SideLeft > TeamButton, CoOpWindow, ComboToast | Startups (`StartupClient`). `CoOpWindow > Body > List` is page two: invites and the players here |
-| TycoonHUD > EventPill | The next rush or the week's event, with the time left (`EventsClient`). Tap: Quests |
+| TycoonHUD > EventPill | The next rush, the week's event, a holiday and the server goal, one after the other (`EventsClient`). Tap: Quests |
 | TycoonHUD > TradeWindow | Swapping spares (`TradeClient`). A tab next to Apps |
 | TycoonHUD > FuseWindow | The fuse machine (`FuseClient`). A tab next to Trade |
 | TycoonHUD > KeepWindow | Keep an app through rebirths (`KeepClient`). A tab next to Rebirth; the Shop opens it too |
+| TycoonHUD > WhatsNewWindow | The newest update and its free code (`WhatsNewClient`). A tab next to Looks. Opens by itself once per visit until the code is used, from 10 builds on |
 | TycoonHUD > SocialWindow, ClansWindow | Hidden shells for Phase 3 Steps 2 and 4. Not used yet |
 | TycoonHUD > Coach, CoachRing, CoachMouse, CoachDone | The tutorial: what the pet says, the green ring, the moving mouse, the goodbye (`Tutorial`) |
 | TycoonHUD > TabStrip, NewsBanner | Tabs between windows that belong together; news at the top (`HudExtras`) |
@@ -399,6 +404,8 @@ After that, the server first checks `ZeroChance` (Common 10%, all others 0%). Ot
 - Live party (`Services > Party`): an owner presses START in the Quests window twice. Every server gets 3 minutes with all three rush bonuses, confetti and a message. It takes the place of a normal rush.
 - Who may start it: the game's creator, and the UserIds in `HOSTS` in `Services > Party`. The server checks every time. The player attribute `PartyHost` only shows the button.
 - It goes out with `MessagingService` (topic `LiveParty`), and a `MemoryStore` hash map of the same name tells servers that start during the party. Each server puts the end on `ReplicatedStorage` as the attribute `PartyEndsAt`. In Studio it stays on the test server.
+- Holidays: 5 a year by date (UTC): Winter 15 Dec to 5 Jan, Kindness 7 to 21 Feb, Bloom 20 Mar to 10 Apr, Splash 1 to 21 Jul, Spooky 17 Oct to 1 Nov. Three goals each; the last one gives a city look with the same Id. `CityView` lets snow, petals and so on fall past the window, and a holiday look has its weather all year.
+- Server goal (`Services > ServerGoal`): 40 builds for every player who is here. Everyone who shipped at least one app for it is paid, then a new one starts. The attributes `ServerGoalHave` and `ServerGoalNeed` on `ReplicatedStorage` are the bar. Nothing is saved.
 - Server party (product `ServerParty`): 15 minutes of 2x coins and 2x speed for everyone on the buyer's server, on top of any rush. Never luck. The time is `PartySeconds` in the buyer's save and only runs while they are here, so nothing is lost when they leave. If two players bought one, they take turns (`Party.Update`). The attributes `ServerPartyBy` (display name) and `ServerPartyEndsAt` on `ReplicatedStorage` tell the clients.
 - Keep Ticket (product `KeepTicket`): one ticket keeps one app the player owns now. If the ticket was bought but not used, it waits in the save.
 - `EventsClient` sets the attributes `ServerParty` (boolean) and `Rush` on `TycoonHUD` (`""` when none is running) for the numbers on the prompts.

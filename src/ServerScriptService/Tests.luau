@@ -16,6 +16,7 @@ local Startups = require(Services.Startups)
 local Invites = require(Services.Invites)
 local Trades = require(Services.Trades)
 local Party = require(Services.Party)
+local ServerGoal = require(Services.ServerGoal)
 local AppIncome = require(ReplicatedStorage.Shared.AppIncome)
 local BugGame = require(ReplicatedStorage.Shared.BugGame)
 local Cards = require(ReplicatedStorage.Shared.Cards)
@@ -35,6 +36,7 @@ local Startup = require(ReplicatedStorage.Shared.Startup)
 local Versions = require(ReplicatedStorage.Shared.Versions)
 local Invite = require(ReplicatedStorage.Shared.Invite)
 local Tiers = require(ReplicatedStorage.Shared.Tiers)
+local Updates = require(ReplicatedStorage.Shared.Updates)
 
 local tests: { [string]: () -> () } = {}
 
@@ -812,6 +814,80 @@ tests["Events: goals pay once, only in their own week, and start over"] = functi
 	assert(Extras.ClaimGoal(data, goal.Id, now, rng).Ok and not Extras.ClaimGoal(data, goal.Id, now, rng).Ok)
 	local nextWeek = now + Events.WeekLeft(now)
 	assert(Extras.ClaimGoal(data, goal.Id, nextWeek, rng).Reason == "UnknownGoal" and data.WeekCounts.Build == nil)
+end
+
+tests["Holidays: right dates, also over New Year, never two at once, and each has a look"] = function()
+	local function at(year: number, month: number, day: number): number
+		return DateTime.fromUniversalTime(year, month, day).UnixTimestamp
+	end
+	local function check(now: number, id: string?, key: string)
+		local holiday, found, left = Events.HolidayNow(now)
+		assert((if holiday then holiday.Id else nil) == id and found == key and (left > 0) == (id ~= nil), key)
+	end
+	check(at(2026, 12, 15) - 1, nil, "")
+	check(at(2026, 12, 15), "Winter", "Winter2026")
+	check(at(2027, 1, 1), "Winter", "Winter2026") -- the same one after midnight
+	check(at(2027, 1, 6) - 1, "Winter", "Winter2026")
+	check(at(2027, 1, 6), nil, "")
+	check(at(2027, 12, 20), "Winter", "Winter2027")
+	check(at(2027, 2, 14), "Hearts", "Hearts2027")
+	check(at(2027, 10, 31), "Spooky", "Spooky2027")
+	for day = 0, 730 do
+		local on = 0
+		local now = at(2027, 1, 1) + day * 86400
+		for _, item in Events.Holidays do
+			for year = 2026, 2028 do
+				local ends = at(if item.To[1] < item.From[1] then year + 1 else year, item.To[1], item.To[2])
+				on += if now >= at(year, item.From[1], item.From[2]) and now < ends then 1 else 0
+			end
+		end
+		assert(on <= 1, "two holidays at once")
+	end
+	for _, item in Events.Holidays do
+		assert((Looks.Find(item.Id) :: any).From, item.Id)
+	end
+end
+
+tests["Holidays: goals pay once, only while it is on, and start over next year"] = function()
+	local rng, data = Random.new(5), Profile.New()
+	local now = DateTime.fromUniversalTime(2026, 12, 23).UnixTimestamp
+	Extras.Start(data, now)
+	local goal = Goals.HolidayNow(now)[3]
+	assert(Extras.ClaimGoal(data, goal.Id, now, rng).Reason == "NotReady")
+	for _ = 1, goal.Count do
+		Extras.Count(data, "Build")
+	end
+	Extras.Roll(data, now + 9 * 86400) -- New Year's Day: nothing is lost
+	assert(Extras.ClaimGoal(data, goal.Id, now + 9 * 86400, rng).Ok and data.Looks.Winter)
+	assert(Extras.ClaimGoal(data, goal.Id, now, rng).Reason == "AlreadyClaimed")
+	assert(Extras.ClaimGoal(data, goal.Id, now + 30 * 86400, rng).Reason == "UnknownGoal" and #Goals.HolidayNow(now + 30 * 86400) == 0)
+	assert(Extras.ClaimGoal(data, goal.Id, now + 365 * 86400, rng).Reason == "NotReady" and data.Looks.Winter)
+end
+
+tests["Server goal: grows with the players, only helpers are paid, and it starts again"] = function()
+	local each = Events.ServerGoalEach
+	local state = ServerGoal.New()
+	for _ = 1, each - 1 do
+		assert(not ServerGoal.Add(state, "A", 1))
+	end
+	assert(state.Need == each)
+	local alone = ServerGoal.Add(state, "A", 3) -- two more joined: the bar doesn't run away
+	assert(alone and #alone == 1 and state.Have == 0 and state.Need == 3 * each and next(state.Helpers) == nil)
+	for i = 1, 2 * each - 1 do
+		assert(not ServerGoal.Add(state, if i % 2 == 0 then "A" else "B", 3))
+	end
+	local two = ServerGoal.Add(state, "A", 2) -- one left: the goal is closer
+	assert(two and #two == 2)
+end
+
+tests["What's new: every update has its own code, and it works once"] = function()
+	local seen = {}
+	for _, update in Updates do
+		assert(update.Code == update.Code:upper():gsub("[^A-Z0-9]", "") and not seen[update.Code] and #update.Lines > 0)
+		seen[update.Code] = true
+		local data = Profile.New()
+		assert(Extras.UseCode(data, update.Code:lower(), Random.new(1)).Ok and not Extras.UseCode(data, update.Code, Random.new(1)).Ok)
+	end
 end
 
 tests["Versions: the chances are right, and a special app earns more"] = function()

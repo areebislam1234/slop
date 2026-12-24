@@ -66,24 +66,24 @@ Friends
 | Streak, daily spin, playtime gifts, quests, season, codes, leaderboards, titles | Yes |
 | Short rushes every few minutes, a new event every week, real timers | Yes |
 | Pets, trading, co-op teams, invite rewards, secrets | Yes |
-| Live events the developers start themselves ("admin abuse") | **No** |
+| Live events the developers start themselves ("admin abuse") | Yes |
 | Fuse copies into something better | Yes |
-| Holiday events | **No** |
+| Holiday events | Yes |
 | Reminders outside the game (notifications, "Notify me" on events) | **No** |
 | Group with a joining gift | **No** |
-| Everyone on the server working on one big goal, or beating a boss | **No** |
+| Everyone on the server working on one big goal | Yes |
 | Visiting each other, clans | **No** |
-| A "What's new" window with every update | **No** |
+| A "What's new" window with every update | Yes |
 
 ## To add, best first
 
 1. [x] **Live party button.** You and Areeb press a button, and every server gets a rush, confetti and a message. Checked on the server, only for your two accounts. One site says small games jumped to over 100,000 players during these; another warns that the crowd leaves afterwards, so use it together with updates. (new)
 2. [x] **Fuse machine.** 3 spare copies of a Shiny app make 1 Rainbow, always, with no luck. Gives spares a use, next to trading. (new)
 3. [ ] **"Your overnight build is done!" notifications, and a "Notify me" button for our events.** Notifications: players say yes first, ages 13 and up. Events have to be made in the Creator Hub first. (Phase 2 plan, button is new)
-4. [ ] **Holiday events.** Winter, Valentine's, Halloween and so on, by date, with a look you earn. They come back every year. (new)
+4. [x] **Holiday events.** Winter, Kindness (February), Bloom (spring), Splash (July) and Spooky (October), by date, with 3 goals, a city look to earn, and weather outside the window. They come back every year. (new)
 5. [ ] **A Roblox group with a small joining gift,** and new codes with every update. The game can now show the join window itself. Needs the group's id.
-6. [ ] **Server goal.** Everyone's builds fill one bar; when it is full, everybody on the server gets a gift. A small first step to the hackathon. Only fun with more than 1 player. (new)
-7. [ ] **"What's new" window** after every update, with a free code in it. (new)
+6. [x] **Server goal.** Everyone's builds fill one bar; when it is full, everyone who helped gets a gift. A small first step to the hackathon. Only fun with more than 1 player. (new)
+7. [x] **"What's new" window** after every update, with a free code in it. (new)
 8. [ ] **Visit offices, send a gift, Vibe Off races.** (Phase 3 Step 2)
 9. [ ] **Clans and a weekly server hackathon.** Strong for month-long play, but only worth it once there are enough players. (Phase 3 Step 4)
 

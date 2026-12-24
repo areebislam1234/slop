@@ -124,7 +124,9 @@ hud.SeasonWindow.Header.TitleLabel.Text = "🎟️ " .. Goals.SeasonName
 type Refresh = (any) -> boolean
 local startRows: { Refresh }, dailyRows: { Refresh }, weeklyRows: { Refresh }, seasonRows: { Refresh } = {}, {}, {}, {}
 local questsDay = -1
-local eventRows: { Refresh } = {}
+local eventRows: { Refresh }, holidayRows: { Refresh } = {}, {}
+local goalRow: Kit.Row? = nil -- the server goal
+local holidayTitle: TextLabel? = nil
 local partyRow: Kit.Row? = nil -- only the game's owners have it
 local partySure = 0 -- until then a second press starts it
 local eventTitle: TextLabel, dailyTitle: TextLabel, weeklyTitle: TextLabel
@@ -138,7 +140,7 @@ end
 
 local function buildQuests(data: any)
 	Kit.Clear(questList)
-	startRows, dailyRows, weeklyRows, eventRows = {}, {}, {}, {}
+	startRows, dailyRows, weeklyRows, eventRows, holidayRows = {}, {}, {}, {}, {}
 	local allStarted = true
 	for _, goal in Goals.Lists.Start do
 		allStarted = allStarted and data.GoalsClaimed[goal.Id] == true
@@ -181,6 +183,15 @@ local function buildQuests(data: any)
 			end,
 		})
 	end
+	goalRow = Kit.Row(questList, -80, {
+		Icon = "🤝",
+		Title = "Server goal",
+		Sub = "",
+		Tint = UITheme.Header("Choose"),
+		Bar = true,
+	})
+	local holidayGoals = Goals.HolidayNow(now())
+	holidayTitle = if #holidayGoals > 0 then add(holidayRows, -70, "", holidayGoals) else nil
 	eventTitle = add(eventRows, -50, "", Goals.EventNow(now()))
 	dailyTitle = add(dailyRows, 100, "", Goals.DailyToday(now()))
 	weeklyTitle = add(weeklyRows, 200, "", Goals.Lists.Weekly)
@@ -223,13 +234,21 @@ local function refresh(data: any)
 		buildQuests(data)
 	end
 	refreshParty()
+	if goalRow then
+		goalRow.Sub.Text = "Build together! Helpers get " .. Rewards.Text(data, Events.ServerGoalReward)
+		Kit.SetBar(goalRow, ReplicatedStorage:GetAttribute("ServerGoalHave") or 0, ReplicatedStorage:GetAttribute("ServerGoalNeed") or Events.ServerGoalEach)
+	end
+	local holiday, _, holidayLeft = Events.HolidayNow(now())
+	if holidayTitle and holiday then
+		holidayTitle.Text = string.format(if holidayLeft <= Events.LastDaySeconds then "%s %s: LAST DAY! %s left" else "%s %s: %s left", holiday.Icon, holiday.Name, Kit.Clock(holidayLeft))
+	end
 	-- Real clocks: the event comes back in a few weeks, and new quests take the place of old ones.
 	local theme, weekLeft = Events.Theme(now()), Events.WeekLeft(now())
 	eventTitle.Text = string.format(if weekLeft <= Events.LastDaySeconds then "%s %s: LAST DAY! %s left" else "%s %s: %s left", theme.Icon, theme.Name, Kit.Clock(weekLeft))
 	dailyTitle.Text = "TODAY: new quests in " .. Kit.Clock(86400 - now() % 86400)
 	weeklyTitle.Text = "THIS WEEK: new quests in " .. Kit.Clock(weekLeft)
 	local questReady, dailyDone = false, 0
-	for _, rows in { startRows, eventRows, weeklyRows } do
+	for _, rows in { startRows, holidayRows, eventRows, weeklyRows } do
 		for _, row in rows do
 			questReady = row(data) or questReady
 		end

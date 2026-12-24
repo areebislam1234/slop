@@ -7,7 +7,7 @@ local Pets = require(script.Parent.Pets)
 local Rewards = require(script.Parent.Rewards)
 local Versions = require(script.Parent.Versions)
 
-export type Kind = "Daily" | "Weekly" | "Start" | "Reviews" | "Season" | "Event" | "Album" | "Title"
+export type Kind = "Daily" | "Weekly" | "Start" | "Reviews" | "Season" | "Event" | "Holiday" | "Album" | "Title"
 export type Goal = {
 	Id: string,
 	Kind: Kind,
@@ -27,6 +27,8 @@ type Counter = {
 	TotalCounts: { [string]: number },
 	DayClaimed: { [string]: boolean },
 	WeekClaimed: { [string]: boolean },
+	HolidayCounts: { [string]: number },
+	HolidayClaimed: { [string]: boolean },
 	GoalsClaimed: { [string]: boolean },
 	SeasonClaimed: { [string]: boolean },
 	SeasonApps: number,
@@ -132,6 +134,15 @@ for _, theme in Events.Themes do
 	eventGoals[theme.Id] = list
 end
 
+local holidayGoals: { [string]: { Goal } } = {}
+for _, item in Events.Holidays do
+	local list = {}
+	for i, info in item.Goals do
+		table.insert(list, goal("Holiday", "HO_" .. item.Id .. i, info.Event, info.Count, info.Text, info.Reward))
+	end
+	holidayGoals[item.Id] = list
+end
+
 local Goals = {
 	Season = 1, -- raise it to start a new season; progress and claims start over
 	SeasonName = "SEASON 1: CITY LIGHTS",
@@ -150,11 +161,19 @@ function Goals.EventNow(now: number): { Goal }
 	return eventGoals[Events.Theme(now).Id]
 end
 
+-- The goals of the holiday that is on, or none. Counts and claims start over when the next one begins.
+function Goals.HolidayNow(now: number): { Goal }
+	local item = Events.HolidayNow(now)
+	return if item then holidayGoals[item.Id] else {}
+end
+
 function Goals.Progress(data: Counter, item: Goal): number
 	if item.Kind == "Daily" then
 		return data.DayCounts[item.Event] or 0
 	elseif item.Kind == "Weekly" or item.Kind == "Event" then
 		return data.WeekCounts[item.Event] or 0
+	elseif item.Kind == "Holiday" then
+		return data.HolidayCounts[item.Event] or 0
 	elseif item.Kind == "Album" then
 		local have = 0
 		for _, cardId in item.Cards :: { string } do
@@ -188,6 +207,7 @@ function Goals.Claimed(data: Counter, item: Goal): { [string]: boolean }
 	return if item.Kind == "Daily"
 		then data.DayClaimed
 		elseif item.Kind == "Weekly" or item.Kind == "Event" then data.WeekClaimed
+		elseif item.Kind == "Holiday" then data.HolidayClaimed
 		elseif item.Kind == "Season" then data.SeasonClaimed
 		else data.GoalsClaimed
 end
@@ -198,9 +218,14 @@ function Goals.IsReady(data: Counter & { Passes: { [string]: boolean } }, item: 
 		and (not item.Paid or data.Passes.Season == true)
 end
 
--- Nil for ids that don't exist or aren't one of today's quests.
+-- Nil for ids that don't exist or aren't one of today's quests, this week's event or the holiday that is on.
 function Goals.Find(id: string, now: number): Goal?
 	for _, item in Goals.EventNow(now) do
+		if item.Id == id then
+			return item
+		end
+	end
+	for _, item in Goals.HolidayNow(now) do
 		if item.Id == id then
 			return item
 		end

@@ -8,12 +8,14 @@ local BuildStats = require(Shared.BuildStats)
 local Cards = require(Shared.Cards)
 local Daily = require(Shared.Daily)
 local Drops = require(Shared.Drops)
+local Events = require(Shared.Events)
 local Fans = require(Shared.Fans)
 local Goals = require(Shared.Goals)
 local Looks = require(Shared.Looks)
 local Rebirths = require(Shared.Rebirths)
 local Rewards = require(Shared.Rewards)
 local Tiers = require(Shared.Tiers)
+local Updates = require(Shared.Updates)
 local Versions = require(Shared.Versions)
 local Profile = require(script.Parent.Profile)
 
@@ -32,6 +34,9 @@ local CODES: { [string]: Rewards.Reward } = {
 	BEEPBOOP = { BoostBuilds = 5 },
 	HELLOBYTE = { Builds = 3 },
 }
+for _, update in Updates do
+	CODES[update.Code] = update.Reward
+end
 
 local Extras = {}
 
@@ -43,7 +48,7 @@ function Extras.Slots(data: Data): number
 	return data.AppSlots + (if data.Passes.Slot then 1 else 0)
 end
 
--- Starts new days, weeks and seasons. True if anything changed.
+-- Starts new days, weeks, holidays and seasons. True if anything changed.
 function Extras.Roll(data: Data, now: number): boolean
 	local changed = false
 	-- Only forward: another server's clock may be a little behind.
@@ -53,6 +58,11 @@ function Extras.Roll(data: Data, now: number): boolean
 	end
 	if Daily.Week(now) > data.CountWeek then
 		data.CountWeek, data.WeekCounts, data.WeekClaimed = Daily.Week(now), {}, {}
+		changed = true
+	end
+	local holiday, key = Events.HolidayNow(now)
+	if holiday and data.HolidayKey ~= key then
+		data.HolidayKey, data.HolidayCounts, data.HolidayClaimed = key, {}, {}
 		changed = true
 	end
 	if data.Season ~= Goals.Season then
@@ -75,7 +85,7 @@ function Extras.Start(data: Data, now: number)
 end
 
 function Extras.Count(data: Data, event: string)
-	for _, counts in { data.DayCounts, data.WeekCounts, data.TotalCounts } do
+	for _, counts in { data.DayCounts, data.WeekCounts, data.HolidayCounts, data.TotalCounts } do
 		counts[event] = (counts[event] or 0) + 1
 	end
 end

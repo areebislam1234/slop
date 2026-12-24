@@ -1,5 +1,6 @@
 --!strict
--- The event pill at the top left: the next rush, or the week's event, each with its real time left. Show only: the server has the same clock.
+-- The event pill at the top left: the next rush, the week's event, a holiday and the server goal, each with its real time left.
+-- Show only: the server has the same clock.
 local Debris = game:GetService("Debris")
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
@@ -15,7 +16,7 @@ local hud = Players.LocalPlayer:WaitForChild("PlayerGui"):WaitForChild("TycoonHU
 local pill = hud:WaitForChild("EventPill") :: TextButton
 local label = pill:WaitForChild("Label") :: TextLabel
 local scale = pill:WaitForChild("Scale") :: UIScale
-local SWAP_SECONDS = 6 -- between the rush and the week's event
+local SWAP_SECONDS = 6 -- between the things the pill shows
 local lastRush = ""
 local toldLastDay = false
 local lastParty = 0 -- the end of the server party that was last announced
@@ -55,6 +56,27 @@ local function rainConfetti()
 	end
 end
 
+-- What the pill shows while nothing special runs, one after the other.
+type Turn = { Text: string, Hot: boolean? }
+local function quietTurns(now: number, rush: Events.Rush, left: number): { Turn }
+	local theme, weekLeft = Events.Theme(now), Events.WeekLeft(now)
+	local lastDay = weekLeft <= Events.LastDaySeconds
+	local turns: { Turn } = {
+		{ Text = string.format("%s %s in %s", rush.Icon, rush.Name, Kit.Clock(left)) },
+		{ Text = string.format(if lastDay then "%s LAST DAY! %s" else "%s EVENT: %s", theme.Icon, Kit.Clock(weekLeft)), Hot = lastDay },
+	}
+	local holiday, _, holidayLeft = Events.HolidayNow(now)
+	if holiday then
+		local last = holidayLeft <= Events.LastDaySeconds
+		table.insert(turns, { Text = string.format(if last then "%s LAST DAY! %s" else "%s %s", holiday.Icon, if last then Kit.Clock(holidayLeft) else holiday.Name), Hot = last })
+	end
+	local have, need = ReplicatedStorage:GetAttribute("ServerGoalHave") or 0, ReplicatedStorage:GetAttribute("ServerGoalNeed") or 1
+	if have > 0 then
+		table.insert(turns, { Text = string.format("🤝 SERVER GOAL %d/%d", have, need), Hot = have / need >= 0.8 })
+	end
+	return turns
+end
+
 local function refresh()
 	local data = Kit.Data()
 	if not data then
@@ -76,12 +98,11 @@ local function refresh()
 	elseif running then
 		label.Text = string.format("%s %s  %s", rush.Icon, if id == "Party" then rush.Name else rush.Text, Kit.Clock(left))
 		Kit.Paint(pill, UITheme.Button(if id == "Party" then "Reward" else "Go"))
-	elseif now // SWAP_SECONDS % 2 == 0 then
-		label.Text = string.format("%s %s in %s", rush.Icon, rush.Name, Kit.Clock(left))
-		Kit.Paint(pill, UITheme.Button("Off"))
 	else
-		label.Text = string.format(if lastDay then "%s LAST DAY! %s" else "%s EVENT: %s", theme.Icon, Kit.Clock(weekLeft))
-		Kit.Paint(pill, if lastDay then UITheme.Button("Reward") else UITheme.Button("Off"))
+		local turns = quietTurns(now, rush, left)
+		local turn = turns[now // SWAP_SECONDS % #turns + 1]
+		label.Text = turn.Text
+		Kit.Paint(pill, UITheme.Button(if turn.Hot then "Reward" else "Off"))
 	end
 	if running and not GuiService.ReducedMotionEnabled then
 		scale.Scale = 1.06
@@ -110,6 +131,14 @@ local function refresh()
 		end
 	end
 end
+
+-- The server goal is full, and this player helped. A moment later, so the review shows first.
+ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("ServerGoalDone").OnClientEvent:Connect(function(given: any)
+	task.wait(1.5)
+	Kit.Celebrate(given)
+	Kit.News(string.format("🤝 SERVER GOAL DONE! You all did it: %s", given.Text))
+	rainConfetti()
+end)
 
 while true do
 	refresh()

@@ -1,0 +1,28 @@
+--!strict
+-- What's new in the game, newest first. The window shows the first one. With every update: add one at the top, with a new code.
+-- Codes of older updates keep working. Written without spaces, in capitals. Keep the lines short.
+local Rewards = require(script.Parent.Rewards)
+
+export type Update = {
+	Name: string,
+	Code: string,
+	Reward: Rewards.Reward,
+	Lines: { { Icon: string, Title: string, Sub: string } },
+}
+
+local Updates: { Update } = {
+	{
+		Name = "THE WINTER UPDATE",
+		Code = "WINTERBYTE",
+		Reward = { Builds = 5, BoostBuilds = 5 },
+		Lines = {
+			{ Icon = "⛄", Title = "Holidays are here", Sub = "Special quests and a city look to earn. It snows outside, too!" },
+			{ Icon = "🤝", Title = "Server goal", Sub = "Everyone's builds fill one bar. When it's full, everyone who helped gets a gift." },
+			{ Icon = "🌈", Title = "Fuse machine", Sub = "3 spare Shiny copies of an app make 1 Rainbow. It always works." },
+			{ Icon = "🔁", Title = "Trading", Sub = "Swap spare Shiny and Rainbow apps with players here, or give one away." },
+			{ Icon = "🎉", Title = "Live parties", Sub = "Sometimes the makers start one: 2x coins, 2x speed and 5x Shiny luck, all free." },
+		},
+	},
+}
+
+return table.freeze(Updates)

@@ -11,6 +11,7 @@ local Payout = require(Services.Payout)
 local PlayerData = require(Services.PlayerData)
 local Unlocks = require(Services.Unlocks)
 local Extras = require(Services.Extras)
+local ServerGoal = require(Services.ServerGoal)
 local Startups = require(Services.Startups)
 local BugGame = require(ReplicatedStorage.Shared.BugGame)
 local BuildStats = require(ReplicatedStorage.Shared.BuildStats)
@@ -120,6 +121,7 @@ local function finish(player: Player, build: Build)
 		Review = review,
 		Extra = extra,
 	})
+	ServerGoal.Built(player)
 end
 
 -- cardId and swarm come from the client, so they can be anything.

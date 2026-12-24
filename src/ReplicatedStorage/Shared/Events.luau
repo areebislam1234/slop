@@ -26,7 +26,11 @@ local Events = {
 	SparkleMult = 5, -- the chance of a Shiny or Rainbow app
 	LastDaySeconds = DAY,
 	PartySeconds = 180,
+	ServerGoalEach = 40, -- builds for every player who is here
 }
+
+-- Everyone who shipped at least one app for the server goal gets this when the bar is full.
+Events.ServerGoalReward = { Builds = 3, BoostBuilds = 3 } :: Rewards.Reward
 
 Events.Rushes = {
 	{ Id = "Viral", Icon = "🔥", Name = "VIRAL RUSH", Text = "2x COINS" },
@@ -91,6 +95,59 @@ Events.Themes = {
 
 function Events.Theme(now: number): Theme
 	return Events.Themes[Daily.Week(now) % #Events.Themes + 1]
+end
+
+-- Holidays: a few weeks each, by date (UTC), back every year. { month, day }; To is the first day after it.
+export type Holiday = {
+	Id: string, -- also the Id of the look
+	Name: string,
+	Icon: string,
+	From: { number },
+	To: { number },
+	Weather: { Color3 }, -- what falls past the window
+	Goals: { { Event: string, Count: number, Text: string, Reward: Rewards.Reward } },
+}
+local function holiday(id: string, name: string, icon: string, from: { number }, to: { number }, weather: { string }, event: string, count: number, text: string): Holiday
+	local colors = {}
+	for _, hex in weather do
+		table.insert(colors, Color3.fromHex(hex))
+	end
+	return {
+		Id = id,
+		Name = name,
+		Icon = icon,
+		From = from,
+		To = to,
+		Weather = colors,
+		Goals = {
+			{ Event = "Build", Count = 20, Text = "Ship 20 apps for the holiday", Reward = { BoostBuilds = 10 } },
+			{ Event = event, Count = count, Text = text, Reward = { Builds = 10 } },
+			{ Event = "Build", Count = 150, Text = "Ship 150 apps for the holiday", Reward = { Builds = 20, LookId = id } },
+		},
+	}
+end
+Events.Holidays = {
+	holiday("Winter", "WINTER LIGHTS", "⛄", { 12, 15 }, { 1, 6 }, { "ffffff", "bfe8ff" }, "GoodReview", 25, "Get 25 reviews with 4 or 5 stars"),
+	holiday("Hearts", "KINDNESS FEST", "💌", { 2, 7 }, { 2, 22 }, { "ff6fb0", "ffc0dc" }, "Reply", 10, "Reply to 10 reviews"),
+	holiday("Bloom", "BLOOM FEST", "🌷", { 3, 20 }, { 4, 11 }, { "ffb0e0", "fff0a0" }, "FiveStar", 12, "Get 12 five-star reviews"),
+	holiday("Splash", "SPLASH FEST", "🏖️", { 7, 1 }, { 7, 22 }, { "7fe8ff", "ffffff" }, "PerfectBugs", 10, "Get 10 great scores in the mini-games"),
+	holiday("Spooky", "SPOOKY FEST", "🎃", { 10, 17 }, { 11, 2 }, { "ff9a3d", "b06bff" }, "Golden", 5, "Build 5 golden prompts"),
+} :: { Holiday }
+
+-- The holiday that is on, a key that is new every year, and the seconds left. Nil most of the year.
+function Events.HolidayNow(now: number): (Holiday?, string, number)
+	local thisYear = DateTime.fromUnixTimestamp(now):ToUniversalTime().Year
+	for _, item in Events.Holidays do
+		for year = thisYear - 1, thisYear do -- winter starts in one year and ends in the next
+			local endYear = if item.To[1] < item.From[1] then year + 1 else year
+			local starts = DateTime.fromUniversalTime(year, item.From[1], item.From[2]).UnixTimestamp
+			local ends = DateTime.fromUniversalTime(endYear, item.To[1], item.To[2]).UnixTimestamp
+			if now >= starts and now < ends then
+				return item, item.Id .. year, ends - now
+			end
+		end
+	end
+	return nil, "", 0
 end
 
 -- Weeks end on Sunday at midnight UTC.
