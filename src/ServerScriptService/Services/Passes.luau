@@ -8,7 +8,7 @@ local Profile = require(script.Parent.Profile)
 
 local Passes = {}
 
--- Contents of a pass the player owns. Cards and looks are kept forever; boost time is given once.
+-- Contents of a pass the player owns. Cards, looks and pets are kept forever; boost time is given once.
 function Passes.Give(data: Profile.Data, pass: Products.Pass)
 	data.Passes[pass.Key] = true
 	for _, cardId in pass.Cards or {} do
@@ -17,6 +17,9 @@ function Passes.Give(data: Profile.Data, pass: Products.Pass)
 	end
 	if pass.LookId then
 		data.Looks[pass.LookId] = true
+	end
+	if pass.PetId then
+		data.OwnedPets[pass.PetId] = true
 	end
 	if not data.PassGifts[pass.Key] then
 		data.PassGifts[pass.Key] = true

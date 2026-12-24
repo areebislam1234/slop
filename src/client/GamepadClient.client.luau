@@ -211,10 +211,10 @@ UserInputService.InputBegan:Connect(function(input)
 		end
 		return
 	end
-	local free = GuiService.SelectedObject == nil -- the D-pad does nothing by itself then
-	if key == Enum.KeyCode.ButtonL1 or (free and key == Enum.KeyCode.DPadLeft) then
+	local free = GuiService.SelectedObject == nil -- the D-pad does nothing by itself then, except in the mini-games
+	if key == Enum.KeyCode.ButtonL1 or (free and screen ~= "Bugs" and key == Enum.KeyCode.DPadLeft) then
 		GuiService.SelectedObject = pickIn(sideLeft)
-	elseif key == Enum.KeyCode.ButtonR1 or (free and key == Enum.KeyCode.DPadRight) then
+	elseif key == Enum.KeyCode.ButtonR1 or (free and screen ~= "Bugs" and key == Enum.KeyCode.DPadRight) then
 		GuiService.SelectedObject = pickIn(sideRight)
 	elseif key == Enum.KeyCode.ButtonB and screen == "Bugs" and not free then
 		task.defer(function() -- after BugSquash has seen this press

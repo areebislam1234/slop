@@ -19,6 +19,7 @@ local Party = require(Services.Party)
 local ServerGoal = require(Services.ServerGoal)
 local AppIncome = require(ReplicatedStorage.Shared.AppIncome)
 local BugGame = require(ReplicatedStorage.Shared.BugGame)
+local MiniGames = require(ReplicatedStorage.Shared.MiniGames)
 local Cards = require(ReplicatedStorage.Shared.Cards)
 local BuildStats = require(ReplicatedStorage.Shared.BuildStats)
 local Daily = require(ReplicatedStorage.Shared.Daily)
@@ -32,6 +33,7 @@ local Goals = require(ReplicatedStorage.Shared.Goals)
 local Ideas = require(ReplicatedStorage.Shared.Ideas)
 local Events = require(ReplicatedStorage.Shared.Events)
 local Looks = require(ReplicatedStorage.Shared.Looks)
+local PetLines = require(ReplicatedStorage.Shared.PetLines)
 local Pets = require(ReplicatedStorage.Shared.Pets)
 local Startup = require(ReplicatedStorage.Shared.Startup)
 local Versions = require(ReplicatedStorage.Shared.Versions)
@@ -368,11 +370,50 @@ end
 
 tests["The paid season row needs the pass"] = function()
 	local data = started()
-	data.SeasonApps = 100
+	for i, goal in Goals.Lists.Season do -- free and paid take turns, and every step is further than the last
+		assert(i <= 2 or goal.Count > Goals.Lists.Season[i - 2].Count, goal.Id)
+	end
+	data.SeasonApps = Goals.Lists.Season[19].Count -- step 10
 	assert(Extras.ClaimGoal(data, "SF10", NOW, rng).Ok and data.Looks.Bubblegum)
 	assert(Extras.ClaimGoal(data, "SP10", NOW, rng).Reason == "NotReady" and not data.Looks.Aurora)
 	data.Passes.Season = true
 	assert(Extras.ClaimGoal(data, "SP10", NOW, rng).Ok and data.Looks.Aurora)
+end
+
+tests["Weekly quests change, but the first one stays"] = function()
+	local weeks: { [string]: boolean } = {}
+	for week = 0, 9 do
+		local at = NOW + week * 7 * 86400
+		local ids = {}
+		for _, item in Goals.WeeklyNow(at) do
+			assert(not ids[item.Id] and Goals.Find(item.Id, at) == item)
+			ids[item.Id] = true
+			weeks[item.Id] = true
+		end
+		assert(ids.WQ01)
+	end
+	for _, item in Goals.Lists.Weekly do
+		assert(weeks[item.Id], item.Id)
+	end
+end
+
+tests["Rebirth prices always go up, and stay reachable late in the game"] = function()
+	assert(Rebirths.Cost(0) == 150_000 and Rebirths.Cost(1) == 300_000)
+	for count = 1, 100 do
+		local share = Rebirths.Cost(count) / Rebirths.Cost(count - 1)
+		assert(share > 1 and share < 2.05, count)
+	end
+end
+
+tests["The first Shiny comes early, and only once for free"] = function()
+	local data = started()
+	local early = GameConfig.WelcomeShinyBuild
+	for i = 1, early do
+		data.BuildsDone = i
+		local extra = Extras.AfterBuild(data, { CardId = "Starter01", Daily = false, Golden = false, Skill = 1, GameId = "Sort", Review = { Id = "R" .. i, Stars = 3 } }, NOW, rng)
+		assert(i < early or extra.Version or next(data.ShinyApps) or next(data.RainbowApps))
+	end
+	assert(data.TotalCounts.GreatSort == early) -- the quests for one mini-game
 end
 
 tests["Nothing random is ever tied to Robux"] = function()
@@ -420,17 +461,40 @@ tests["Rebirth offices open at 5 and 10, and can't be bought"] = function()
 	assert(data.EquippedLooks.City == "MoonBase")
 end
 
-tests["Pets: every one has a model, and a dearer one is never a worse deal of its kind"] = function()
+tests["Pets: every one has a model and lines, and a dearer one is never a worse deal of its kind"] = function()
 	for i, pet in Pets.List do
-		assert(ReplicatedStorage.Pets:FindFirstChild(pet.Id), pet.Id)
+		assert(ReplicatedStorage.Pets:FindFirstChild(pet.Id) and PetLines[pet.Id], pet.Id)
 		for j = 1, i - 1 do
 			local cheaper = Pets.List[j]
-			assert(pet.Cost > cheaper.Cost and (pet.CoinBonus > cheaper.CoinBonus or pet.TimeCut > cheaper.TimeCut or pet.IncomeMult > cheaper.IncomeMult), pet.Id)
+			assert(pet.Earn or pet.PassKey or pet.Cost > cheaper.Cost and (pet.CoinBonus > cheaper.CoinBonus or pet.TimeCut > cheaper.TimeCut or pet.IncomeMult > cheaper.IncomeMult), pet.Id)
 		end
 	end
 end
 
-tests["Looks, codes and secrets can't be cheated"] = function()
+tests["Pass pets are never stronger than free ones, and come only with their pass"] = function()
+	local data = started()
+	for _, pet in Pets.List do
+		if not pet.PassKey then
+			assert(not pet.Earn or Pets.Progress(data, pet) < pet.Earn.Count, pet.Id .. " is free at the start")
+			continue
+		end
+		local matched = false
+		for _, free in Pets.List do
+			matched = matched or (not free.PassKey and free.CoinBonus >= pet.CoinBonus and free.TimeCut >= pet.TimeCut and free.IncomeMult >= pet.IncomeMult)
+		end
+		assert(matched, pet.Id .. " is stronger than every free pet")
+		local pass: any = nil
+		for _, item in Products.Passes do
+			pass = if item.Key == pet.PassKey then item else pass
+		end
+		assert(pass and pass.PetId == pet.Id and not data.OwnedPets[pet.Id], pet.Id)
+		Passes.Give(data, pass)
+		assert(data.OwnedPets[pet.Id])
+	end
+	assert(Profile.Rebirth(data, 0, 0, {}) and data.OwnedPets.Flutter)
+end
+
+tests["Looks, codes and secrets can't be cheated"]  = function()
 	local data = started()
 	assert(Extras.UseLook(data, "Midnight").Reason == "NotEnoughVibeCoin")
 	assert(Extras.UseLook(data, "Aurora").Reason == "NotForSale" and Extras.UseLook(data, "Golden").Reason == "NotForSale")
@@ -498,7 +562,7 @@ end
 tests["Customer stories come back in order and end"] = function()
 	local data = started()
 	local seen = 0
-	for _ = 1, 200 do
+	for _ = 1, 5_000 do
 		data.BuildsDone += 1
 		local review = Extras.NextChapter(data)
 		if review then
@@ -535,6 +599,106 @@ tests["The bug game fills the whole build and can be won"] = function()
 			end
 		end
 	end
+end
+
+-- Plays one move that is right for the game's current round, or at random.
+local function play(state: MiniGames.State, at: number, right: boolean, rng: Random)
+	local plan = state.Plan
+	local round = (plan.Rounds :: { MiniGames.Round })[state.Next]
+	if not round then
+		return
+	elseif round.Goal then
+		MiniGames.Input(state, at, 1)
+		MiniGames.Input(state, at + state.Level.Fill * (if right then round.Goal else rng:NextNumber(0, 1)), 0)
+	elseif round.Pads then
+		MiniGames.Input(state, at, if right then round.Pads[state.Step] else rng:NextInteger(1, 4))
+	elseif round.Left and round.Right then
+		local plug = rng:NextInteger(1, #round.Left)
+		while state.Linked[plug] do
+			plug = plug % #round.Left + 1
+		end
+		MiniGames.Input(state, at, plug * 10 + (if right then table.find(round.Right, round.Left[plug]) :: number else rng:NextInteger(1, #round.Right)))
+	else
+		MiniGames.Input(state, at, if right then round.Answer else rng:NextInteger(1, round.Cells or 2))
+	end
+end
+
+tests["Every mini-game can be won, fills the build, and guessing doesn't pay"] = function()
+	local rng = Random.new(5)
+	for _, info in MiniGames.List do
+		if info.Id == "Squash" then
+			continue -- has its own test
+		end
+		local guessed, runs = 0, 0
+		for _, tier in Tiers do
+			for round = 1, 40 do
+				local expert = round % 2 == 0
+				local seconds = math.max(info.MinSeconds, tier.BuildSeconds * (if round % 4 < 2 then 1 else 0.4))
+				local plan = MiniGames.Plan(info.Id, tier.Order, seconds, rng, expert)
+				local good, guess = MiniGames.New(plan, tier.Order, expert), MiniGames.New(plan, tier.Order, expert)
+				assert(not MiniGames.WasPlayed(good) and MiniGames.Score(good) == 0 and plan.Par > 0)
+				if plan.Targets then
+					assert(plan.Targets[#plan.Targets].At < seconds, info.Id)
+					for _, target in plan.Targets do
+						assert(target.X >= 0 and target.X <= 1)
+						MiniGames.Input(good, target.At, if target.Bad then (target.X + 0.5) % 1 else target.X)
+						MiniGames.Input(guess, target.At, rng:NextNumber(0, 1))
+					end
+				else
+					for i = 1, math.ceil(plan.Par) do
+						play(good, i * 2, true, rng)
+						play(guess, i * 2, false, rng)
+					end
+				end
+				assert(MiniGames.Score(good) == 1 and MiniGames.WasPlayed(good), info.Id)
+				guessed += MiniGames.Score(guess)
+				runs += 1
+			end
+		end
+		assert(guessed / runs < 0.4, `{info.Id}: guessing pays {guessed / runs}`)
+	end
+end
+
+tests["Rarer tiers and expert mode are harder in every mini-game"] = function()
+	local harderWhenLower = { "Gap", "Fall", "Width", "Fill", "Zone", "Show", "Seconds" }
+	for _, info in MiniGames.List do
+		local easy, rare, expert = MiniGames.Level(info.Id, 1), MiniGames.Level(info.Id, 11), MiniGames.Level(info.Id, 11, true)
+		for _, key in harderWhenLower do
+			if easy[key] and not (info.Id == "Find" and key == "Seconds") then -- Find has 4 times as many pictures instead
+				assert(rare[key] <= easy[key] and expert[key] <= rare[key], info.Id .. key)
+			end
+		end
+	end
+	assert(MiniGames.Level("Find", 11).Cells > MiniGames.Level("Find", 1).Cells and MiniGames.Level("Copy", 11).Length > MiniGames.Level("Copy", 1).Length)
+end
+
+tests["Mini-games fit the build, don't repeat, and shrug off junk"] = function()
+	local rng = Random.new(9)
+	local history: { string } = {}
+	local last, seen = "", {}
+	for _ = 1, 300 do
+		local id = MiniGames.Pick(history, 60, rng)
+		assert(id ~= last)
+		last, seen[id] = id, true
+	end
+	for _, info in MiniGames.List do
+		assert(seen[info.Id])
+	end
+	assert(MiniGames.Pick({}, 0.3, rng) == "Squash" and MiniGames.Info(MiniGames.Pick({}, 2.2, rng)).MinSeconds <= 2.2)
+	for _, info in MiniGames.List do
+		local state = MiniGames.New(MiniGames.Plan(info.Id, 6, 20, rng), 6)
+		for i, junk in { 0 / 0, math.huge, -math.huge, -1, 1.5, "1", {}, true } :: { any } do
+			MiniGames.Input(state, i, junk, junk)
+		end
+		assert(MiniGames.Score(state) < 0.2, info.Id)
+	end
+	-- A lost message: the round number brings the server back in step, but never past the end or backwards.
+	local state = MiniGames.New(MiniGames.Plan("Sort", 1, 10, rng), 1)
+	local rounds = state.Plan.Rounds :: { MiniGames.Round }
+	assert(MiniGames.Input(state, 1, rounds[3].Answer, 3) == "Perfect" and state.Next == 4)
+	assert(MiniGames.Input(state, 2, rounds[4].Answer, 1) == "Perfect" and state.Next == 5)
+	MiniGames.Input(state, 3, 1, #rounds + 5)
+	assert(state.Next == 6)
 end
 
 tests["Tapping a friend or a junk lane never helps"] = function()
@@ -919,6 +1083,12 @@ tests["Paths: open after 15 builds, change once a day, and are about equally goo
 	assert(Extras.ChoosePath(data, "Craft", NOW + 86400).Ok)
 	ship(data, 3)
 	assert(data.TotalCounts.PathCraft == 1)
+end
+
+tests["Focus Mode is off at first and only takes on or off"] = function()
+	local data = Profile.New()
+	assert(not data.Focus and Extras.SetFocus(data, 1).Reason == "BadValue" and not data.Focus)
+	assert(Extras.SetFocus(data, true).Ok and data.Focus and Extras.SetFocus(data, false).Ok and not data.Focus)
 end
 
 tests["Expert mode: a run grows with great games, ends with a bad one, and waiting never hurts it"] = function()

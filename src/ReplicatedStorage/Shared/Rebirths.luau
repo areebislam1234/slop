@@ -13,6 +13,8 @@ export type Skin = { Name: string, Color: Color3 }
 
 local FIRST_COST = 150_000
 local COST_GROWTH = 2 -- 150K, 300K, 600K...
+local FAST_REBIRTHS = 16 -- after this many, coins stop growing as fast as doubling prices, so the price
+local LATE_GROWTH = 1.1 -- grows slower too. Without that, one rebirth took a whole week of play.
 local START_COIN_PER_LEVEL = 50_000 -- about the first 6 minutes of a new run
 local TIME_CUT_PER_LEVEL = 0.05
 
@@ -24,6 +26,18 @@ local MONITOR_SKINS: { Skin } = {
 	{ Name = "Sapphire", Color = Color3.fromHex("2f7bff") },
 	{ Name = "Amethyst", Color = Color3.fromHex("9b4dff") },
 	{ Name = "Diamond", Color = Color3.fromHex("a8e6ff") },
+	{ Name = "Rose Quartz", Color = Color3.fromHex("ff8fc4") },
+	{ Name = "Peridot", Color = Color3.fromHex("a8e02f") },
+	{ Name = "Garnet", Color = Color3.fromHex("a3183a") },
+	{ Name = "Turquoise", Color = Color3.fromHex("1fd6c4") },
+	{ Name = "Fire Opal", Color = Color3.fromHex("ff6a2b") },
+	{ Name = "Moonstone", Color = Color3.fromHex("dfe4ff") },
+	{ Name = "Citrine", Color = Color3.fromHex("ffe14a") },
+	{ Name = "Tanzanite", Color = Color3.fromHex("5a4dff") },
+	{ Name = "Jade", Color = Color3.fromHex("0f9d6b") },
+	{ Name = "Pink Diamond", Color = Color3.fromHex("ff4fa8") },
+	{ Name = "Obsidian", Color = Color3.fromHex("4a4368") },
+	{ Name = "Stardust", Color = Color3.fromHex("fff0a8") },
 }
 
 local Rebirths = {}
@@ -56,7 +70,9 @@ function Rebirths.CanKeep(data: { UnlockedCards: { [string]: boolean }, KeptCard
 end
 
 function Rebirths.Cost(rebirths: number): number
-	return FIRST_COST * COST_GROWTH ^ rebirths
+	local cost = FIRST_COST * COST_GROWTH ^ math.min(rebirths, FAST_REBIRTHS) * LATE_GROWTH ^ math.max(0, rebirths - FAST_REBIRTHS)
+	local step = 10 ^ (math.floor(math.log10(cost)) - 2)
+	return math.round(cost / step) * step -- three digits, so it is easy to read
 end
 
 -- Every rebirth adds +1: x1, x2, x3... Used for builds and App Income.

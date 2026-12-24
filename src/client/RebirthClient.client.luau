@@ -2,16 +2,15 @@
 -- The Rebirth window: what you get, what you keep, and the Rebirth Token perks. Show only: the server decides everything.
 -- TycoonClient opens and closes it.
 local Debris = game:GetService("Debris")
-local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SoundService = game:GetService("SoundService")
-local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Looks = require(Shared:WaitForChild("Looks"))
 local Rebirths = require(Shared:WaitForChild("Rebirths"))
 local Swarm = require(Shared:WaitForChild("Swarm"))
+local Kit = require(Shared:WaitForChild("UIKit"))
 local UITheme = require(Shared:WaitForChild("UITheme"))
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 
@@ -24,11 +23,9 @@ local rewardLabel = body:WaitForChild("RewardLabel") :: TextLabel
 local rebirthButton = body:WaitForChild("RebirthButton") :: TextButton
 local rebirthText = rebirthButton:WaitForChild("Label") :: TextLabel
 local rebirthGradient = rebirthButton:WaitForChild("UIGradient") :: UIGradient
-local flash = hud:WaitForChild("RebirthFlash") :: Frame
 local sfx = SoundService:WaitForChild("SFX")
 local clickSfx = sfx:WaitForChild("ButtonClick") :: Sound
 local successSfx = sfx:WaitForChild("UnlockSuccess") :: Sound
-local bumpSfx = sfx:WaitForChild("LockedBump") :: Sound
 
 local CONFIRM_SECONDS = 4 -- the second tap must come within this time
 local DOUBLE_TAP_SECONDS = 0.6 -- a tap this soon after another is an accident, not a yes
@@ -114,14 +111,14 @@ local function ask(remoteName: string, argument: string?): boolean
 	if accepted then
 		playSfx(successSfx)
 	else
-		playSfx(bumpSfx)
+		Kit.Refuse(if ok and typeof(result) == "table" then result.Reason else nil)
 	end
 	return accepted
 end
 
 rebirthButton.Activated:Connect(function()
 	if not data or data.VibeCoin < Rebirths.Cost(data.Rebirths) then
-		playSfx(bumpSfx)
+		Kit.Refuse("NotEnoughVibeCoin", if data then Rebirths.Cost(data.Rebirths) else nil)
 		return
 	end
 	if not confirming then
@@ -145,22 +142,17 @@ rebirthButton.Activated:Connect(function()
 	end
 	confirmToken += 1
 	confirming = false
-	local office = nextOffice(data.Rebirths)
-	local before = data.Rebirths
-	local done = ask("RequestRebirth")
-	if done and office and office.Rebirths == before + 1 then
-		(hud:WaitForChild("News") :: BindableEvent):Fire(string.format("%s NEW OFFICE: %s! Move in at SHOP > LOOKS", office.Icon, office.Name:upper()))
-	end
-	if done and not GuiService.ReducedMotionEnabled then
-		flash.BackgroundTransparency = 0.25 -- soft, not a full white-out
-		TweenService:Create(flash, TweenInfo.new(0.9), { BackgroundTransparency = 1 }):Play()
+	if ask("RequestRebirth") then
+		(hud:WaitForChild("OpenWindow") :: BindableEvent):Fire("") -- BigMoments has the show
 	end
 	refresh()
 end)
 
 for _, perk in Rebirths.Perks do
 	(body:WaitForChild(perk.Id) :: TextButton).Activated:Connect(function()
-		ask("SpendRebirthToken", perk.Id)
+		if ask("SpendRebirthToken", perk.Id) then
+			Kit.Win(string.format("💎 %s IS BETTER NOW! %s", perk.Name, perk.Text), body:FindFirstChild(perk.Id) :: GuiObject)
+		end
 	end)
 end
 

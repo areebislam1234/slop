@@ -111,9 +111,22 @@ local function poke(target: BasePart, secret: string)
 		wiggling = true
 		local rest = target.CFrame
 		local wiggle = TweenService:Create(target, TweenInfo.new(0.09, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, 3, true), { CFrame = rest * CFrame.Angles(0, 0, 0.18) })
+		-- The pretty parts around it (DeskDecor) move along.
+		local props = workspace:FindFirstChild("DeskProps")
+		local pretty = props and props:FindFirstChild(secret) :: Model?
+		local home = if pretty then pretty:GetPivot() else rest
+		local follow = target:GetPropertyChangedSignal("CFrame"):Connect(function()
+			if pretty then
+				pretty:PivotTo(target.CFrame * rest:Inverse() * home)
+			end
+		end)
 		wiggle:Play()
 		wiggle.Completed:Wait()
 		target.CFrame = rest
+		follow:Disconnect()
+		if pretty then
+			pretty:PivotTo(home)
+		end
 		wiggling = false
 	end
 	local data = Kit.Data()

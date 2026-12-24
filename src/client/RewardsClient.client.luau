@@ -194,10 +194,83 @@ local function buildQuests(data: any)
 	holidayTitle = if #holidayGoals > 0 then add(holidayRows, -70, "", holidayGoals) else nil
 	eventTitle = add(eventRows, -50, "", Goals.EventNow(now()))
 	dailyTitle = add(dailyRows, 100, "", Goals.DailyToday(now()))
-	weeklyTitle = add(weeklyRows, 200, "", Goals.Lists.Weekly)
+	weeklyTitle = add(weeklyRows, 200, "", Goals.WeeklyNow(now()))
 end
-for i, goal in Goals.Lists.Season do
-	table.insert(seasonRows, Kit.GoalRow(seasonList, i, goal))
+
+-- The season is long, so only ten steps are on screen: the oldest with something to claim, or else the current ones.
+local SEASON_ROWS = 20 -- ten steps, each with a free and a paid reward
+local seasonPage = -1
+local function buildSeason(data: any)
+	local list = Goals.Lists.Season
+	local first = #list
+	for i, goal in list do
+		if Goals.IsReady(data, goal) or data.SeasonApps < goal.Count then
+			first = i
+			break
+		end
+	end
+	local page = (first - 1) // SEASON_ROWS
+	if page == seasonPage then
+		return
+	end
+	seasonPage = page
+	Kit.Clear(seasonList)
+	seasonRows = {}
+	for i = page * SEASON_ROWS + 1, math.min(#list, (page + 1) * SEASON_ROWS) do
+		table.insert(seasonRows, Kit.GoalRow(seasonList, i, list[i]))
+	end
+end
+
+-- A finished quest says so right away, once the banner is free.
+local wasReady: { [string]: boolean }? = nil
+local doneNow: { Goals.Goal } = {}
+local telling = false
+local function tellDone()
+	if telling then
+		return
+	end
+	telling = true
+	repeat
+		task.wait(0.5)
+	until not hud.NewsBanner.Visible and not hud.BugPanel.Visible
+	telling = false
+	local first = doneNow[1]
+	if first then
+		Kit.Play("StreakClaim")
+		Kit.Burst(hud.SideRight.QuestsPanel)
+		Kit.News(if #doneNow > 1
+			then string.format("✅ %d GOALS DONE! Your prizes are waiting", #doneNow)
+			elseif first.Kind == "Title" then string.format("🏅 TITLE EARNED: %s! Claim it in TITLES", first.Title :: string)
+			elseif first.Kind == "Season" then "🎟️ SEASON STEP DONE! Claim your prize"
+			else string.format("✅ DONE: %s! Claim your prize", first.Text))
+	end
+	table.clear(doneNow)
+end
+local function checkDone(data: any)
+	local ready: { [string]: boolean } = {}
+	local function check(goals: { Goals.Goal })
+		for _, goal in goals do
+			if Goals.IsReady(data, goal) then
+				ready[goal.Id] = true
+				if wasReady and not wasReady[goal.Id] then
+					table.insert(doneNow, goal)
+				end
+			end
+		end
+	end
+	for kind, list in Goals.Lists do
+		if kind ~= "Daily" and kind ~= "Weekly" then
+			check(list)
+		end
+	end
+	check(Goals.DailyToday(now()))
+	check(Goals.WeeklyNow(now()))
+	check(Goals.EventNow(now()))
+	check(Goals.HolidayNow(now()))
+	wasReady = ready
+	if #doneNow > 0 then
+		task.spawn(tellDone)
+	end
 end
 
 local questsPanel = hud:WaitForChild("SideRight"):WaitForChild("QuestsPanel")
@@ -229,6 +302,7 @@ local function refresh(data: any)
 	(night.Amount :: TextLabel).Text = if nightReady then "Done!" elseif building then Kit.Clock(left) .. " left" else "Not started"
 	Kit.SetButton(night, if nightReady then "SHIP IT!" elseif building then "BUILDING" else "START", if building and not nightReady then "Off" else "Go")
 
+	buildSeason(data)
 	if questsDay ~= data.CountDay then
 		questsDay = data.CountDay
 		buildQuests(data)
@@ -278,6 +352,7 @@ local function refresh(data: any)
 end
 
 Kit.OnData(refresh)
+Kit.OnData(checkDone)
 while true do -- the clocks
 	task.wait(1)
 	refresh(Kit.Data())

@@ -136,15 +136,10 @@ Remotes.BuildCompleted.OnClientEvent:Connect(function(result: any)
 	(answerButton:FindFirstChild("Label") :: TextLabel).Text = if canFix then "🔧 FIX IT!" else "💬 REPLY"
 	Kit.Paint(answerButton, UITheme.Button(if canFix then "Reward" else "Off"))
 
-	-- The biggest news wins; one banner per build.
+	-- The biggest news wins; one banner per build. A new app or a special version gets its own show in BigMoments.
 	local drop = Kit.DropText(extra.Drop)
-	if extra.Drop and extra.Drop.CardId then
-		Kit.Play("UnlockSuccess")
-		Kit.News(drop :: string)
-	elseif extra.Version then
-		local version = Versions.Get(extra.Version) :: any
-		Kit.Play("StreakClaim")
-		Kit.News(string.format("%s %s APP! It earns %dx forever!", version.Icon, version.Id:upper(), version.IncomeMult))
+	if (extra.Drop and extra.Drop.CardId) or extra.Version then
+		return
 	elseif extra.Mastery then
 		Kit.Play("StreakClaim")
 		Kit.News(string.format("%s MASTERY! +%s VibeCoin", string.rep("★", extra.Mastery), Rewards.Short(extra.Coins)))

@@ -71,6 +71,7 @@ export type Data = {
 	Path: string, -- the Id of the startup path in Shared.Paths, or ""
 	PathDay: number, -- Daily.Today() of the last switch
 	Expert: boolean, -- wants the harder mini-games
+	Focus: boolean, -- the darker, calmer look
 	ExpertRun: number, -- points of great expert games in a row
 	ExpertBest: number, -- the best run ever; on the leaderboard
 	BestPayout: number, -- the most one build ever paid
@@ -159,6 +160,7 @@ function Profile.New(): Data
 		Path = "",
 		PathDay = 0,
 		Expert = false,
+		Focus = false,
 		ExpertRun = 0,
 		ExpertBest = 0,
 		BestPayout = 0,

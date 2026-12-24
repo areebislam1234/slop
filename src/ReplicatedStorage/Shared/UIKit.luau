@@ -129,12 +129,92 @@ function UIKit.DropText(drop: any): string?
 	return string.format("🍀 %s DROP! +%d VibeCoin", drop.Tier:upper(), drop.Coins)
 end
 
+-- Why the server said no, in words a player can use.
+local WHY: { [string]: string } = {
+	TooFast = "Whoa, too fast! Try that again.",
+	NotReady = "Not ready yet. Keep going!",
+	TooSoon = "You can change that again tomorrow!",
+	TooEarly = "Ship 15 apps to open this!",
+	AlreadyClaimed = "You already got this one!",
+	AlreadyFound = "You already found this one!",
+	AlreadyUsed = "You already used that code!",
+	AlreadySpun = "One free spin a day. Come back tomorrow!",
+	AlreadyChosen = "That's already your path!",
+	AlreadyOwned = "This one is already yours!",
+	UnknownCode = "That code doesn't work. Check the letters!",
+	NotForSale = "This one can't be bought. You earn it!",
+	NotEnoughVibeCoin = "Not enough VibeCoin yet. Keep building!",
+	NotEnoughTokens = "You need more Rebirth Tokens. Every rebirth gives one!",
+	NotEnoughSpares = "You need 3 spare Shiny copies first!",
+	MaxLevel = "That's already the highest level!",
+	NoFreeSlot = "All your app slots are busy. One moment!",
+	CardLocked = "Unlock this app first!",
+	NotOffered = "That prompt is gone. Pick another one!",
+	NoTicket = "You need a Keep Ticket first!",
+	CantKeep = "This one can't use a Keep Ticket right now.",
+	NothingToAnswer = "You already answered this review!",
+	NothingToFix = "Nothing to fix right now. Nice!",
+	KeepGoing = "Keep going! This one is free when you get there.",
+	NotEarned = "Finish this one first, then you can wear it!",
+	NoSpare = "Someone has no spare left for that trade.",
+	SoldOut = "Coming soon! You can't buy it yet.",
+}
+
+-- The player tapped something that didn't work: a bump, and always the reason. price: what it costs, if that was the problem.
+function UIKit.Refuse(reason: string?, price: number?)
+	UIKit.Play("LockedBump")
+	local missing = if price and latest then math.ceil(price - latest.VibeCoin) else 0
+	if reason == "NotEnoughVibeCoin" and missing > 0 then
+		local short = (require(script.Parent.Rewards) :: any).Short
+		UIKit.News(string.format("You need %s more VibeCoin!", short(missing)))
+	else
+		UIKit.News(WHY[reason or ""] or "That didn't work. Try again!")
+	end
+end
+
+-- Stars fly out of the middle of something.
+local BURST_STARS, BURST_SECONDS = 10, 0.7
+function UIKit.Burst(gui: GuiObject?)
+	if GuiService.ReducedMotionEnabled then
+		return
+	end
+	local hud = hudGui()
+	local layer = hud.CoinsLayer
+	local from = if gui and gui.AbsoluteSize.X > 0 then gui.AbsolutePosition + gui.AbsoluteSize / 2 - layer.AbsolutePosition else layer.AbsoluteSize / 2
+	for i = 1, BURST_STARS do
+		local star = UIKit.Text(layer, if i % 2 == 0 then "✨" else "⭐", 60)
+		star.AnchorPoint = Vector2.new(0.5, 0.5)
+		star.Size = UDim2.fromOffset(46, 46)
+		star.Position = UDim2.fromOffset(from.X, from.Y)
+		star.ZIndex = layer.ZIndex
+		local angle = i / BURST_STARS * math.pi * 2 + math.random() * 0.5
+		local far = 110 + math.random() * 90
+		local tween = TweenService:Create(star, TweenInfo.new(BURST_SECONDS, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+			Position = UDim2.fromOffset(from.X + math.cos(angle) * far, from.Y + math.sin(angle) * far),
+			Rotation = math.random(-180, 180),
+			TextTransparency = 1,
+		})
+		tween.Completed:Once(function()
+			star:Destroy()
+		end)
+		tween:Play()
+	end
+end
+
+-- The player bought or finished something: a happy sound, stars, a shake of the controller, and words that say what changed.
+function UIKit.Win(text: string, gui: GuiObject?)
+	UIKit.Play("UnlockSuccess")
+	UIKit.Burst(gui)
+	UIKit.Rumble(Enum.HapticEffectType.GameplayExplosion)
+	UIKit.News(text)
+end
+
 -- Asks the server. Plays the sound, flies the coins and shows what the player got. Nil if it was refused.
 function UIKit.Ask(remoteName: string, value: any?): any
 	local remote = (ReplicatedStorage:WaitForChild("Remotes") :: any)[remoteName]
 	local ok, result = pcall(remote.InvokeServer, remote, value)
 	if not ok or not result.Ok then
-		UIKit.Play("LockedBump")
+		UIKit.Refuse(if ok then result.Reason else nil)
 		return nil
 	end
 	return result
@@ -146,6 +226,7 @@ function UIKit.Celebrate(reward: any)
 		return
 	end
 	UIKit.Play("StreakClaim")
+	UIKit.Burst()
 	if reward.Coins > 0 then
 		hudGui().PayCoins:Fire(reward.Coins)
 	end

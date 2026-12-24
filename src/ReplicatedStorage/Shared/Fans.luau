@@ -8,10 +8,11 @@ local Fans = {
 	RepliesPerDay = 10,
 	FixesPerDay = 5,
 	StoryEvery = 8, -- builds between story chapters
+	LaterStoryEvery = 120, -- after the first story, so there is a next chapter for weeks
 	StarBuilds = 10, -- a five-star review boosts this many builds
 	StarStackMax = 5,
-	MasteryBuilds = { 10, 50, 100 }, -- builds of one app for each star
-	MasteryReward = { 3, 8, 20 }, -- in average builds
+	MasteryBuilds = { 10, 50, 100, 250, 500 }, -- builds of one app for each star
+	MasteryReward = { 3, 8, 20, 40, 80 }, -- in average builds
 }
 
 Fans.Replies = {
@@ -82,6 +83,20 @@ Fans.Stories = {
 		"Our first customer found a bug. We thanked her, named the bug Gerald, and gave Gerald a desk.",
 		"We made it! Forty happy customers, one working app, and Gerald is employee of the month. Thanks for the inspiration!",
 	} },
+	{ Author = "CaptainNoodle", Title = "The Soup Submarine", Chapters = {
+		"I am building a submarine for my soup. The first test sank, but in a very tasty way.",
+		"Your app picked the paint: noodle yellow. The spoon is now officially the captain's chair.",
+		"We met a carrot at the bottom of the bowl. It says it has lived there since Tuesday.",
+		"Storm warning! My brother blew on the soup. The crew held on to a dumpling and sang.",
+		"We reached the far side of the bowl! The crew voted to go back for seconds. Best trip ever.",
+	} },
+	{ Author = "ProfessorPigeon", Title = "The Pigeon Post Office", Chapters = {
+		"I opened a post office run by pigeons. Letters arrive fast, but they arrive on the roof.",
+		"Good news: we hired a pigeon who can read. Bad news: it only delivers letters it finds interesting.",
+		"A grandma got forty birthday cards at once. She has adopted our whole night shift.",
+		"Your app made the pigeons a tiny map. They folded it into a tiny hat. Work continues.",
+		"We delivered our thousandth letter! It said thank you, and it was addressed to your studio.",
+	} },
 }
 
 -- The review for chapter 1, 2, 3... across all stories. Nil when every story is finished.
@@ -99,6 +114,11 @@ function Fans.Chapter(number: number): any
 		Text = string.format("Chapter %d of %d: %s", chapter, perStory, story.Chapters[chapter]),
 	}
 end
-Fans.ChapterCount = 20
+Fans.ChapterCount = #Fans.Stories * #Fans.Stories[1].Chapters
+
+-- How many builds lie between the chapters for a player who has read this many.
+function Fans.ChapterEvery(read: number): number
+	return if read < #Fans.Stories[1].Chapters then Fans.StoryEvery else Fans.LaterStoryEvery
+end
 
 return table.freeze(Fans)

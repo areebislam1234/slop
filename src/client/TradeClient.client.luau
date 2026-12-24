@@ -79,9 +79,10 @@ local function ask(...: any): boolean
 	local ok, result = pcall(Remotes.TradeAction.InvokeServer, Remotes.TradeAction, ...)
 	busy = false
 	local done = ok and result.Ok
-	Kit.Play(if done then "ButtonClick" else "LockedBump")
-	if ok and result.Reason == "NoSpare" then
-		Kit.News("Someone has no spare left for that trade")
+	if done then
+		Kit.Play("ButtonClick")
+	else
+		Kit.Refuse(if ok then result.Reason else nil)
 	end
 	return done
 end

@@ -2,6 +2,7 @@
 -- The Pets window and the equipped pet that floats beside the monitor. Show only: the server owns pets and their bonuses.
 local Debris = game:GetService("Debris")
 local GuiService = game:GetService("GuiService")
+local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -10,6 +11,8 @@ local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Pets = require(Shared:WaitForChild("Pets"))
+local Products = require(Shared:WaitForChild("Products"))
+local Kit = require(Shared:WaitForChild("UIKit"))
 local UITheme = require(Shared:WaitForChild("UITheme"))
 local petModels = ReplicatedStorage:WaitForChild("Pets")
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
@@ -37,6 +40,14 @@ local CHEERS: { [string]: { { number } } } = {
 	Comet = { { 0, 0.05, 3.2, 3.5 }, { 0.07, 0.05, 3.2, 3.5 }, { 0.14, 0.05, 3.4, 3.7 }, { 0.22, 0.3, 2.4, 4.6 } }, -- "eek-eek-eek-WHEEE!"
 	Mochi = { { 0, 0.1, 2.0, 2.6 }, { 0.12, 0.1, 2.2, 2.8 }, { 0.26, 0.3, 2.9, 2.5 } }, -- "bloop-bloop-blooo"
 	Astro = { { 0, 0.08, 1.8, 2.4 }, { 0.1, 0.08, 2.2, 2.9 }, { 0.2, 0.42, 2.7, 4.0 } }, -- "ca-ca-CAWWW!"
+	Buzz = { { 0, 0.05, 2.0, 2.3 }, { 0.06, 0.05, 2.3, 2.0 }, { 0.12, 0.05, 2.0, 2.3 }, { 0.2, 0.3, 2.3, 3.4 } }, -- "bz-bz-bz-ZEEE!"
+	Bloop = { { 0, 0.09, 1.3, 2.0 }, { 0.12, 0.09, 1.5, 2.3 }, { 0.24, 0.09, 1.8, 2.7 }, { 0.36, 0.2, 2.2, 3.4 } }, -- bubbles going up
+	Boo = { { 0, 0.3, 1.7, 2.9 }, { 0.32, 0.3, 2.9, 2.3 } }, -- "woo-OOO-ooh!"
+	Rosie = { { 0, 0.08, 2.4, 2.9 }, { 0.12, 0.08, 2.4, 2.9 }, { 0.24, 0.24, 2.7, 3.6 } }, -- "yap-yap-YIP!"
+	Frosty = { { 0, 0.1, 1.6, 1.4 }, { 0.12, 0.1, 1.9, 1.7 }, { 0.24, 0.26, 2.0, 2.8 } }, -- "honk-honk-HEEE!"
+	Flutter = { { 0, 0.07, 3.0, 3.4 }, { 0.09, 0.07, 3.4, 3.8 }, { 0.18, 0.07, 3.8, 4.2 }, { 0.28, 0.32, 4.4, 3.8 } }, -- a tiny fairy bell
+	Rex = { { 0, 0.1, 1.2, 1.5 }, { 0.12, 0.36, 1.6, 2.3 } }, -- "ra-RAWWR!"
+	Starla = { { 0, 0.08, 2.0, 2.0 }, { 0.09, 0.08, 2.5, 2.5 }, { 0.18, 0.08, 3.0, 3.0 }, { 0.27, 0.36, 4.0, 4.3 } }, -- a magic harp
 }
 local LOUDER: { [string]: number } = { Byte = 2 } -- the cat was too quiet; CoinChaChing must stay the loudest SFX
 local CONFUSED_NOTES: { { number } } = {
@@ -46,6 +57,8 @@ local CONFUSED_NOTES: { { number } } = {
 
 local rng = Random.new()
 local coins = 0
+local latest: any = nil
+local readySaid: { [string]: boolean } = {}
 local owned: { [string]: boolean } = {}
 local equipped = ""
 local deskPet: Model? = nil
@@ -181,6 +194,21 @@ task.spawn(function()
 	end
 end)
 
+-- Pass pets: the pass and its price. Until Roblox answers, the draft price shows.
+local petPass: { [string]: { Id: number, Price: number } } = {}
+for _, pass in Products.Passes do
+	if pass.PetId then
+		local info = { Id = pass.Id, Price = pass.Price }
+		petPass[pass.PetId] = info
+		if pass.Id ~= 0 then
+			task.spawn(function()
+				local ok, real = pcall(MarketplaceService.GetProductInfoAsync, MarketplaceService, pass.Id, Enum.InfoType.GamePass)
+				info.Price = if ok and real.PriceInRobux then real.PriceInRobux else info.Price
+			end)
+		end
+	end
+end
+
 local function refreshCards()
 	for _, pet in Pets.List do
 		local card = cards:FindFirstChild(pet.Id) :: TextButton
@@ -191,6 +219,19 @@ local function refreshCards()
 			text = "ON DESK"
 		elseif owned[pet.Id] then
 			text, kind = "USE", "Go"
+		elseif pet.PassKey then
+			text, kind = petPass[pet.Id].Price .. " R$", if petPass[pet.Id].Id ~= 0 then "Go" else "Off"
+		elseif pet.Earn then
+			local have = Pets.Progress(latest, pet)
+			if have >= pet.Earn.Count then
+				text, kind = "GET IT FREE!", "Reward"
+				if not readySaid[pet.Id] then
+					readySaid[pet.Id] = true
+					Kit.News("🐾 " .. pet.Name .. " wants to join you! Open PETS.")
+				end
+			else
+				text = string.format("%s: %d/%d", pet.Earn.Text, have, pet.Earn.Count)
+			end
 		elseif coins >= pet.Cost then
 			kind = "Reward"
 		end
@@ -200,6 +241,7 @@ local function refreshCards()
 end
 
 local function applyData(data: any)
+	latest = data
 	coins, owned = data.VibeCoin, data.OwnedPets
 	if data.EquippedPet ~= equipped then
 		local justJoined = equipped == ""
@@ -241,12 +283,25 @@ for _, pet in Pets.List do
 		if busy or pet.Id == equipped then
 			return
 		end
+		local mine = owned[pet.Id]
+		if pet.PassKey and not mine then
+			if petPass[pet.Id].Id == 0 then
+				Kit.Refuse("SoldOut")
+			else
+				clickSfx:Play()
+				MarketplaceService:PromptGamePassPurchase(Players.LocalPlayer, petPass[pet.Id].Id)
+			end
+			return
+		end
 		busy = true
 		clickSfx:Play()
-		local remote = (if owned[pet.Id] then Remotes:WaitForChild("EquipPet") else Remotes:WaitForChild("BuyPet")) :: RemoteFunction
+		local remote = (if mine then Remotes:WaitForChild("EquipPet") else Remotes:WaitForChild("BuyPet")) :: RemoteFunction
 		local ok, result = pcall(remote.InvokeServer, remote, pet.Id)
 		busy = false
-		if ok and result.Reason == "NotEnoughVibeCoin" then
+		if ok and result.Ok then
+			Kit.Win(string.format(if mine then "🐾 %s is helping you now! %s" else "🐾 %s JOINED YOUR TEAM! %s", if mine then pet.Name else pet.Name:upper(), pet.Perk), card)
+		else
+			Kit.Refuse(if ok then result.Reason else nil, pet.Cost)
 			local stroke = card:FindFirstChildOfClass("UIStroke") :: UIStroke
 			stroke.Color = UITheme.Bad
 			task.delay(0.35, function()

@@ -225,14 +225,27 @@ city.Parent = workspace
 -- The equipped looks: the sky's colors and this player's mug.
 local skyGradient = (city :: any).Sky.SurfaceGui.Frame.UIGradient :: UIGradient
 local sunsetSky = skyGradient.Color -- hand-made, so it stays exactly as it is
+local focusSky = ColorSequence.new({ -- a quiet night, for Focus Mode
+	ColorSequenceKeypoint.new(0, Color3.fromHex("070b1f")),
+	ColorSequenceKeypoint.new(0.55, Color3.fromHex("121b45")),
+	ColorSequenceKeypoint.new(1, Color3.fromHex("27376e")),
+})
 local function paintLooks(data: any)
 	-- In someone's startup you sit in their office, so you see their city (set by StartupClient).
 	-- On a visit you see that office's city and mug (set by OfficesClient).
 	local cityLook = hud:GetAttribute("VisitCity") or hud:GetAttribute("HostCity") or data.EquippedLooks.City
 	showOffice(cityLook)
 	showWeather(cityLook)
+	flakes.Enabled = flakes.Enabled and not data.Focus
+	for _, item in (city :: any).Sky.SurfaceGui:GetChildren() do
+		if item.Name == "Sun" then
+			item.Visible = cityLook ~= "MoonBase" and not data.Focus
+		end
+	end
 	local colors = Looks.Get(cityLook).Colors
-	skyGradient.Color = if cityLook == Looks.Start.City
+	skyGradient.Color = if data.Focus
+		then focusSky
+		elseif cityLook == Looks.Start.City
 		then sunsetSky
 		else ColorSequence.new({
 			ColorSequenceKeypoint.new(0, colors[1]),

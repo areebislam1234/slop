@@ -9,7 +9,9 @@ local TweenService = game:GetService("TweenService")
 
 local LOCAL_PLAYER = Players.LocalPlayer
 local REMOTE_WAIT_SECONDS = 5
-local REVIEW_SECONDS = 8 -- then the next prompts appear on their own
+local REVIEW_SECONDS = 6 -- then the next prompts appear on their own
+local REVIEW_SECONDS_NEW = 4 -- for the first builds: a new player wants to build, not wait
+local NEW_BUILDS = 5
 local REVIEW_SECONDS_PASS = 3 -- with the Auto-Next pass
 local COIN_STAGGER_SECONDS = 0.045
 local COIN_FLIGHT_SECONDS = 0.55
@@ -30,6 +32,7 @@ type BuildInfo = {
 -- The parts of the save this script uses.
 type PlayerData = {
 	VibeCoin: number,
+	BuildsDone: number,
 	AppSlots: number,
 	UnlockedCards: { [string]: boolean },
 	Rebirths: number,
@@ -85,6 +88,7 @@ type FooterStyle = {
 
 -- All HUD colors come from Shared.UITheme; see design/ui-style.md.
 local UITheme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UITheme"))
+local Kit = require(ReplicatedStorage.Shared:WaitForChild("UIKit"))
 local Rebirths = require(ReplicatedStorage.Shared:WaitForChild("Rebirths"))
 local AppIncome = require(ReplicatedStorage.Shared:WaitForChild("AppIncome"))
 local Daily = require(ReplicatedStorage.Shared:WaitForChild("Daily"))
@@ -252,7 +256,6 @@ local sfxFolder = SoundService:WaitForChild("SFX", REMOTE_WAIT_SECONDS)
 local buttonClickSfx = if sfxFolder then sfxFolder:FindFirstChild("ButtonClick") :: Sound? else nil
 local buildCompleteSfx = if sfxFolder then sfxFolder:FindFirstChild("BuildComplete") :: Sound? else nil
 local coinChaChingSfx = if sfxFolder then sfxFolder:FindFirstChild("CoinChaChing") :: Sound? else nil
-local unlockSuccessSfx = if sfxFolder then sfxFolder:FindFirstChild("UnlockSuccess") :: Sound? else nil
 local lockedBumpSfx = if sfxFolder then sfxFolder:FindFirstChild("LockedBump") :: Sound? else nil
 if not sfxFolder then
 	warn("[TycoonClient] SoundService.SFX folder not found; continuing muted.")
@@ -1002,7 +1005,7 @@ local function showReviewToast(payload: BuildCompletedPayload)
 
 	reviewCount += 1
 	local thisReview = reviewCount
-	local reviewSeconds = if playerData.Passes.AutoNext then REVIEW_SECONDS_PASS else REVIEW_SECONDS
+	local reviewSeconds = if playerData.Passes.AutoNext then REVIEW_SECONDS_PASS elseif (playerData.BuildsDone or 0) <= NEW_BUILDS then REVIEW_SECONDS_NEW else REVIEW_SECONDS
 	if autoNextFill then
 		if autoNextTween then
 			autoNextTween:Cancel()
@@ -1102,10 +1105,10 @@ local function handleCardTap(cardId: string, button: TextButton)
 			return
 		end
 		if result.Ok then
-			playSfx(unlockSuccessSfx)
+			Kit.Win(string.format("🔓 %s IS YOURS! Tap it to build it.", getCardDisplayName(cardId):upper()), button)
 			flashCardStroke(button, FLASH_OK_COLOR)
 		elseif result.Reason == "NotEnoughVibeCoin" then
-			playSfx(lockedBumpSfx)
+			Kit.Refuse(result.Reason, getCardUnlockCost(cardId))
 			flashCardStroke(button, FLASH_WARN_COLOR)
 		elseif result.Reason ~= "AlreadyUnlocked" then
 			warn("[TycoonClient] UnlockCard rejected:", result.Reason)
@@ -1144,7 +1147,7 @@ local function handleCardTap(cardId: string, button: TextButton)
 		showOfferedCards()
 		startBuildProgress(build)
 	elseif result.Reason == "NoFreeSlot" or result.Reason == "NotEnoughVibeCoin" or result.Reason == "CardLocked" or result.Reason == "NotOffered" then
-		playSfx(lockedBumpSfx)
+		Kit.Refuse(result.Reason)
 		flashCardStroke(button, FLASH_WARN_COLOR)
 	else
 		warn("[TycoonClient] RequestBuild rejected:", result.Reason)

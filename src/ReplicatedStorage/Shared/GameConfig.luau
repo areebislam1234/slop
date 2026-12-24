@@ -7,6 +7,8 @@ return table.freeze({
 	-- A new player's first builds always pay well: at least this share of the tier's MaxPayout.
 	-- The very first one pays for the first Uncommon card (draft).
 	WelcomeLuck = table.freeze({ 1, 0.5, 0.5 }),
+	WelcomeGoldenAt = 1, -- the prompts dealt with this many builds done always have a golden one: the player's third pick
+	WelcomeShinyBuild = 5, -- without a special app by now, this build comes out Shiny
 	-- Every app the player has shipped earns this share of its tier's MaxPayout per second (draft):
 	-- Common 1/s, Rare 4/s. Paid while in the game, always far less than building by hand.
 	AppIncomeShare = 1 / 500,

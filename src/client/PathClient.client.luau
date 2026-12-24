@@ -54,7 +54,7 @@ local bonus = GameConfig.SkillBonusMax * 100
 local expertRow = Kit.Row(pathList, 11, {
 	Icon = "🎯",
 	Title = "Expert mini-games",
-	Sub = string.format("Faster bugs and tighter timing, but up to +%d%% coins instead of +%d%%.", bonus * BugGame.ExpertBonusMult, bonus),
+	Sub = string.format("Faster games and tighter timing, but up to +%d%% coins instead of +%d%%.", bonus * BugGame.ExpertBonusMult, bonus),
 	Button = function()
 		local on = not Kit.Data().Expert
 		if ask("SetExpert", on) then

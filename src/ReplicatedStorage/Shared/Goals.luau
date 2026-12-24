@@ -41,8 +41,13 @@ type Counter = {
 }
 
 local DAILY_SHOWN = 3
-local SEASON_STEPS = 10
-local APPS_PER_STEP = 10
+local WEEKLY_SHOWN = 5
+local SEASON_STEPS = 30
+local SEASON_LOOKS: { [number]: string } = { [10] = "Bubblegum", [20] = "Disco", [30] = "Hologram" }
+-- The first steps are quick and the last ones take weeks: 10, 30, 60 ... 550 (step 10) ... 4,650 apps (step 30).
+local function seasonApps(step: number): number
+	return 5 * step * (step + 1)
+end
 
 local function goal(kind: Kind, id: string, event: string, count: number, text: string, reward: Rewards.Reward): Goal
 	return { Id = id, Kind = kind, Event = event, Count = count, Text = text, Reward = reward }
@@ -53,8 +58,16 @@ local daily = {
 	goal("Daily", "DQ02", "GoodReview", 3, "Get 3 reviews with 4 or 5 stars", { Builds = 3 }),
 	goal("Daily", "DQ03", "Reply", 2, "Reply to 2 reviews", { BoostBuilds = 2 }),
 	goal("Daily", "DQ04", "DailyPrompt", 1, "Build the Prompt of the Day", { Builds = 3 }),
-	goal("Daily", "DQ05", "PerfectBugs", 1, "Squash the bugs with a great score", { Builds = 3 }),
+	goal("Daily", "DQ05", "PerfectBugs", 1, "Get a great score in a mini-game", { Builds = 3 }),
 	goal("Daily", "DQ06", "Golden", 1, "Build a golden prompt", { Builds = 4 }),
+	goal("Daily", "DQ07", "GreatSquash", 1, "Great score in SQUASH THE BUGS", { Builds = 4 }),
+	goal("Daily", "DQ08", "GreatSort", 1, "Great score in BUG OR FEATURE?", { Builds = 4 }),
+	goal("Daily", "DQ09", "GreatFind", 1, "Great score in ODD ONE OUT", { Builds = 4 }),
+	goal("Daily", "DQ10", "GreatCatch", 1, "Great score in CATCH THE CODE", { Builds = 4 }),
+	goal("Daily", "DQ11", "GreatLaunch", 1, "Great score in LAUNCH DAY", { Builds = 4 }),
+	goal("Daily", "DQ12", "GreatPlug", 1, "Great score in PLUG IT IN", { Builds = 4 }),
+	goal("Daily", "DQ13", "FiveStar", 2, "Get 2 five-star reviews", { BoostBuilds = 3 }),
+	goal("Daily", "DQ14", "Build", 20, "Ship 20 apps", { Builds = 6 }),
 }
 local weekly = {
 	goal("Weekly", "WQ01", "Build", 50, "Ship 50 apps", { Builds = 15 }),
@@ -62,6 +75,11 @@ local weekly = {
 	goal("Weekly", "WQ03", "FiveStar", 10, "Get 10 five-star reviews", { Builds = 12 }),
 	goal("Weekly", "WQ04", "Fix", 3, "Finish 3 fix-its", { BoostBuilds = 10 }),
 	goal("Weekly", "WQ05", "DailyPrompt", 4, "Build 4 Prompts of the Day", { Builds = 12 }),
+	goal("Weekly", "WQ06", "Golden", 8, "Build 8 golden prompts", { Builds = 12 }),
+	goal("Weekly", "WQ07", "GoodReview", 40, "Get 40 reviews with 4 or 5 stars", { Builds = 12 }),
+	goal("Weekly", "WQ08", "PerfectBugs", 20, "Get 20 great scores in the mini-games", { Builds = 15 }),
+	goal("Weekly", "WQ09", "Reply", 15, "Reply to 15 reviews", { BoostBuilds = 10 }),
+	goal("Weekly", "WQ10", "Build", 200, "Ship 200 apps", { Builds = 30 }),
 }
 local start = {
 	goal("Start", "ST01", "Build", 1, "Ship your first app", { Builds = 1 }),
@@ -80,11 +98,13 @@ local reviews = {
 
 local season = {}
 for step = 1, SEASON_STEPS do
-	local free: Rewards.Reward = if step == SEASON_STEPS then { LookId = "Bubblegum" } elseif step % 2 == 0 then { BoostBuilds = 2 } else { Builds = 2 }
-	local paid: Rewards.Reward = if step == SEASON_STEPS then { LookId = "Aurora" } elseif step % 2 == 0 then { Builds = 5 } else { BoostBuilds = 4 }
-	local text = string.format("Ship %d apps this season", step * APPS_PER_STEP)
-	table.insert(season, goal("Season", "SF" .. step, "Season", step * APPS_PER_STEP, text, free))
-	local extra = goal("Season", "SP" .. step, "Season", step * APPS_PER_STEP, text, paid)
+	local more = (step - 1) // 10 -- later steps take longer, so they give more
+	local free: Rewards.Reward = if SEASON_LOOKS[step] then { LookId = SEASON_LOOKS[step] } elseif step % 2 == 0 then { BoostBuilds = 2 + 2 * more } else { Builds = 2 + 4 * more }
+	local paid: Rewards.Reward = if step == 10 then { LookId = "Aurora" } elseif step % 2 == 0 then { Builds = 5 + 5 * more } else { BoostBuilds = 4 + 3 * more }
+	local apps = seasonApps(step)
+	local text = string.format("Step %d: ship %s apps", step, Rewards.Short(apps))
+	table.insert(season, goal("Season", "SF" .. step, "Season", apps, text, free))
+	local extra = goal("Season", "SP" .. step, "Season", apps, text, paid)
 	extra.Paid = true
 	table.insert(season, extra)
 end
@@ -137,7 +157,7 @@ local titles = {
 	title("TI_Fan", "📅", "Prompt Fan", "DailyPrompt", 10, "Build 10 Prompts of the Day", 15),
 	title("TI_Week", "🔥", "Week Winner", "StreakDay", 7, "Claim 7 daily rewards", 10),
 	title("TI_Month", "🌟", "Superstar Regular", "StreakDay", 30, "Claim 30 daily rewards", 40),
-	title("TI_Pets", "🐾", "Pet Parent", "Pets", #Pets.List, "Get every pet", 40),
+	title("TI_Pets", "🐾", "Pet Parent", "Pets", Pets.FreeCount, "Get every pet that isn't a pass", 40),
 	title("TI_Million", "💰", "VibeCoin Millionaire", "CoinsEarned", 1_000_000, "Earn 1M VibeCoin in total", 10),
 	title("TI_Billion", "👑", "VibeCoin Billionaire", "CoinsEarned", 1_000_000_000, "Earn 1B VibeCoin in total", 50),
 	title("TI_Friend", "💖", "Great Friend", "InvitesPaid", 3, "Bring 3 new friends", 20),
@@ -152,6 +172,12 @@ local titles = {
 	title("TI_Expert", "🎯", "Expert Debugger", "ExpertGreat", 50, "Get 50 great scores in expert mode", 60),
 	title("TI_Untouchable", "🧊", "Untouchable", "ExpertBest", 100, "Reach an expert streak of 100 points", 100),
 	title("TI_Hundred", "💯", "100-Day Hero", "StreakDay", 100, "Claim 100 daily rewards", 100),
+	title("TI_Studio", "🏢", "Studio Boss", "BuildsDone", 2_500, "Ship 2,500 apps", 80),
+	title("TI_Empire", "🗼", "App Emperor", "BuildsDone", 5_000, "Ship 5,000 apps", 110),
+	title("TI_Fortnight", "🎈", "Two-Week Wonder", "StreakDay", 14, "Claim 14 daily rewards", 20),
+	title("TI_Fifty", "🎖️", "Always Here", "StreakDay", 50, "Claim 50 daily rewards", 60),
+	title("TI_Comet", "☄️", "Comet Rider", "Rebirths", 20, "Reach Rebirth 20", 150),
+	title("TI_Nebula", "🔭", "Star Architect", "Rebirths", 30, "Reach Rebirth 30", 200),
 	title("TI_Titan", "🏛️", "App Titan", "BuildsDone", 10_000, "Ship 10,000 apps", 150),
 	title("TI_Galaxy", "🌌", "Galaxy Founder", "Rebirths", 15, "Reach Rebirth 15", 150),
 	title("TI_Trillion", "🐳", "VibeCoin Trillionaire", "CoinsEarned", 1_000_000_000_000, "Earn 1T VibeCoin in total", 150),
@@ -187,6 +213,13 @@ function Goals.DailyToday(now: number): { Goal }
 	local list = table.clone(daily)
 	Random.new(Daily.Today(now)):Shuffle(list)
 	return table.move(list, 1, DAILY_SHOWN, 1, {})
+end
+
+-- The first weekly quest is always there; the other four change every week, the same for everyone.
+function Goals.WeeklyNow(now: number): { Goal }
+	local list = table.move(weekly, 2, #weekly, 1, {})
+	Random.new(Daily.Week(now)):Shuffle(list)
+	return table.move(list, 1, WEEKLY_SHOWN - 1, 2, { weekly[1] })
 end
 
 -- This week's event. Its counts and claims start over with the week.
@@ -230,8 +263,8 @@ function Goals.Progress(data: Counter, item: Goal): number
 			return have
 		elseif item.Event == "Pets" then
 			local pets = 0
-			for _ in data.OwnedPets do
-				pets += 1
+			for petId in data.OwnedPets do
+				pets += if Pets.Get(petId).PassKey then 0 else 1
 			end
 			return pets
 		end
@@ -276,7 +309,7 @@ function Goals.Find(id: string, now: number): Goal?
 		end
 	end
 	for kind, list in Goals.Lists do
-		for _, item in if kind == "Daily" then Goals.DailyToday(now) else list do
+		for _, item in if kind == "Daily" then Goals.DailyToday(now) elseif kind == "Weekly" then Goals.WeeklyNow(now) else list do
 			if item.Id == id then
 				return item
 			end

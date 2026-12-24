@@ -25,7 +25,7 @@ local nextButton = hud:WaitForChild("OpenPickerButton") :: GuiObject
 local sideRight = hud:WaitForChild("SideRight")
 local upgradesWindow = hud:WaitForChild("UpgradesWindow")
 
-local MAX_BUILDS = 15 -- after this many builds, nobody needs a tutorial
+local MAX_BUILDS = 25 -- after this many builds, nobody needs a tutorial
 local RING_GAP = 8 -- pixels around the thing to tap
 local MOUSE_SPEED = 5 -- higher glides faster
 local CLICK_EVERY = 1.1 -- seconds between the pointer's pretend clicks
@@ -65,7 +65,10 @@ local TOUR: { { Text: string, Target: (data: any) -> GuiObject? } } = {
 	{ Text = "SHOP and PASSES have extras for Robux. Ask a grown-up first!", Target = function() return hud.SideLeft.ShopButton end },
 	{ Text = "Fill this bar to REBIRTH: you start over, but everything pays more!", Target = function() return hud.RebirthPanel end },
 }
+-- One tip per build, so it never turns into a lesson. NEXT is for players who want the rest right away.
 local tourStop = 1
+local tipSeen = false
+local buildsDone = 0
 
 -- What to say while the prompts are on screen, and what to circle. Nil when there is nothing left to teach.
 local function choosing(data: any): (string?, GuiObject?)
@@ -122,7 +125,7 @@ local function advice(data: any): (string?, GuiObject?, boolean, boolean?)
 	elseif open ~= "" then
 		return nil, nil, false
 	elseif bugPanel.Visible then
-		return if data.BuildsDone < 3 then "Squash the bugs! Tap when one is inside the ring. Good hits earn extra coins." else nil, nil, false
+		return if data.BuildsDone < 3 then bugPanel:GetAttribute("Help") else nil, nil, false
 	elseif nextButton.Visible then
 		if data.BuildsDone == 1 then
 			return "Your app shipped! Customers leave a review and you get paid. Tap NEXT.", nextButton, false
@@ -187,6 +190,7 @@ local function finish(news: string)
 end
 
 local nextStop, nextLabel = Kit.Button(coach, "NEXT", "Go", function()
+	tipSeen = false
 	tourStop += 1
 end)
 nextStop.Name = "Next" -- GamepadClient starts here during the tour
@@ -215,6 +219,7 @@ end
 local function step(dt: number)
 	local text, target, done, touring = advice(Kit.Data())
 	nextStop.Visible = touring == true
+	tipSeen = tipSeen or touring == true
 	nextLabel.Text = string.format("NEXT %d/%d", tourStop, #TOUR)
 	label.Size = UDim2.new(1, if touring then LABEL_SPACE_TOUR else LABEL_SPACE, label.Size.Y.Scale, 0)
 	if done then
@@ -256,6 +261,13 @@ skip.Size = UDim2.new(0, 96, 0.74, 0)
 skip.ZIndex = 8
 
 Kit.OnData(function(data)
+	if data.BuildsDone > buildsDone then
+		buildsDone = data.BuildsDone
+		if tipSeen then
+			tipSeen = false
+			tourStop += 1
+		end
+	end
 	local needed = not data.TutorialDone and data.BuildsDone < MAX_BUILDS and data.Rebirths == 0
 	if needed and not running and not ended then
 		running = RunService.RenderStepped:Connect(step)

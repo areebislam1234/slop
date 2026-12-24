@@ -1,537 +1,815 @@
 --!strict
--- 9 extra interactive coding minigames alongside classic Bug Squash (10 total).
--- Purely visual/input: every tap routes back into server-authoritative build.Bugs via BugSquash.
+-- The screens of the mini-games in Shared.MiniGames, except Squash (BugSquash draws that one itself).
+-- Each game is played differently: steer, hold and let go, ride, copy, drag, search, swipe.
+-- Show only. Every move goes through ctx.Send, and the server keeps the real score.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Debris = game:GetService("Debris")
+local TweenService = game:GetService("TweenService")
 
-local BugGame = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("BugGame"))
-local Kit = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UIKit"))
-local UITheme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UITheme"))
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Kit = require(Shared:WaitForChild("UIKit"))
+local MiniGames = require(Shared:WaitForChild("MiniGames"))
+local UITheme = require(Shared:WaitForChild("UITheme"))
 
--- Controller buttons for 1, 2 and 3 lanes. Lane 1 is the top (or left) one.
-local LANE_BUTTONS = {
-	{ Enum.KeyCode.ButtonA },
-	{ Enum.KeyCode.ButtonY, Enum.KeyCode.ButtonA },
-	{ Enum.KeyCode.ButtonY, Enum.KeyCode.ButtonB, Enum.KeyCode.ButtonA },
+local Key = Enum.KeyCode
+
+-- Positions are parts of the stage: 0, 0 is the top left and 1, 1 the bottom right.
+export type Context = {
+	Stage: Frame,
+	State: MiniGames.State,
+	Color: ColorSequence, -- the app's rarity
+	Calm: () -> boolean, -- the player asked for less motion
+	Send: (value: number, at: number?) -> (MiniGames.Hit?, number?), -- `at` is only for games judged at set times
+	Stick: () -> Vector2,
+	Blip: (pitch: number) -> (),
+}
+export type Handle = {
+	Update: (at: number, dt: number) -> (),
+	Down: ((spot: Vector2) -> ())?,
+	Move: ((spot: Vector2) -> ())?, -- also a mouse with no button held
+	Up: ((spot: Vector2) -> ())?,
+	Key: ((key: Enum.KeyCode, down: boolean) -> ())?,
 }
 
-export type ModeSpec = {
-	Id: string,
-	Title: string,
-	Hint: string,
-	SingleTap: boolean, -- true: tapping anywhere hits the active target; false: lane buttons matter
+-- Shapes and colors go together, so nobody has to tell colors apart.
+local SHAPES = {
+	{ Glyph = "▲", Big = 1.45, Color = Color3.fromHex("ff5ad1") },
+	{ Glyph = "■", Big = 1.45, Color = Color3.fromHex("35c6ff") },
+	{ Glyph = "●", Big = 1.45, Color = Color3.fromHex("ff9a1f") },
+	{ Glyph = "★", Big = 1, Color = Color3.fromHex("a56bff") },
+	{ Glyph = "◆", Big = 1.25, Color = Color3.fromHex("1fd6b4") },
 }
-
-export type ModeHandle = {
-	Update: (at: number, game: BugGame.Game, current: any, calm: boolean) -> (),
-	OnHit: (hit: BugGame.Hit, index: number?, lane: number) -> (),
-	Destroy: () -> (),
+local GOOD_THINGS = { "⭐", "💾", "💎", "🍕", "🎁" }
+local FALLING_BUGS = { "🐛", "🐞", "🕷️" }
+local PAIRS = { -- almost the same
+	{ "🙂", "🙃" }, { "😺", "😸" }, { "🌕", "🌝" }, { "🔒", "🔓" }, { "⭐", "🌟" }, { "📁", "📂" }, { "🐻", "🧸" }, { "🍎", "🍅" },
+	{ "🚗", "🚙" }, { "🐶", "🐺" }, { "🔋", "🪫" }, { "📱", "📲" }, { "😀", "😃" }, { "🐸", "🐢" }, { "🤖", "👾" }, { "🕐", "🕑" },
 }
+local COLUMNS = { [6] = 3, [8] = 4, [12] = 6, [15] = 5, [18] = 6, [24] = 8 }
+local BUGS = { "🐛", "🐞", "🕷️", "🦟", "🪳", "🐜", "🪲", "🦗" }
+local FEATURES = { "🚀", "🎨", "🎁", "💡", "🔔", "🌈", "🎮", "📷" }
 
-local MiniGameModes = { LaneButtons = LANE_BUTTONS }
+local LEFT_KEYS = { [Key.A] = true, [Key.Left] = true, [Key.DPadLeft] = true }
+local RIGHT_KEYS = { [Key.D] = true, [Key.Right] = true, [Key.DPadRight] = true }
+local UP_KEYS = { [Key.W] = true, [Key.Up] = true, [Key.DPadUp] = true }
+local DOWN_KEYS = { [Key.S] = true, [Key.Down] = true, [Key.DPadDown] = true }
+local GO_KEYS = { [Key.Space] = true, [Key.Return] = true, [Key.ButtonA] = true }
+local PAD_KEYS = {
+	[Key.One] = 1, [Key.Two] = 2, [Key.Three] = 3, [Key.Four] = 4, [Key.Five] = 5,
+	[Key.KeypadOne] = 1, [Key.KeypadTwo] = 2, [Key.KeypadThree] = 3, [Key.KeypadFour] = 4, [Key.KeypadFive] = 5,
+}
+local PAD_BUTTONS = { Key.ButtonX, Key.ButtonY, Key.ButtonB, Key.ButtonA }
 
-MiniGameModes.List = {
-	{ Id = "bug_squash", Title = "SQUASH THE BUGS", Hint = "HIT THEM IN THE RING!", SingleTap = false },
-	{ Id = "whack_glitch", Title = "GLITCH POP", Hint = "POP THE GLITCH!", SingleTap = true },
-	{ Id = "code_rain", Title = "CODE DROP", Hint = "CATCH THE CODE!", SingleTap = false },
-	{ Id = "radar_pulse", Title = "PULSE RING", Hint = "HIT WHEN THE RINGS MEET!", SingleTap = true },
-	{ Id = "server_meter", Title = "BOOST METER", Hint = "STOP IN GOLD!", SingleTap = true },
-	{ Id = "rocket_fuel", Title = "TURBO LAUNCH", Hint = "HIT THE PEAK!", SingleTap = true },
-	{ Id = "typing_zap", Title = "KEY ZAP", Hint = "SMASH THE KEY!", SingleTap = false },
-	{ Id = "bubble_merge", Title = "BUBBLE MERGE", Hint = "SMASH AT CENTER!", SingleTap = true },
-	{ Id = "wire_snap", Title = "CABLE SNAP", Hint = "PLUG IT IN!", SingleTap = true },
-	{ Id = "compile_wave", Title = "WAVE SYNC", Hint = "CROSS THE LINE!", SingleTap = true },
-} :: { ModeSpec }
+local NEXT_WAIT = 0.12 -- seconds between two rounds, so the eye can follow
 
-local GLITCH_GLYPHS = { "⚡", "👾", "🐛", "🐞" }
-local CODE_GLYPHS = { "{ }", "< >", "01", "★" }
-local KEY_LABELS = { "A", "S", "D" }
-
-local function corner(inst: Instance, scale: number)
-	local c = Instance.new("UICorner")
-	c.CornerRadius = UDim.new(scale, 0)
-	c.Parent = inst
-end
-
-local function stroke(inst: Instance, thick: number, color: Color3?): UIStroke
-	local s = Instance.new("UIStroke")
-	s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	s.Thickness = thick
-	s.Color = color or UITheme.Edge
-	s.Parent = inst
-	return s
-end
-
-local function label(parent: Instance, text: string, size: UDim2, pos: UDim2, color: Color3?, maxT: number?): TextLabel
+local function label(parent: Instance, text: string, size: UDim2, pos: UDim2, color: Color3?, zIndex: number?): TextLabel
 	local l = Instance.new("TextLabel")
 	l.BackgroundTransparency = 1
 	l.AnchorPoint = Vector2.new(0.5, 0.5)
-	l.Size = size
-	l.Position = pos
+	l.Size, l.Position = size, pos
 	l.FontFace = UITheme.Font
 	l.Text = text
 	l.TextColor3 = color or UITheme.Text
 	l.TextScaled = true
+	l.ZIndex = zIndex or 2
 	l.Parent = parent
-	local tc = Instance.new("UITextSizeConstraint")
-	tc.MaxTextSize = maxT or 48
-	tc.Parent = l
 	return l
 end
 
-local function box(parent: Instance, size: UDim2, pos: UDim2, grad: ColorSequence?, round: number?, edgeColor: Color3?): Frame
+local function box(parent: Instance, size: UDim2, pos: UDim2, fill: ColorSequence | Color3, round: number, edge: Color3?): (Frame, UIStroke)
 	local f = Instance.new("Frame")
 	f.AnchorPoint = Vector2.new(0.5, 0.5)
-	f.Size = size
-	f.Position = pos
+	f.Size, f.Position = size, pos
 	f.BorderSizePixel = 0
-	f.BackgroundColor3 = if grad then Color3.new(1, 1, 1) else UITheme.Ink
 	f.Parent = parent
-	corner(f, round or 0.16)
-	stroke(f, 2.5, edgeColor or UITheme.Edge)
-	if grad then
-		local g = Instance.new("UIGradient")
-		g.Rotation = 90
-		g.Color = grad
-		g.Parent = f
+	if typeof(fill) == "ColorSequence" then
+		f.BackgroundColor3 = Color3.new(1, 1, 1)
+		local gradient = Instance.new("UIGradient")
+		gradient.Rotation = 90
+		gradient.Color = fill
+		gradient.Parent = f
+	else
+		f.BackgroundColor3 = fill
 	end
-	return f
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(round, 0)
+	corner.Parent = f
+	local stroke = Instance.new("UIStroke")
+	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	stroke.Thickness = 3
+	stroke.Color = edge or UITheme.Edge
+	stroke.Parent = f
+	return f, stroke
 end
 
-local function buttonOverlay(parent: Instance, size: UDim2, pos: UDim2, onDown: () -> ()): TextButton
-	local b = Instance.new("TextButton")
-	b.AnchorPoint = Vector2.new(0.5, 0.5)
-	b.Size = size
-	b.Position = pos
-	b.BackgroundTransparency = 1
-	b.Text = ""
-	b.AutoButtonColor = false
-	b.ZIndex = 10
-	b.Parent = parent
-	b.MouseButton1Down:Connect(onDown)
-	return b
+-- A picture that swells and fades where something just happened.
+local function pop(ctx: Context, text: string, x: number, y: number)
+	local l = label(ctx.Stage, text, UDim2.fromScale(0.12, 0.24), UDim2.fromScale(x, y), nil, 8)
+	TweenService:Create(l, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+		TextTransparency = 1,
+		Position = UDim2.fromScale(x, y - (if ctx.Calm() then 0 else 0.16)),
+	}):Play()
+	Debris:AddItem(l, 0.4)
 end
 
--- Returns the earliest untapped bug still hittable (or approaching).
-local function nextBug(game: BugGame.Game, at: number): (number?, BugGame.Bug?)
-	local w = game.Level.Window
-	for i, b in game.Bugs do
-		if not game.Done[i] and b.At >= at - w then
-			return i, b
-		end
+local function bump(ctx: Context, gui: GuiObject, by: number)
+	if ctx.Calm() then
+		return
 	end
-	return nil, nil
+	local scale = gui:FindFirstChildOfClass("UIScale") or Instance.new("UIScale")
+	scale.Parent = gui
+	scale.Scale = by
+	TweenService:Create(scale, TweenInfo.new(0.2, Enum.EasingStyle.Back), { Scale = 1 }):Play()
 end
 
-local function progressTo(bug: BugGame.Bug, at: number): number
-	-- 0 when appearing, 1 right at bug.At, >1 slightly past ring
-	return 1 - (bug.At - at) / math.max(0.15, bug.Crawl)
+local function allDone(ctx: Context)
+	ctx.Stage:ClearAllChildren()
+	label(ctx.Stage, "ALL DONE! 🎉", UDim2.fromScale(0.7, 0.3), UDim2.fromScale(0.5, 0.5), UITheme.Gold)
 end
 
-local function buildMode(spec: ModeSpec, stage: Frame, tierName: string, level: BugGame.Level, onTap: (number) -> ()): ModeHandle
-	stage:ClearAllChildren()
-	local _, tierTag = UITheme.Tier(tierName)
-
-	local function noopDestroy()
-		stage:ClearAllChildren()
+-- Calls back with each target as its time comes.
+local function judge(targets: { MiniGames.Target }, at: number, callback: (MiniGames.Target) -> ()): (number) -> ()
+	local index = 1
+	while targets[index] and targets[index].At < at do
+		index += 1 -- the player came back to a build that was already running
 	end
-
-	-- 2. WHACK-A-MOLE 3x2 CIRCUIT GRID
-	if spec.Id == "whack_glitch" then
-		local tiles: { { Frame: Frame, Stroke: UIStroke, Glyph: TextLabel, Halo: Frame } } = {}
-		for i = 1, 6 do
-			local col = (i - 1) % 3
-			local row = math.floor((i - 1) / 3)
-			local pos = UDim2.fromScale(0.18 + col * 0.32, 0.28 + row * 0.44)
-			local f = box(stage, UDim2.fromScale(0.28, 0.38), pos, UITheme.Glass, 0.16, UITheme.Edge)
-			local st = f:FindFirstChildOfClass("UIStroke") :: UIStroke
-			local halo = box(f, UDim2.fromScale(0.92, 0.92), UDim2.fromScale(0.5, 0.5), nil, 0.18, UITheme.Neon)
-			halo.BackgroundTransparency = 1
-			halo.Visible = false
-			local glyph = label(f, "", UDim2.fromScale(0.68, 0.68), UDim2.fromScale(0.5, 0.5), UITheme.Text, 58)
-			buttonOverlay(f, UDim2.fromScale(1, 1), UDim2.fromScale(0.5, 0.5), function()
-				onTap(1)
-			end)
-			tiles[i] = { Frame = f, Stroke = st, Glyph = glyph, Halo = halo }
+	return function(now: number)
+		while targets[index] and targets[index].At <= now do
+			callback(targets[index])
+			index += 1
 		end
-		return {
-			Update = function(at, game, _cur, calm)
-				local idx, b = nextBug(game, at)
-				local activeSlot = if idx then ((idx * 5 + 2) % 6) + 1 else 0
-				for i, t in tiles do
-					if i == activeSlot and b then
-						local p = progressTo(b, at)
-						if p >= 0 then
-							t.Glyph.Text = if b.Friend then "🤖" else GLITCH_GLYPHS[(idx :: number) % #GLITCH_GLYPHS + 1]
-							t.Halo.Visible = true
-							local s = math.clamp(1.25 - p * 0.45, 0.72, 1.25)
-							t.Halo.Size = if calm then UDim2.fromScale(0.88, 0.88) else UDim2.fromScale(s, s)
-							local near = math.abs(p - 1) <= 0.16
-							t.Stroke.Color = if b.Friend then UITheme.Bad elseif near then UITheme.Gold else UITheme.Neon
-							local hs = t.Halo:FindFirstChildOfClass("UIStroke")
-							if hs then hs.Color = t.Stroke.Color end
-						else
-							t.Glyph.Text = ""; t.Halo.Visible = false; t.Stroke.Color = UITheme.Edge
-						end
-					else
-						t.Glyph.Text = ""; t.Halo.Visible = false; t.Stroke.Color = UITheme.Edge
-					end
-				end
-			end,
-			OnHit = function(hit)
-				local c = if hit == "Perfect" then UITheme.Gold elseif hit == "Good" then UITheme.Good else UITheme.Bad
-				for _, t in tiles do
-					if t.Halo.Visible then t.Stroke.Color = c end
-				end
-			end,
-			Destroy = noopDestroy,
-		}
 	end
+end
 
-	-- 3. VERTICAL CODE DROP (3 SHAFTS)
-	if spec.Id == "code_rain" then
-		local numCols = math.max(1, level.Lanes)
-		local colFrames: { Frame } = {}
-		local catchStrokes: { UIStroke } = {}
-		local orbs: { [number]: Frame } = {}
-		for c = 1, numCols do
-			local x = if numCols == 1 then 0.5 else 0.2 + (c - 1) * (0.6 / (numCols - 1))
-			local w = if numCols == 1 then 0.42 else 0.26
-			local shaft = box(stage, UDim2.fromScale(w, 0.94), UDim2.fromScale(x, 0.5), UITheme.Glass, 0.08, UITheme.Edge)
-			shaft.ClipsDescendants = true
-			local catchBar = box(shaft, UDim2.fromScale(0.90, 0.16), UDim2.fromScale(0.5, 0.84), UITheme.Button("Off"), 0.25, UITheme.Neon)
-			catchStrokes[c] = catchBar:FindFirstChildOfClass("UIStroke") :: UIStroke
-			if Kit.OnController() then
-				local icon = Kit.ButtonIcon(catchBar, LANE_BUTTONS[numCols][c], 0)
-				icon.Position, icon.Size = UDim2.fromScale(0.5, 0.5), UDim2.fromScale(0.95, 0.95)
-			else
-				label(catchBar, if numCols > 1 then tostring(c) else "HIT", UDim2.fromScale(0.7, 0.7), UDim2.fromScale(0.5, 0.5), UITheme.Text, 28)
-			end
-			buttonOverlay(shaft, UDim2.fromScale(1, 1), UDim2.fromScale(0.5, 0.5), function()
-				onTap(c)
-			end)
-			colFrames[c] = shaft
+local Games: { [string]: (ctx: Context, at: number) -> Handle } = {}
+
+-- STEER: move the laptop under the good things, away from the bugs.
+function Games.Catch(ctx, start)
+	local stage, level = ctx.Stage, ctx.State.Level
+	local targets = ctx.State.Plan.Targets :: { MiniGames.Target }
+	local FLOOR, SPEED = 0.86, 1.35
+	box(stage, UDim2.fromScale(1, 0.012), UDim2.fromScale(0.5, 0.975), UITheme.Edge, 0.5).BackgroundTransparency = 0.4
+	local laptop, laptopEdge = box(stage, UDim2.fromScale(level.Width * 2, 0.17), UDim2.fromScale(0.5, FLOOR), ctx.Color, 0.25, UITheme.Neon)
+	laptop.ZIndex = 4
+	label(laptop, "💻", UDim2.fromScale(0.9, 1.25), UDim2.fromScale(0.5, 0.4), nil, 5)
+	local arrows = label(stage, "◀  MOVE  ▶", UDim2.fromScale(0.3, 0.13), UDim2.fromScale(0.5, 0.62), UITheme.Gold)
+
+	local x, moved, left, right = 0.5, false, false, false
+	local shown: { [number]: TextLabel } = {}
+	local check = judge(targets, start, function(target)
+		if not moved then
+			return -- not playing never costs anything
 		end
-		return {
-			Update = function(at, game, cur, calm)
-				for i, b in cur.Bugs do
-					local p = progressTo(b, at)
-					local orb = orbs[i]
-					if game.Done[i] or p > 1.25 or p < 0 then
-						if orb then orb:Destroy(); orbs[i] = nil end
-						continue
-					end
-					if not orb then
-						local parentCol = colFrames[math.clamp(b.Lane, 1, numCols)]
-						orb = box(parentCol, UDim2.fromScale(0.52, 0.18), UDim2.fromScale(0.5, 0), if b.Friend then UITheme.Button("Stop") else tierTag, 0.35, if b.Friend then UITheme.Bad else UITheme.Gold)
-						orb.ZIndex = 4
-						label(orb, if b.Friend then "🤖" else CODE_GLYPHS[i % #CODE_GLYPHS + 1], UDim2.fromScale(0.84, 0.72), UDim2.fromScale(0.5, 0.5), UITheme.Text, 30).ZIndex = 5
-						orbs[i] = orb
-					end
-					orb.Position = UDim2.fromScale(0.5, 0.08 + p * 0.76)
-					if not calm then orb.Rotation = math.sin(at * 8 + i) * 6 end
-				end
-			end,
-			OnHit = function(hit, _idx, lane)
-				local st = catchStrokes[math.clamp(lane, 1, numCols)]
-				if st then
-					st.Color = if hit == "Perfect" then UITheme.Gold elseif hit == "Good" then UITheme.Good else UITheme.Bad
-					task.delay(0.18, function() if st.Parent then st.Color = UITheme.Neon end end)
-				end
-			end,
-			Destroy = function()
-				orbs = {}
-				noopDestroy()
-			end,
-		}
-	end
-
-	-- 4. PULSE RING (OSU-STYLE SHRINKING CIRCLE)
-	if spec.Id == "radar_pulse" then
-		local core = box(stage, UDim2.fromScale(0.18, 0.44), UDim2.fromScale(0.5, 0.5), tierTag, 1, UITheme.Gold)
-		local ar = Instance.new("UIAspectRatioConstraint"); ar.AspectRatio = 1; ar.DominantAxis = Enum.DominantAxis.Height; ar.Parent = core
-		local coreGlyph = label(core, "⚡", UDim2.fromScale(0.68, 0.68), UDim2.fromScale(0.5, 0.5), UITheme.Text, 50)
-		local outer = Instance.new("Frame")
-		outer.AnchorPoint = Vector2.new(0.5, 0.5)
-		outer.BackgroundTransparency = 1
-		outer.Size = UDim2.fromScale(2.0, 2.0)
-		outer.Position = UDim2.fromScale(0.5, 0.5)
-		outer.Parent = core
-		corner(outer, 1)
-		local outerStroke = stroke(outer, 5, UITheme.Neon)
-		buttonOverlay(stage, UDim2.fromScale(1, 1), UDim2.fromScale(0.5, 0.5), function()
-			onTap(1)
-		end)
-		return {
-			Update = function(at, game)
-				local idx, b = nextBug(game, at)
-				if not idx or not b then core.Visible = false return end
-				local p = progressTo(b, at)
-				core.Visible = p >= 0
-				if not core.Visible then return end
-				local px = 0.22 + ((idx * 37) % 57) / 100
-				local py = 0.28 + ((idx * 29) % 45) / 100
-				core.Position = UDim2.fromScale(px, py)
-				coreGlyph.Text = if b.Friend then "🤖" else "⚡"
-				local ringScale = math.clamp(2.2 - p * 1.2, 0.85, 2.2)
-				outer.Size = UDim2.fromScale(ringScale, ringScale)
-				outerStroke.Color = if b.Friend then UITheme.Bad elseif math.abs(p - 1) <= 0.16 then UITheme.Gold else UITheme.Neon
-			end,
-			OnHit = function(hit)
-				outerStroke.Color = if hit == "Perfect" then UITheme.Gold elseif hit == "Good" then UITheme.Good else UITheme.Bad
-			end,
-			Destroy = noopDestroy,
-		}
-	end
-
-	-- 5. BOOST METER (OSCILLATING SWEET-SPOT BAR)
-	if spec.Id == "server_meter" then
-		local track = box(stage, UDim2.fromScale(0.86, 0.26), UDim2.fromScale(0.5, 0.52), UITheme.Glass, 0.35, UITheme.Edge)
-		local zone = box(track, UDim2.fromScale(0.18, 0.90), UDim2.fromScale(0.5, 0.5), UITheme.Button("Reward"), 0.3, UITheme.Gold)
-		local marker = box(track, UDim2.fromScale(0.055, 1.28), UDim2.fromScale(0.5, 0.5), UITheme.Button("Go"), 0.35, UITheme.Text)
-		local topPrompt = label(stage, "STOP IN GOLD!", UDim2.fromScale(0.6, 0.18), UDim2.fromScale(0.5, 0.20), UITheme.Gold, 36)
-		local botGlyph = label(stage, "⚡", UDim2.fromScale(0.2, 0.2), UDim2.fromScale(0.5, 0.80), UITheme.Text, 44)
-		buttonOverlay(stage, UDim2.fromScale(1, 1), UDim2.fromScale(0.5, 0.5), function()
-			onTap(1)
-		end)
-		return {
-			Update = function(at, game)
-				local idx, b = nextBug(game, at)
-				if not idx or not b then marker.Visible = false return end
-				local p = progressTo(b, at)
-				marker.Visible = true
-				local dir = if idx % 2 == 0 then -1 else 1
-				local x = math.clamp(0.5 + (p - 1) * 0.48 * dir, 0.04, 0.96)
-				marker.Position = UDim2.fromScale(x, 0.5)
-				topPrompt.Text = if b.Friend then "🤖 A FRIEND! WAIT!" else "STOP IN GOLD!"
-				topPrompt.TextColor3 = if b.Friend then UITheme.Bad else UITheme.Gold
-				botGlyph.Text = if b.Friend then "🤖" else "⚡"
-				zone.Visible = not b.Friend
-			end,
-			OnHit = function(hit)
-				local g = track:FindFirstChildOfClass("UIStroke") :: UIStroke
-				g.Color = if hit == "Perfect" then UITheme.Gold elseif hit == "Good" then UITheme.Good else UITheme.Bad
-				task.delay(0.18, function() if g.Parent then g.Color = UITheme.Edge end end)
-			end,
-			Destroy = noopDestroy,
-		}
-	end
-
-	-- 6. TURBO LAUNCH (CHARGING ROCKET BAR)
-	if spec.Id == "rocket_fuel" then
-		local rocket = label(stage, "🚀", UDim2.fromScale(0.22, 0.36), UDim2.fromScale(0.5, 0.30), UITheme.Text, 76)
-		local bar = box(stage, UDim2.fromScale(0.76, 0.22), UDim2.fromScale(0.5, 0.68), nil, 0.35, UITheme.Edge)
-		local fill = box(bar, UDim2.fromScale(0, 1), UDim2.fromScale(0, 0.5), UITheme.Header("Working"), 0.35, UITheme.Neon)
-		fill.AnchorPoint = Vector2.new(0, 0.5)
-		local goalLine = Instance.new("Frame")
-		goalLine.AnchorPoint = Vector2.new(0.5, 0.5)
-		goalLine.Size = UDim2.new(0, 6, 1.32, 0)
-		goalLine.Position = UDim2.fromScale(0.84, 0.5)
-		goalLine.BackgroundColor3 = UITheme.Gold
-		goalLine.BorderSizePixel = 0
-		goalLine.ZIndex = 6
-		goalLine.Parent = bar
-		corner(goalLine, 0.5)
-		buttonOverlay(stage, UDim2.fromScale(1, 1), UDim2.fromScale(0.5, 0.5), function()
-			onTap(1)
-		end)
-		return {
-			Update = function(at, game, _c, calm)
-				local _, b = nextBug(game, at)
-				if not b then fill.Size = UDim2.fromScale(0, 1) return end
-				local p = progressTo(b, at)
-				fill.Size = UDim2.fromScale(math.clamp(p * 0.84, 0, 1), 1)
-				rocket.Text = if b.Friend then "🤖" else "🚀"
-				if not calm then
-					rocket.Position = UDim2.fromScale(0.5, 0.30 - math.clamp(p, 0, 1.1) * 0.08 + math.sin(at * 18) * 0.01)
-				end
-			end,
-			OnHit = function(hit)
-				goalLine.BackgroundColor3 = if hit == "Perfect" then UITheme.Good elseif hit == "Good" then UITheme.Neon else UITheme.Bad
-				task.delay(0.18, function() if goalLine.Parent then goalLine.BackgroundColor3 = UITheme.Gold end end)
-			end,
-			Destroy = noopDestroy,
-		}
-	end
-
-	-- 7. KEY ZAP (3 ARCADE KEYCAPS)
-	if spec.Id == "typing_zap" then
-		local numKeys = math.max(1, level.Lanes)
-		local keys: { { Frame: Frame, Stroke: UIStroke, Beam: Frame, Glyph: TextLabel } } = {}
-		for k = 1, numKeys do
-			local x = if numKeys == 1 then 0.5 else 0.2 + (k - 1) * (0.6 / (numKeys - 1))
-			local col = box(stage, UDim2.fromScale(0.24, 0.38), UDim2.fromScale(x, 0.72), UITheme.Button("Off"), 0.2, UITheme.Edge)
-			local st = col:FindFirstChildOfClass("UIStroke") :: UIStroke
-			if Kit.OnController() then
-				local icon = Kit.ButtonIcon(col, LANE_BUTTONS[numKeys][k], 0)
-				icon.Position, icon.Size = UDim2.fromScale(0.5, 0.26), UDim2.fromScale(0.6, 0.46)
-			else
-				label(col, KEY_LABELS[k] or tostring(k), UDim2.fromScale(0.45, 0.45), UDim2.fromScale(0.5, 0.28), UITheme.Muted, 24)
-			end
-			local glyph = label(col, "", UDim2.fromScale(0.56, 0.48), UDim2.fromScale(0.5, 0.66), UITheme.Gold, 36)
-			local beam = box(stage, UDim2.fromScale(0.14, 0.10), UDim2.fromScale(x, 0.12), tierTag, 0.4, UITheme.Neon)
-			beam.Visible = false
-			buttonOverlay(col, UDim2.fromScale(1, 1.4), UDim2.fromScale(0.5, 0.2), function()
-				onTap(k)
-			end)
-			keys[k] = { Frame = col, Stroke = st, Beam = beam, Glyph = glyph }
+		local hit = ctx.Send(x, target.At)
+		if hit == "Friend" then
+			pop(ctx, "💥", target.X, FLOOR - 0.08)
+			laptopEdge.Color = UITheme.Bad
+		elseif hit == "Perfect" or hit == "Good" then
+			pop(ctx, "✨", target.X, FLOOR - 0.08)
+			laptopEdge.Color = UITheme.Good
+			bump(ctx, laptop, 1.15)
 		end
-		return {
-			Update = function(at, game)
-				local _, b = nextBug(game, at)
-				for k, ui in keys do
-					if b and math.clamp(b.Lane, 1, numKeys) == k then
-						local p = progressTo(b, at)
-						ui.Beam.Visible = p >= 0
-						ui.Beam.Position = UDim2.fromScale(ui.Frame.Position.X.Scale, 0.10 + math.clamp(p, 0, 1.1) * 0.46)
-						ui.Glyph.Text = if b.Friend then "🤖" else "⚡"
-						ui.Stroke.Color = if b.Friend then UITheme.Bad elseif math.abs(p - 1) <= 0.16 then UITheme.Gold else UITheme.Neon
-					else
-						ui.Beam.Visible = false
-						ui.Glyph.Text = ""
-						ui.Stroke.Color = UITheme.Edge
-					end
-				end
-			end,
-			OnHit = function(hit, _idx, lane)
-				local ui = keys[math.clamp(lane, 1, numKeys)]
-				if ui then
-					ui.Stroke.Color = if hit == "Perfect" then UITheme.Gold elseif hit == "Good" then UITheme.Good else UITheme.Bad
-				end
-			end,
-			Destroy = noopDestroy,
-		}
-	end
-
-	-- 8. BUBBLE MERGE (TWIN COLLIDING ORBS)
-	if spec.Id == "bubble_merge" then
-		local center = box(stage, UDim2.fromScale(0.18, 0.42), UDim2.fromScale(0.5, 0.5), nil, 1, UITheme.Gold)
-		local car = Instance.new("UIAspectRatioConstraint"); car.AspectRatio = 1; car.DominantAxis = Enum.DominantAxis.Height; car.Parent = center
-		local centerIcon = label(center, "✦", UDim2.fromScale(0.6, 0.6), UDim2.fromScale(0.5, 0.5), UITheme.Gold, 44)
-		local leftOrb = box(stage, UDim2.fromScale(0.13, 0.30), UDim2.fromScale(0.12, 0.5), UITheme.Header("Choose"), 1, UITheme.Neon)
-		local lar = Instance.new("UIAspectRatioConstraint"); lar.AspectRatio = 1; lar.DominantAxis = Enum.DominantAxis.Height; lar.Parent = leftOrb
-		label(leftOrb, "{", UDim2.fromScale(0.6, 0.6), UDim2.fromScale(0.5, 0.5), UITheme.Text, 36)
-		local rightOrb = box(stage, UDim2.fromScale(0.13, 0.30), UDim2.fromScale(0.88, 0.5), UITheme.Header("Working"), 1, UITheme.Gold)
-		local rar = Instance.new("UIAspectRatioConstraint"); rar.AspectRatio = 1; rar.DominantAxis = Enum.DominantAxis.Height; rar.Parent = rightOrb
-		label(rightOrb, "}", UDim2.fromScale(0.6, 0.6), UDim2.fromScale(0.5, 0.5), UITheme.Text, 36)
-		buttonOverlay(stage, UDim2.fromScale(1, 1), UDim2.fromScale(0.5, 0.5), function()
-			onTap(1)
-		end)
-		return {
-			Update = function(at, game)
-				local _, b = nextBug(game, at)
-				if not b then leftOrb.Visible = false; rightOrb.Visible = false return end
-				local p = progressTo(b, at)
-				leftOrb.Visible = true; rightOrb.Visible = true
-				local dist = (1 - p) * 0.40
-				leftOrb.Position = UDim2.fromScale(math.clamp(0.5 - dist, 0.08, 0.62), 0.5)
-				rightOrb.Position = UDim2.fromScale(math.clamp(0.5 + dist, 0.38, 0.92), 0.5)
-				centerIcon.Text = if b.Friend then "🤖" elseif math.abs(p - 1) <= 0.16 then "💥" else "✦"
-				local cs = center:FindFirstChildOfClass("UIStroke")
-				if cs then cs.Color = if b.Friend then UITheme.Bad else UITheme.Gold end
-			end,
-			OnHit = function(hit)
-				centerIcon.Text = if hit == "Perfect" then "💥" elseif hit == "Good" then "✨" else "✕"
-			end,
-			Destroy = noopDestroy,
-		}
-	end
-
-	-- 9. CABLE SNAP (SWINGING PENDULUM PLUG)
-	if spec.Id == "wire_snap" then
-		local socket = box(stage, UDim2.fromScale(0.18, 0.28), UDim2.fromScale(0.5, 0.78), UITheme.Button("Off"), 0.24, UITheme.Gold)
-		label(socket, "⚡", UDim2.fromScale(0.65, 0.65), UDim2.fromScale(0.5, 0.5), UITheme.Gold, 44)
-		local anchorDot = box(stage, UDim2.fromOffset(18, 18), UDim2.fromScale(0.5, 0.08), UITheme.Header("Choose"), 1, UITheme.Neon)
-		local plug = box(stage, UDim2.fromOffset(82, 58), UDim2.fromScale(0.5, 0.68), tierTag, 0.28, UITheme.Gold)
-		plug.ZIndex = 4
-		local plugIcon = label(plug, "🔌", UDim2.fromScale(0.8, 0.8), UDim2.fromScale(0.5, 0.5), UITheme.Text, 38)
-		plugIcon.ZIndex = 5
-		local cordDots: { Frame } = {}
-		for d = 1, 5 do
-			local dot = box(stage, UDim2.fromOffset(10, 10), UDim2.fromScale(0.5, 0.1 + d * 0.1), UITheme.Header("Choose"), 1, UITheme.Neon)
-			dot.ZIndex = 2
-			cordDots[d] = dot
-		end
-		buttonOverlay(stage, UDim2.fromScale(1, 1), UDim2.fromScale(0.5, 0.5), function()
-			onTap(1)
-		end)
-		return {
-			Update = function(at, game)
-				local idx, b = nextBug(game, at)
-				if not idx or not b then return end
-				local p = progressTo(b, at)
-				local dir = if idx % 2 == 0 then -1 else 1
-				local deg = math.clamp((1 - p) * 58 * dir, -62, 62)
-				local rad = math.rad(deg)
-				local px = 0.5 + math.sin(rad) * 0.34
-				local py = 0.08 + math.cos(rad) * 0.62
-				plug.Position = UDim2.fromScale(px, py)
-				plug.Rotation = -deg * 0.65
-				for d, dot in cordDots do
-					local t = d / 6
-					dot.Position = UDim2.fromScale(0.5 + (px - 0.5) * t, 0.08 + (py - 0.08) * t)
-				end
-				plugIcon.Text = if b.Friend then "🤖" else "🔌"
-				local ss = socket:FindFirstChildOfClass("UIStroke")
-				if ss then ss.Color = if b.Friend then UITheme.Bad elseif math.abs(p - 1) <= 0.16 then UITheme.Good else UITheme.Gold end
-			end,
-			OnHit = function(hit)
-				local c = if hit == "Perfect" then UITheme.Gold elseif hit == "Good" then UITheme.Good else UITheme.Bad
-				local as = anchorDot:FindFirstChildOfClass("UIStroke")
-				if as then as.Color = c end
-				task.delay(0.18, function() if as and as.Parent then as.Color = UITheme.Neon end end)
-			end,
-			Destroy = noopDestroy,
-		}
-	end
-
-	-- 10. WAVE SYNC (EQUALIZER + SINE WAVE DOT)
-	local eqBars: { Frame } = {}
-	for i = 1, 7 do
-		local bar = box(stage, UDim2.fromScale(0.08, 0.35), UDim2.fromScale(0.14 + (i - 1) * 0.12, 0.5), UITheme.Glass, 0.15, UITheme.Edge)
-		bar.BackgroundTransparency = 0.25
-		eqBars[i] = bar
-	end
-	local gate = Instance.new("Frame")
-	gate.AnchorPoint = Vector2.new(0.5, 0.5)
-	gate.Size = UDim2.new(0, 8, 0.90, 0)
-	gate.Position = UDim2.fromScale(0.24, 0.5)
-	gate.BackgroundColor3 = UITheme.Gold
-	gate.BorderSizePixel = 0
-	gate.ZIndex = 5
-	gate.Parent = stage
-	corner(gate, 0.5)
-	local dot = box(stage, UDim2.fromScale(0.14, 0.32), UDim2.fromScale(0.9, 0.5), tierTag, 1, UITheme.Neon)
-	local dar = Instance.new("UIAspectRatioConstraint"); dar.AspectRatio = 1; dar.DominantAxis = Enum.DominantAxis.Height; dar.Parent = dot
-	dot.ZIndex = 6
-	local dotIcon = label(dot, "♪", UDim2.fromScale(0.7, 0.7), UDim2.fromScale(0.5, 0.5), UITheme.Text, 40)
-	dotIcon.ZIndex = 7
-	buttonOverlay(stage, UDim2.fromScale(1, 1), UDim2.fromScale(0.5, 0.5), function()
-		onTap(1)
+		TweenService:Create(laptopEdge, TweenInfo.new(0.4), { Color = UITheme.Neon }):Play()
 	end)
+	local function steer(to: number)
+		x = math.clamp(to, 0.05, 0.95)
+		moved = true
+		arrows.Visible = false
+	end
 	return {
-		Update = function(at, game, _c, calm)
-			if not calm then
-				for i, b in eqBars do
-					b.Size = UDim2.fromScale(0.08, 0.22 + math.abs(math.sin(at * 5 + i * 0.9)) * 0.52)
-				end
+		Down = function(spot)
+			steer(spot.X)
+		end,
+		Move = function(spot)
+			steer(spot.X)
+		end,
+		Key = function(key, down)
+			if LEFT_KEYS[key] then
+				left = down
+			elseif RIGHT_KEYS[key] then
+				right = down
 			end
-			local _, b = nextBug(game, at)
-			if not b then dot.Visible = false return end
-			local p = progressTo(b, at)
-			dot.Visible = p >= 0
-			local x = 0.24 + (1 - p) * 0.72
-			local y = if calm then 0.5 else 0.5 + math.sin((1 - p) * math.pi * 2) * 0.24
-			dot.Position = UDim2.fromScale(math.clamp(x, 0.08, 0.96), y)
-			dotIcon.Text = if b.Friend then "🤖" else "♪"
-			gate.BackgroundColor3 = if b.Friend then UITheme.Bad elseif math.abs(p - 1) <= 0.16 then UITheme.Good else UITheme.Gold
 		end,
-		OnHit = function(hit)
-			local ds = dot:FindFirstChildOfClass("UIStroke")
-			if ds then ds.Color = if hit == "Perfect" then UITheme.Gold elseif hit == "Good" then UITheme.Good else UITheme.Bad end
+		Update = function(at, dt)
+			local push = (if right then 1 else 0) - (if left then 1 else 0) + ctx.Stick().X
+			if push ~= 0 then
+				steer(x + math.clamp(push, -1, 1) * SPEED * dt)
+			end
+			laptop.Position = UDim2.fromScale(x, FLOOR)
+			check(at)
+			for i, target in targets do
+				local done = 1 - (target.At - at) / level.Fall
+				local thing = shown[i]
+				if done < 0 or done > 1 then
+					if thing then
+						thing:Destroy()
+						shown[i] = nil
+					end
+					continue
+				end
+				if not thing then
+					thing = label(stage, if target.Bad then FALLING_BUGS[i % #FALLING_BUGS + 1] else GOOD_THINGS[i % #GOOD_THINGS + 1], UDim2.fromScale(0.09, 0.2), UDim2.new(), nil, 3)
+					shown[i] = thing
+				end
+				thing.Position = UDim2.fromScale(target.X, -0.08 + done * (FLOOR + 0.02))
+				thing.Rotation = if ctx.Calm() then 0 else math.sin(at * 7 + i) * 14
+			end
 		end,
-		Destroy = noopDestroy,
 	}
 end
 
-MiniGameModes.Build = buildMode
+-- HOLD AND LET GO: fill the tank, stop inside the gold zone.
+function Games.Launch(ctx)
+	local stage, state, level = ctx.Stage, ctx.State, ctx.State.Level
+	local rounds = state.Plan.Rounds :: { MiniGames.Round }
+	local bar, barEdge = box(stage, UDim2.fromScale(0.88, 0.26), UDim2.fromScale(0.5, 0.72), UITheme.Glass, 0.3)
+	local fill = box(bar, UDim2.fromScale(0, 0.8), UDim2.fromScale(0, 0.5), UITheme.Header("Working"), 0.3, UITheme.Neon)
+	fill.AnchorPoint = Vector2.new(0, 0.5)
+	local zone = box(bar, UDim2.fromScale(level.Zone * 2, 1.15), UDim2.fromScale(0.7, 0.5), UITheme.Gold, 0.12, UITheme.Text)
+	zone.BackgroundTransparency = 0.35
+	zone.ZIndex = 3
+	local rocket = label(stage, "🚀", UDim2.fromScale(0.14, 0.36), UDim2.fromScale(0.06, 0.3), nil, 5)
+	rocket.Rotation = 45
+	local tip = label(bar, "HOLD!", UDim2.fromScale(0.3, 0.6), UDim2.fromScale(0.18, 0.5), UITheme.Text, 4)
+	if Kit.OnController() then
+		Kit.ButtonIcon(bar, Key.ButtonA, 56).Position = UDim2.fromScale(0.05, 0.5)
+	end
+
+	local heldAt: number?, now = nil, 0
+	local shown, showAt = 0, 0
+	local function hold()
+		if heldAt or shown ~= state.Next then
+			return
+		end
+		heldAt = now
+		tip.Visible = false
+		ctx.Send(1, now)
+	end
+	local function letGo()
+		if not heldAt then
+			return
+		end
+		heldAt = nil
+		local hit = ctx.Send(0, now)
+		local good = hit == "Perfect" or hit == "Good"
+		barEdge.Color = if good then UITheme.Good else UITheme.Bad
+		TweenService:Create(barEdge, TweenInfo.new(0.4), { Color = UITheme.Edge }):Play()
+		local x = rocket.Position.X.Scale
+		if good then
+			local flying = rocket:Clone()
+			flying.Rotation = 0
+			flying.Parent = stage
+			TweenService:Create(flying, TweenInfo.new(0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Position = UDim2.fromScale(x, -0.4) }):Play()
+			Debris:AddItem(flying, 0.5)
+		else
+			pop(ctx, "💨", x, 0.34)
+		end
+		showAt = now + NEXT_WAIT * 2
+	end
+	return {
+		Down = hold,
+		Up = letGo,
+		Key = function(key, down)
+			if GO_KEYS[key] then
+				if down then
+					hold()
+				else
+					letGo()
+				end
+			end
+		end,
+		Update = function(at)
+			now = at
+			if shown ~= state.Next and at >= showAt then
+				shown = state.Next
+				local round = rounds[shown]
+				if not round then
+					allDone(ctx)
+					return
+				end
+				zone.Position = UDim2.fromScale(round.Goal :: number, 0.5)
+			end
+			if not rounds[shown] then
+				return
+			end
+			local power = if heldAt then (at - heldAt) / level.Fill elseif at < showAt then fill.Size.X.Scale else 0
+			fill.Size = UDim2.fromScale(math.clamp(power, 0, 1), 0.8)
+			local shake = if heldAt and not ctx.Calm() then math.sin(at * 60) * 0.004 * (1 + power * 2) else 0
+			rocket.Position = UDim2.fromScale(0.06 + math.clamp(power, 0, 1) * 0.88 + shake, 0.36)
+			if power > 1.06 then
+				letGo() -- too full
+			end
+		end,
+	}
+end
+
+-- FLOAT: hold to climb, let go to sink, stay inside the wave.
+function Games.Ride(ctx, start)
+	local stage, level = ctx.Stage, ctx.State.Level
+	local wave = ctx.State.Plan.Wave :: { number }
+	local PIECES, SHIP_X, SECONDS_WIDE, PUSH, MAX_SPEED = 36, 0.22, 3, 2.6, 1.15
+	local pieces: { Frame } = {}
+	for i = 1, PIECES do
+		local piece, edge = box(stage, UDim2.fromScale(1 / PIECES + 0.004, level.Width * 2), UDim2.fromScale((i - 0.5) / PIECES, 0.5), ctx.Color, 0.2)
+		edge:Destroy()
+		piece.BackgroundTransparency = 0.45
+		pieces[i] = piece
+	end
+	local ship = label(stage, "🛸", UDim2.fromScale(0.1, 0.24), UDim2.fromScale(SHIP_X, 0.5), nil, 5)
+	local tip = label(stage, "⬆ HOLD", UDim2.fromScale(0.16, 0.13), UDim2.fromScale(SHIP_X, 0.92), UITheme.Gold, 6)
+
+	local height, speed, holding, started = 0.5, 0, false, false
+	local check = judge(ctx.State.Plan.Targets :: { MiniGames.Target }, start, function(target)
+		if started then
+			ctx.Send(height, target.At)
+		end
+	end)
+	local function hold(on: boolean)
+		holding = on
+		if on then
+			started = true
+			tip.Visible = false
+		end
+	end
+	return {
+		Down = function()
+			hold(true)
+		end,
+		Up = function()
+			hold(false)
+		end,
+		Key = function(key, down)
+			if GO_KEYS[key] or UP_KEYS[key] then
+				hold(down)
+			end
+		end,
+		Update = function(at, dt)
+			local middle = MiniGames.WaveAt(wave, at)
+			if started then
+				speed = math.clamp(speed + (if holding then PUSH else -PUSH) * dt, -MAX_SPEED, MAX_SPEED)
+				height += speed * dt
+				if height < 0.03 or height > 0.97 then
+					height, speed = math.clamp(height, 0.03, 0.97), 0
+				end
+			else
+				height = middle -- flies by itself until the player takes over
+			end
+			local on = math.abs(height - middle) <= level.Width
+			for i, piece in pieces do
+				local x = (i - 0.5) / PIECES
+				piece.Position = UDim2.fromScale(x, 1 - MiniGames.WaveAt(wave, at + (x - SHIP_X) * SECONDS_WIDE))
+				piece.BackgroundTransparency = if x < SHIP_X then 0.75 elseif on then 0.35 else 0.55
+			end
+			ship.Position = UDim2.fromScale(SHIP_X, 1 - height)
+			ship.Rotation = if ctx.Calm() then 0 else -speed * 22
+			ship.TextTransparency = if on then 0 else 0.35
+			check(at)
+		end,
+	}
+end
+
+-- REMEMBER: watch the pads light up, then repeat them.
+function Games.Copy(ctx)
+	local stage, state, level = ctx.Stage, ctx.State, ctx.State.Level
+	local rounds = state.Plan.Rounds :: { MiniGames.Round }
+	local pads: { { Frame: Frame, Edge: UIStroke } } = {}
+	for i = 1, 4 do
+		local shape = SHAPES[i]
+		local pad, edge = box(stage, UDim2.fromScale(0.21, 0.66), UDim2.fromScale(0.125 + (i - 1) * 0.25, 0.62), shape.Color, 0.14, UITheme.Text)
+		label(pad, shape.Glyph, UDim2.fromScale(0.6 * shape.Big, 0.55 * shape.Big), UDim2.fromScale(0.5, 0.45))
+		if Kit.OnController() then
+			Kit.ButtonIcon(pad, PAD_BUTTONS[i], 48).Position = UDim2.fromScale(0.5, 0.84)
+		end
+		pads[i] = { Frame = pad, Edge = edge }
+	end
+	local tip = label(stage, "", UDim2.fromScale(0.5, 0.15), UDim2.fromScale(0.3, 0.12), UITheme.Gold)
+	local dots = label(stage, "", UDim2.fromScale(0.4, 0.15), UDim2.fromScale(0.78, 0.12), UITheme.Neon)
+
+	local now, shown, showAt, lastLit = 0, 0, 0, 0
+	local flash: { [number]: number } = {} -- pads the player just pressed, until when they stay lit
+	local function watching(): boolean
+		local round = rounds[shown]
+		return round == nil or now < showAt + #(round.Pads :: { number }) * level.Show
+	end
+	local function press(pad: number)
+		if shown ~= state.Next or watching() then
+			return
+		end
+		ctx.Blip(0.8 + pad * 0.2)
+		flash[pad] = now + 0.15
+		bump(ctx, pads[pad].Frame, 0.9)
+		local hit = ctx.Send(pad)
+		if hit == "Miss" then
+			pop(ctx, "❌", pads[pad].Frame.Position.X.Scale, 0.55)
+		end
+	end
+	return {
+		Down = function(spot)
+			if spot.Y > 0.24 then
+				press(math.clamp(math.ceil(spot.X * 4), 1, 4))
+			end
+		end,
+		Key = function(key, down)
+			local pad = PAD_KEYS[key] or table.find(PAD_BUTTONS, key)
+			if down and pad and pad <= 4 then
+				press(pad)
+			end
+		end,
+		Update = function(at)
+			now = at
+			if shown ~= state.Next then
+				shown, showAt, lastLit = state.Next, at + 0.35, 0
+				if not rounds[shown] then
+					allDone(ctx)
+				end
+			end
+			local round = rounds[shown]
+			if not round then
+				return
+			end
+			local code = round.Pads :: { number }
+			local lit = 0
+			if watching() then
+				local step = (at - showAt) / level.Show
+				if step >= 0 and step % 1 < 0.72 then
+					lit = code[math.floor(step) + 1]
+				end
+				if step >= 0 and math.floor(step) + 1 ~= lastLit then
+					lastLit = math.floor(step) + 1
+					ctx.Blip(0.8 + code[lastLit] * 0.2)
+				end
+				tip.Text = "👀 WATCH..."
+				dots.Text = string.rep("○", #code)
+			else
+				tip.Text = "👉 YOUR TURN!"
+				dots.Text = string.rep("●", state.Step - 1) .. string.rep("○", #code - state.Step + 1)
+			end
+			for i, pad in pads do
+				local bright = i == lit or (flash[i] or 0) > at
+				pad.Frame.BackgroundColor3 = if bright then SHAPES[i].Color:Lerp(Color3.new(1, 1, 1), 0.45) else SHAPES[i].Color:Lerp(UITheme.Ink, 0.6)
+				pad.Edge.Color = if bright then UITheme.Text else SHAPES[i].Color
+				pad.Edge.Thickness = if bright then 6 else 3
+			end
+		end,
+	}
+end
+
+-- DRAG: pull each cable to the socket with the same shape.
+function Games.Plug(ctx)
+	local stage, state = ctx.Stage, ctx.State
+	local rounds = state.Plan.Rounds :: { MiniGames.Round }
+	local count = state.Level.Cables
+	local LEFT_X, RIGHT_X = 0.09, 0.91
+	local tall = math.min(0.27, 0.86 / count)
+	local board: Frame? = nil
+	local loose: Frame? = nil -- the cable in the player's hand
+	local grabbed: number? = nil
+	local cursor, useCursor = 1, false
+	local sockets: { UIStroke }, plugs: { UIStroke } = {}, {}
+	local hand = Vector2.new(LEFT_X, 0.5)
+	local now, shown, showAt = 0, 0, 0
+
+	local function rowY(i: number): number
+		return (i - 0.5) / count
+	end
+	local function nearest(spot: Vector2): number
+		return math.clamp(math.ceil(spot.Y * count), 1, count)
+	end
+	local function cable(line: Frame, from: Vector2, to: Vector2)
+		local size = stage.AbsoluteSize
+		local way = (to - from) * size
+		line.Size = UDim2.fromOffset(way.Magnitude, 16)
+		line.Position = UDim2.fromScale((from.X + to.X) / 2, (from.Y + to.Y) / 2)
+		line.Rotation = math.deg(math.atan2(way.Y, way.X))
+	end
+	local function newCable(color: Color3): Frame
+		local line = box(board :: Frame, UDim2.new(), UDim2.new(), color, 0.5, UITheme.Ink)
+		line.ZIndex = 4
+		return line
+	end
+	local function shapeOf(plug: number): number
+		return ((rounds[shown] :: any).Left :: { number })[plug]
+	end
+	local function drop()
+		if loose then
+			loose:Destroy()
+		end
+		loose, grabbed = nil, nil
+	end
+	local function grab(plug: number)
+		if shown ~= state.Next or state.Linked[plug] then
+			return
+		end
+		drop()
+		grabbed = plug
+		loose = newCable(SHAPES[shapeOf(plug)].Color)
+		hand = Vector2.new(LEFT_X + 0.08, rowY(plug))
+	end
+	local function connect(socket: number)
+		local plug = grabbed
+		if not plug or shown ~= state.Next then
+			return
+		end
+		drop()
+		local color = SHAPES[shapeOf(plug)].Color
+		local hit = ctx.Send(plug * 10 + socket)
+		if hit == "Good" or hit == "Perfect" then
+			cable(newCable(color), Vector2.new(LEFT_X, rowY(plug)), Vector2.new(RIGHT_X, rowY(socket)))
+			pop(ctx, "⚡", RIGHT_X - 0.08, rowY(socket))
+			plugs[plug].Color, sockets[socket].Color = UITheme.Good, UITheme.Good
+			if hit == "Perfect" then
+				showAt = now + 0.25
+			end
+		elseif hit == "Miss" then
+			pop(ctx, "❌", RIGHT_X - 0.08, rowY(socket))
+		end
+	end
+	local function firstLoose(): number?
+		for i = 1, count do
+			if not state.Linked[i] then
+				return i
+			end
+		end
+		return nil
+	end
+	local function build()
+		if board then
+			board:Destroy()
+		end
+		loose, grabbed = nil, nil
+		local round = rounds[shown]
+		if not round then
+			allDone(ctx)
+			return
+		end
+		local host = Instance.new("Frame")
+		host.BackgroundTransparency = 1
+		host.Size = UDim2.fromScale(1, 1)
+		host.Parent = stage
+		board = host
+		for side, shapes in { round.Left :: { number }, round.Right :: { number } } do
+			for i, id in shapes do
+				local shape = SHAPES[id]
+				local piece, edge = box(host, UDim2.fromScale(0.15, tall), UDim2.fromScale(if side == 1 then LEFT_X else RIGHT_X, rowY(i)), if side == 1 then shape.Color else UITheme.Ink, 0.3, shape.Color)
+				piece.ZIndex = 5
+				label(piece, shape.Glyph, UDim2.fromScale(0.7 * shape.Big, 0.75 * shape.Big), UDim2.fromScale(0.5, 0.5), if side == 1 then UITheme.Text else shape.Color, 6)
+				if side == 1 then
+					plugs[i] = edge
+				else
+					sockets[i] = edge
+				end
+			end
+		end
+	end
+	return {
+		Down = function(spot)
+			if spot.X < 0.35 then
+				grab(nearest(spot))
+			elseif spot.X > 0.65 then
+				connect(nearest(spot)) -- two taps work as well as a drag
+			end
+		end,
+		Move = function(spot)
+			if grabbed then
+				hand = spot
+			end
+		end,
+		Up = function(spot)
+			if grabbed and spot.X > 0.65 then
+				connect(nearest(spot))
+			elseif grabbed and spot.X > 0.35 then
+				drop() -- let go in the middle
+			end
+		end,
+		Key = function(key, down)
+			if not down then
+				return
+			end
+			local direct = PAD_KEYS[key]
+			if UP_KEYS[key] or DOWN_KEYS[key] then
+				useCursor = true
+				cursor = (cursor - 1 + (if DOWN_KEYS[key] then 1 else -1)) % count + 1
+			elseif (direct and direct <= count) or GO_KEYS[key] then
+				useCursor = true
+				cursor = direct or cursor
+				local plug = grabbed or firstLoose()
+				if plug then
+					if not grabbed then
+						grab(plug)
+					end
+					connect(cursor)
+				end
+			end
+		end,
+		Update = function(at)
+			now = at
+			if shown ~= state.Next and at >= showAt then
+				shown = state.Next
+				build()
+			end
+			if not rounds[shown] or shown ~= state.Next then
+				return
+			end
+			if (useCursor or Kit.OnController()) and not grabbed then
+				local plug = firstLoose()
+				if plug then
+					grab(plug)
+				end
+			end
+			if useCursor and grabbed then
+				hand = Vector2.new(RIGHT_X - 0.1, rowY(cursor))
+			end
+			if loose and grabbed then
+				cable(loose, Vector2.new(LEFT_X, rowY(grabbed)), hand)
+			end
+		end,
+	}
+end
+
+-- SEARCH: one picture is different.
+function Games.Find(ctx)
+	local stage, state = ctx.Stage, ctx.State
+	local rounds = state.Plan.Rounds :: { MiniGames.Round }
+	local cells: number = state.Level.Cells
+	local columns = COLUMNS[cells]
+	local rows = cells / columns
+	local tiles: { { Frame: Frame, Edge: UIStroke, Picture: TextLabel } } = {}
+	local wide = math.min(0.94 / columns, 0.2)
+	for i = 1, cells do
+		local column, row = (i - 1) % columns, math.floor((i - 1) / columns)
+		local tile, edge = box(stage, UDim2.fromScale(wide * 0.92, 0.92 / rows), UDim2.fromScale(0.5 + (column - (columns - 1) / 2) * wide, (row + 0.5) / rows), UITheme.Button("Off"), 0.16)
+		tiles[i] = { Frame = tile, Edge = edge, Picture = label(tile, "", UDim2.fromScale(0.82, 0.82), UDim2.fromScale(0.5, 0.48)) }
+	end
+	local now, shown, showAt = 0, 0, 0
+	local cursor, useCursor = 1, false
+	local function choose(cell: number)
+		if shown ~= state.Next then
+			return
+		end
+		local answer = rounds[shown].Answer :: number
+		local hit = ctx.Send(cell)
+		if not hit then
+			return
+		end
+		tiles[cell].Edge.Color = if hit == "Perfect" then UITheme.Good else UITheme.Bad
+		tiles[answer].Edge.Color = UITheme.Good
+		bump(ctx, tiles[answer].Frame, 1.25)
+		showAt = now + (if hit == "Perfect" then NEXT_WAIT else 0.35) -- after a mistake, time to see where it was
+	end
+	return {
+		Down = function(spot)
+			local column = math.floor((spot.X - 0.5) / wide + columns / 2)
+			local row = math.floor(spot.Y * rows)
+			if column >= 0 and column < columns and row >= 0 and row < rows then
+				choose(row * columns + column + 1)
+			end
+		end,
+		Key = function(key, down)
+			if not down then
+				return
+			end
+			local step = if LEFT_KEYS[key] then -1 elseif RIGHT_KEYS[key] then 1 elseif UP_KEYS[key] then -columns elseif DOWN_KEYS[key] then columns else 0
+			if step ~= 0 then
+				useCursor = true
+				cursor = (cursor - 1 + step) % cells + 1
+			elseif GO_KEYS[key] and (useCursor or Kit.OnController()) then
+				choose(cursor)
+			end
+		end,
+		Update = function(at)
+			now = at
+			if shown ~= state.Next and at >= showAt then
+				shown = state.Next
+				local round = rounds[shown]
+				if not round then
+					allDone(ctx)
+					return
+				end
+				local pair = PAIRS[round.Look :: number]
+				for i, tile in tiles do
+					tile.Picture.Text = if i == round.Answer then pair[2] else pair[1]
+				end
+			end
+			if shown == state.Next and rounds[shown] then
+				for i, tile in tiles do
+					tile.Edge.Color = if i == cursor and (useCursor or Kit.OnController()) then UITheme.Gold else UITheme.Edge
+				end
+			end
+		end,
+	}
+end
+
+-- SWIPE: bugs to one side, features to the other. Watch out when the sides swap!
+function Games.Sort(ctx)
+	local stage, state = ctx.Stage, ctx.State
+	local rounds = state.Plan.Rounds :: { MiniGames.Round }
+	local CARD_Y, FAR = 0.5, 0.13
+	local sides: { { Frame: Frame, Edge: UIStroke, Name: TextLabel, Arrow: TextLabel } } = {}
+	for i = 1, 2 do
+		local side, edge = box(stage, UDim2.fromScale(0.25, 0.9), UDim2.fromScale(if i == 1 then 0.135 else 0.865, 0.5), UITheme.Glass, 0.12)
+		sides[i] = {
+			Frame = side,
+			Edge = edge,
+			Name = label(side, "", UDim2.fromScale(0.9, 0.26), UDim2.fromScale(0.5, 0.4)),
+			Arrow = label(side, if i == 1 then "◀" else "▶", UDim2.fromScale(0.4, 0.24), UDim2.fromScale(0.5, 0.7)),
+		}
+		if Kit.OnController() then
+			Kit.ButtonIcon(side, if i == 1 then Key.ButtonX else Key.ButtonB, 48).Position = UDim2.fromScale(0.5, 0.16)
+		end
+	end
+	local card = box(stage, UDim2.fromScale(0.24, 0.84), UDim2.fromScale(0.5, CARD_Y), ctx.Color, 0.12, UITheme.Text)
+	card.ZIndex = 5
+	local picture = label(card, "", UDim2.fromScale(0.78, 0.7), UDim2.fromScale(0.5, 0.5), nil, 6)
+
+	local now, shown, showAt = 0, 0, 0
+	local from: number?, pulled = nil, 0
+	local function choose(side: number)
+		if shown ~= state.Next then
+			return
+		end
+		from = nil
+		local hit = ctx.Send(side)
+		if not hit then
+			return
+		end
+		sides[side].Edge.Color = if hit == "Perfect" then UITheme.Good else UITheme.Bad
+		sides[side].Edge.Thickness = 7
+		local away = card:Clone()
+		away.Parent = stage
+		TweenService:Create(away, TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+			Position = UDim2.fromScale(if side == 1 then 0.135 else 0.865, CARD_Y),
+			Size = UDim2.fromScale(0.06, 0.2),
+		}):Play()
+		Debris:AddItem(away, 0.2)
+		card.Visible = false
+		pulled = 0
+		showAt = now + (if hit == "Perfect" then NEXT_WAIT else 0.3)
+	end
+	return {
+		Down = function(spot)
+			if spot.X < 0.27 then
+				choose(1)
+			elseif spot.X > 0.73 then
+				choose(2)
+			else
+				from = spot.X
+			end
+		end,
+		Move = function(spot)
+			if from then
+				pulled = spot.X - from
+				if math.abs(pulled) > FAR * 1.6 then
+					choose(if pulled < 0 then 1 else 2) -- a quick flick doesn't have to end first
+				end
+			end
+		end,
+		Up = function(spot)
+			if from and math.abs(spot.X - from) > FAR / 2 then
+				choose(if spot.X < from then 1 else 2)
+			end
+			from, pulled = nil, 0
+		end,
+		Key = function(key, down)
+			if down and (LEFT_KEYS[key] or key == Key.ButtonX) then
+				choose(1)
+			elseif down and (RIGHT_KEYS[key] or key == Key.ButtonB) then
+				choose(2)
+			end
+		end,
+		Update = function(at)
+			now = at
+			if shown ~= state.Next and at >= showAt then
+				shown = state.Next
+				local round = rounds[shown]
+				if not round then
+					allDone(ctx)
+					return
+				end
+				local list = if round.Bug then BUGS else FEATURES
+				picture.Text = list[((round.Look :: number) - 1) % #list + 1]
+				card.Visible = true
+				bump(ctx, card, 0.7)
+				local bugSide = if round.Bug then round.Answer else 3 - (round.Answer :: number)
+				for i, side in sides do
+					local isBug = i == bugSide
+					side.Name.Text = if isBug then "BUG" else "FEATURE"
+					side.Name.TextColor3 = if isBug then UITheme.Bad else UITheme.Good
+					side.Arrow.TextColor3 = side.Name.TextColor3
+					side.Edge.Color, side.Edge.Thickness = side.Name.TextColor3, 3
+				end
+			end
+			card.Position = UDim2.fromScale(0.5 + pulled, CARD_Y)
+			card.Rotation = if ctx.Calm() then 0 else pulled * 60
+		end,
+	}
+end
+
+local MiniGameModes = {}
+
+-- Draws the game on ctx.Stage. `at` is how many seconds the build has been running.
+function MiniGameModes.Build(ctx: Context, at: number): Handle
+	ctx.Stage:ClearAllChildren()
+	return Games[ctx.State.Plan.Id](ctx, at)
+end
+
 return MiniGameModes

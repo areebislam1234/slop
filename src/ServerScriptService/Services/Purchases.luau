@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Products = require(ReplicatedStorage.Shared.Products)
 local Services = script.Parent
 local Party = require(Services.Party)
+local PurchaseArrived = ReplicatedStorage.Remotes:WaitForChild("PurchaseArrived") :: RemoteEvent -- (key): says thank you on the buyer's screen
 local Passes = require(Services.Passes)
 local PlayerData = require(Services.PlayerData)
 
@@ -45,7 +46,9 @@ local function onReceipt(receipt: any): Enum.ProductPurchaseDecision
 	end
 	for _, product in Products.Products do
 		if product.Id ~= 0 and product.Id == receipt.ProductId then
-			PlayerData.Change(player, Purchases.Deliver, product, tostring(receipt.PurchaseId))
+			if PlayerData.Change(player, Purchases.Deliver, product, tostring(receipt.PurchaseId)) then
+				PurchaseArrived:FireClient(player, product.Key)
+			end
 			Party.Update(Players:GetPlayers(), PlayerData.Get, workspace:GetServerTimeNow()) -- a server party starts at once
 			return if PlayerData.SaveNow(player) then Enum.ProductPurchaseDecision.PurchaseGranted else later
 		end
@@ -90,6 +93,7 @@ function Purchases.Start()
 						Passes.Give(data, pass)
 						return true
 					end)
+					PurchaseArrived:FireClient(player, pass.Key)
 					return
 				end
 				task.wait(2)

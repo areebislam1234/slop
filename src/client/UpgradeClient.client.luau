@@ -3,10 +3,10 @@
 -- TycoonClient opens and closes it.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Kit = require(Shared:WaitForChild("UIKit"))
 local UITheme = require(Shared:WaitForChild("UITheme"))
 local Upgrades = require(Shared:WaitForChild("Upgrades"))
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
@@ -15,9 +15,6 @@ local buyUpgrade = Remotes:WaitForChild("BuyUpgrade") :: RemoteFunction
 local hud = Players.LocalPlayer:WaitForChild("PlayerGui"):WaitForChild("TycoonHUD") :: SurfaceGui
 local body = hud:WaitForChild("UpgradesWindow"):WaitForChild("Body")
 local readyDot = hud:WaitForChild("SideLeft"):WaitForChild("UpgradesButton"):WaitForChild("ReadyDot") :: Frame
-local sfx = SoundService:WaitForChild("SFX")
-local successSfx = sfx:WaitForChild("UnlockSuccess") :: Sound
-local bumpSfx = sfx:WaitForChild("LockedBump") :: Sound
 
 local WHAT_IT_DOES: { [string]: string } = {
 	BuildSpeed = "Build time",
@@ -32,7 +29,10 @@ local function formatPrice(amount: number): string
 	return string.format("%gK", amount / 1_000)
 end
 
+local latest: any = nil
+
 local function refresh(data: any)
+	latest = data
 	local anyReady = false
 	for _, upgrade in Upgrades.List do
 		local card = body:WaitForChild(upgrade.Id)
@@ -66,11 +66,16 @@ for _, upgrade in Upgrades.List do
 			return
 		end
 		busy = true
+		local level = if latest then latest.Upgrades[upgrade.Key] else 0
 		local ok, result = pcall(buyUpgrade.InvokeServer, buyUpgrade, upgrade.Id)
 		busy = false
 		local bought = ok and result.Ok
-		local sound = if bought then successSfx else bumpSfx
-		sound:Play()
+		if bought then
+			local name = if upgrade.Id == "DeskTier" then Upgrades.DeskName(level + 1) else string.format("%s LEVEL %d", upgrade.Name, level + 1)
+			Kit.Win(string.format("⬆️ %s! %s: %s", name, WHAT_IT_DOES[upgrade.Id], Upgrades.Effect(upgrade.Id, level + 1)), card)
+		else
+			Kit.Refuse(if ok then result.Reason else nil, if level < upgrade.MaxLevel then Upgrades.Cost(upgrade.Id, level) else nil)
+		end
 		stroke.Color = if bought then UITheme.Good else UITheme.Bad
 		TweenService:Create(stroke, TweenInfo.new(0.5), { Color = UITheme.Edge }):Play()
 	end)

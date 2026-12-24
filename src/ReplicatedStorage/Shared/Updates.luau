@@ -16,6 +16,10 @@ local Updates: { Update } = {
 		Code = "WINTERBYTE",
 		Reward = { Builds = 5, BoostBuilds = 5 },
 		Lines = {
+			{ Icon = "🕹️", Title = "8 new-style mini-games", Sub = "Steer, hold, drag, swipe, search and remember. Rarer apps are harder!" },
+			{ Icon = "🐝", Title = "8 new pets", Sub = "A bee, an octopus, a ghost, a fox and a penguin are free to earn!" },
+			{ Icon = "🎁", Title = "Big moments", Sub = "Rare finds, records and rebirths now get a show on the whole screen." },
+			{ Icon = "🌙", Title = "Focus Mode", Sub = "A darker, calmer look. Turn it on in SHOP, then LOOKS." },
 			{ Icon = "🧭", Title = "Startup paths", Sub = "Move fast, polish everything or go viral. Open UPGRADES, then PATH." },
 			{ Icon = "🎯", Title = "Expert mode", Sub = "Harder mini-games with twice the bonus, and a leaderboard. You choose!" },
 			{ Icon = "🌈", Title = "Rare collections", Sub = "Sets of Rainbow apps with their own mugs, and 10 very hard titles." },

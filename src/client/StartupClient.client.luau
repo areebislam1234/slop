@@ -52,7 +52,7 @@ local function ask(action: string, value: any?): boolean
 		Kit.Play("ButtonClick")
 		return true
 	end
-	Kit.Play("LockedBump")
+	Kit.Refuse(if ok then result.Reason else nil)
 	return false
 end
 

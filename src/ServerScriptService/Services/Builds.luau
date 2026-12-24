@@ -14,6 +14,7 @@ local Extras = require(Services.Extras)
 local ServerGoal = require(Services.ServerGoal)
 local Startups = require(Services.Startups)
 local BugGame = require(ReplicatedStorage.Shared.BugGame)
+local MiniGames = require(ReplicatedStorage.Shared.MiniGames)
 local BuildStats = require(ReplicatedStorage.Shared.BuildStats)
 local Daily = require(ReplicatedStorage.Shared.Daily)
 local Events = require(ReplicatedStorage.Shared.Events)
@@ -42,7 +43,7 @@ export type Build = {
 	ServerParty: boolean, -- a server party was on when the build started
 	Expert: boolean, -- plays the harder mini-game, for a bigger bonus
 	Paid: number?, -- set once it has paid
-	Bugs: { BugGame.Bug }, -- the mini-game, from the start of the build to its end
+	Game: MiniGames.Plan, -- the mini-game, from the start of the build to its end
 }
 export type RequestResult = {
 	Ok: boolean,
@@ -54,7 +55,8 @@ local Builds = {}
 local rng = Random.new()
 local activeByPlayer: { [Player]: { Build } } = {}
 local nextBuildId = 0
-local gameByBuild: { [Build]: BugGame.Game } = {}
+local gameByBuild: { [Build]: MiniGames.State } = {}
+local lastGames: { [Player]: { string } } = {} -- so the same game doesn't come back too soon
 local MAX_TAP_LAG = 1 -- seconds a tap may take to arrive
 
 local function finish(player: Player, build: Build)
@@ -64,8 +66,8 @@ local function finish(player: Player, build: Build)
 		return -- the player left before the build ended
 	end
 	table.remove(active, index)
-	local skill = BugGame.Score(gameByBuild[build])
-	local playedExpert = build.Expert and BugGame.WasPlayed(gameByBuild[build])
+	local skill = MiniGames.Score(gameByBuild[build])
+	local playedExpert = build.Expert and MiniGames.WasPlayed(gameByBuild[build])
 	gameByBuild[build] = nil
 
 	local card = Catalog.GetCard(build.CardId) :: any
@@ -107,6 +109,7 @@ local function finish(player: Player, build: Build)
 		Review = review,
 		SpecialLuck = if Events.Gives(build.Rush, "Sparkle") then Events.SparkleMult else 1,
 		Expert = if playedExpert then tier.Order else nil,
+		GameId = build.Game.Id,
 	}, os.time(), rng)
 	PlayerData.FinishSwarm(player, build.SwarmCost)
 	PlayerData.AddVibeCoin(player, payout)
@@ -186,6 +189,9 @@ function Builds.Request(player: Player, cardId: unknown, swarm: unknown): Reques
 		data.DailyPromptDay = Daily.Today(os.time()) -- once a day, even if the player leaves
 	end
 
+	local tierOrder = Tiers[tierName].Order
+	-- The very first build always gets the simplest game.
+	local gameId = if data.BuildsDone == 0 then "Squash" else MiniGames.Pick(lastGames[player], seconds, rng)
 	local now = workspace:GetServerTimeNow()
 	nextBuildId += 1
 	local build: Build = {
@@ -205,9 +211,9 @@ function Builds.Request(player: Player, cardId: unknown, swarm: unknown): Reques
 		Rush = if running then rush.Id else nil,
 		ServerParty = serverParty,
 		Expert = data.Expert,
-		Bugs = BugGame.Plan(Tiers[tierName].Order, seconds, rng, data.Expert),
+		Game = MiniGames.Plan(gameId, tierOrder, seconds, rng, data.Expert),
 	}
-	gameByBuild[build] = BugGame.New(Tiers[tierName].Order, build.Bugs, build.Expert)
+	gameByBuild[build] = MiniGames.New(build.Game, tierOrder, build.Expert)
 	table.insert(active, build)
 	task.delay(seconds, finish, player, build)
 	local mate, theirs = Startups.StartBuild(player, build :: any)
@@ -225,10 +231,10 @@ function Builds.Request(player: Player, cardId: unknown, swarm: unknown): Reques
 	return { Ok = true, Build = build }
 end
 
--- One tap in the bug-squash game. All values come from the client, so they can be anything.
+-- One move in the mini-game. All values come from the client, so they can be anything.
 -- The client says when it tapped, so slow internet doesn't cost hits; the server does the judging.
-function Builds.Tap(player: Player, buildId: unknown, tapTime: unknown, lane: unknown)
-	if typeof(buildId) ~= "number" or typeof(tapTime) ~= "number" or typeof(lane) ~= "number" then
+function Builds.Tap(player: Player, buildId: unknown, tapTime: unknown, value: unknown, round: unknown)
+	if typeof(buildId) ~= "number" or typeof(tapTime) ~= "number" then
 		return
 	end
 	local lag = workspace:GetServerTimeNow() - tapTime
@@ -237,7 +243,7 @@ function Builds.Tap(player: Player, buildId: unknown, tapTime: unknown, lane: un
 	end
 	for _, build in activeByPlayer[player] or {} do
 		if build.BuildId == buildId then
-			BugGame.Tap(gameByBuild[build], tapTime - build.StartTime, lane)
+			MiniGames.Input(gameByBuild[build], tapTime - build.StartTime, value, round)
 		end
 	end
 end
@@ -248,6 +254,7 @@ end
 
 function Builds.AddPlayer(player: Player)
 	activeByPlayer[player] = {}
+	lastGames[player] = {}
 end
 
 function Builds.RemovePlayer(player: Player)
@@ -255,6 +262,7 @@ function Builds.RemovePlayer(player: Player)
 		gameByBuild[build] = nil
 	end
 	activeByPlayer[player] = nil
+	lastGames[player] = nil
 end
 
 return Builds

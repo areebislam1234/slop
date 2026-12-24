@@ -1,6 +1,6 @@
 --!strict
 -- Fills in the Shop, Passes and Looks windows. Robux prices come from Roblox; a product without an Id can't be bought yet.
--- Shows honest unit-value comparisons (coins/R$, min/R$, apps/R$) calculated directly from real prices.
+-- Each line says what you get, in a few words. The price is only on the button.
 local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -19,14 +19,6 @@ local passList = hud:WaitForChild("PassesWindow"):WaitForChild("Body"):WaitForCh
 local looksList = hud:WaitForChild("LooksWindow"):WaitForChild("Body"):WaitForChild("List")
 
 local refreshers: { (any) -> () } = {}
-
-local function formatCommas(amount: number): string
-	local rounded = math.floor(amount + 0.5)
-	local digits = tostring(math.abs(rounded))
-	local formatted = string.reverse(digits):gsub("(%d%d%d)", "%1,")
-	formatted = string.reverse(formatted):gsub("^,", "")
-	return (if rounded < 0 then "-" else "") .. formatted
-end
 
 local function fetchLivePrice(id: number, kind: Enum.InfoType): number?
 	local ok, info = pcall(MarketplaceService.GetProductInfoAsync, MarketplaceService, id, kind)
@@ -64,85 +56,9 @@ local function highlightRow(row: Kit.Row, style: "Best" | "Good" | "Base")
 	end
 end
 
--- Real baseline unit rates from Products (recomputed if live Roblox prices differ).
-local coinPrices: { [string]: number } = {}
-local boostPrices: { [string]: number } = {}
-local coinEntries: { { Product: Products.Product, Row: Kit.Row } } = {}
-local boostEntries: { { Product: Products.Product, Row: Kit.Row } } = {}
-local baseCoinProduct: Products.Product? = nil
-local baseBoostProduct: Products.Product? = nil
-
-for _, product in Products.Products do
-	if product.Coins then
-		coinPrices[product.Key] = product.Price
-		if not baseCoinProduct or (product.Coins / product.Price) < (baseCoinProduct.Coins :: number / baseCoinProduct.Price) then
-			baseCoinProduct = product
-		end
-	elseif product.BoostSeconds then
-		boostPrices[product.Key] = product.Price
-		if not baseBoostProduct or (product.BoostSeconds / product.Price) < (baseBoostProduct.BoostSeconds :: number / baseBoostProduct.Price) then
-			baseBoostProduct = product
-		end
-	end
-end
-
-local function bonusLabel(ratio: number): string
-	if ratio >= 1.95 then
-		return string.format("%.1f× more!", ratio)
-	elseif ratio >= 1.05 then
-		return string.format("+%d%% more", math.floor((ratio - 1) * 100 + 0.5))
-	end
-	return "Starter rate"
-end
-
-local function refreshCoinComparisons()
-	if not baseCoinProduct then
-		return
-	end
-	local basePrice = coinPrices[baseCoinProduct.Key] or baseCoinProduct.Price
-	local baseRate = (baseCoinProduct.Coins :: number) / math.max(1, basePrice)
-	for _, entry in coinEntries do
-		local p = entry.Product
-		local price = coinPrices[p.Key] or p.Price
-		local rate = (p.Coins :: number) / math.max(1, price)
-		local ratio = rate / math.max(0.01, baseRate)
-		local priceTag = if p.Id == 0 then string.format("~%d R$", price) else string.format("%d R$", price)
-		entry.Row.Sub.Text = string.format("%s • %s/R$ (%s) • %s", p.Text, formatCommas(rate), bonusLabel(ratio), priceTag)
-		local style: "Best" | "Good" | "Base" = if p.Tag == "BEST VALUE" then "Best" elseif ratio >= 1.5 then "Good" else "Base"
-		highlightRow(entry.Row, style)
-	end
-end
-
-local function refreshBoostComparisons()
-	if not baseBoostProduct then
-		return
-	end
-	local basePrice = boostPrices[baseBoostProduct.Key] or baseBoostProduct.Price
-	local baseRate = ((baseBoostProduct.BoostSeconds :: number) / 60) / math.max(1, basePrice)
-	for _, entry in boostEntries do
-		local p = entry.Product
-		local price = boostPrices[p.Key] or p.Price
-		local mins = (p.BoostSeconds :: number) / 60
-		local rate = mins / math.max(1, price)
-		local ratio = rate / math.max(0.01, baseRate)
-		local priceTag = if p.Id == 0 then string.format("~%d R$", price) else string.format("%d R$", price)
-		entry.Row.Sub.Text = string.format("%s • %.2f min/R$ (%s) • %s", p.Text, rate, bonusLabel(ratio), priceTag)
-		local style: "Best" | "Good" | "Base" = if p.Tag == "BEST VALUE" then "Best" elseif ratio >= 1.2 then "Good" else "Base"
-		highlightRow(entry.Row, style)
-	end
-end
-
--- Shop: value overview, VibeCoin packs, boost time, then codes
-local tipBanner = Kit.Row(shopList, -1, {
-	Icon = "💡",
-	Title = "Compare & Save (Optional!)",
-	Sub = "Bigger packs give way more per Robux — up to 5.1× VibeCoin & +41% boost time. Always fixed, never random.",
-	Tint = UITheme.Header("Choose"),
-})
-highlightRow(tipBanner, "Good")
-
+-- Shop: VibeCoin packs, boost time, then codes
 Kit.Section(shopList, "VIBECOIN PACKS", 0)
-Kit.Section(shopList, "2X COINS (time only runs while you play)", 20)
+Kit.Section(shopList, "2X COINS (only runs while you play)", 20)
 Kit.Section(shopList, "SPECIAL", 30)
 for i, product in Products.Products do
 	local isBest = product.Tag == "BEST VALUE"
@@ -156,46 +72,27 @@ for i, product in Products.Products do
 			if product.KeepTickets then
 				hud.OpenWindow:Fire("Keep") -- pick the app first
 			elseif product.Id == 0 then
-				Kit.Play("LockedBump")
+				Kit.Refuse("SoldOut")
 			else
 				MarketplaceService:PromptProductPurchase(player, product.Id)
 			end
 		end,
 	})
-	if product.Coins then
-		table.insert(coinEntries, { Product = product, Row = row })
-	elseif product.BoostSeconds then
-		table.insert(boostEntries, { Product = product, Row = row })
-	end
-	if not product.Coins and not product.BoostSeconds then
-		row.Sub.Text = string.format("%s • ~%d R$", product.Text, product.Price)
+	if isBest then
+		highlightRow(row, "Best")
 	end
 	if product.KeepTickets then
 		Kit.SetButton(row, "PICK", "Go")
 		continue
 	end
-	Kit.SetButton(row, "SOON", "Off")
+	Kit.SetButton(row, product.Price .. " R$", "Off")
 	if product.Id ~= 0 then
 		task.spawn(function()
 			local livePrice = fetchLivePrice(product.Id, Enum.InfoType.Product)
-			if livePrice then
-				if product.Coins then
-					coinPrices[product.Key] = livePrice
-					refreshCoinComparisons()
-				elseif product.BoostSeconds then
-					boostPrices[product.Key] = livePrice
-					refreshBoostComparisons()
-				else
-					row.Sub.Text = string.format("%s • %d R$", product.Text, livePrice)
-				end
-			end
-			local btnLabel = if livePrice then livePrice .. " R$" else "BUY"
-			Kit.SetButton(row, btnLabel, if isBest then "Reward" else "Go")
+			Kit.SetButton(row, if livePrice then livePrice .. " R$" else "BUY", if isBest then "Reward" else "Go")
 		end)
 	end
 end
-refreshCoinComparisons()
-refreshBoostComparisons()
 
 Kit.Section(shopList, "GOT A CODE?", 60)
 do
@@ -211,8 +108,6 @@ do
 		if result then
 			box.Text = ""
 			Kit.Celebrate(result.Reward)
-		else
-			Kit.News("That code doesn't work, or you already used it.")
 		end
 	end })
 	Kit.SetButton(row, "USE", "Go")
@@ -233,20 +128,12 @@ do
 	box.Parent = row.Frame
 end
 
--- Passes: highlight best bundle value honestly and keep Free vs Paid clear
-local passTip = Kit.Row(passList, -1, {
-	Icon = "✨",
-	Title = "Forever Passes (Optional!)",
-	Sub = "Bought once, kept forever. Everything stays playable for free — helpers just save time.",
-	Tint = UITheme.Header("Choose"),
-})
-highlightRow(passTip, "Good")
-
+-- Passes
 do
 	local row = Kit.Row(passList, 0, {
 		Icon = "👑",
 		Title = "Roblox Plus",
-		Sub = "Builds pay 15% more and finish 15% faster, 8 hours of offline coins, and the Golden City",
+		Sub = "15% more coins, 15% faster builds and the Golden City",
 		Tint = UITheme.Button("Reward"),
 		Button = function()
 			if not Kit.Data().Premium then
@@ -261,28 +148,21 @@ do
 end
 
 for i, pass in Products.Passes do
-	local livePriceNum = pass.Price
-	local price = "SOON"
+	local price = pass.Price .. " R$"
 	local isBundle = pass.Key == "Pro" or pass.Key == "Max" or pass.Key == "Starter"
-	local isBestPass = pass.Key == "Pro" -- 6 permanent apps incl. Epics at 20 R$ (~3.3 R$/app)
-	local title = pass.Name .. (if isBestPass then "  ★ BEST PER APP" elseif pass.Key == "Starter" then "  •  STARTER PICK" elseif pass.Key == "Max" then "  •  14 APPS" else "")
-
-	local function subText(p: number): string
-		local pTag = if pass.Id == 0 then string.format("~%d R$", p) else string.format("%d R$", p)
-		if pass.Cards and #pass.Cards > 1 then
-			return string.format("%s • %.1f R$/app • %s", pass.Text, p / #pass.Cards, pTag)
-		end
-		return string.format("%s • %s", pass.Text, pTag)
-	end
+	local isBestPass = pass.Key == "Pro" -- the most apps for the price
+	local title = pass.Name .. (if isBestPass then "  ★ BEST VALUE" else "")
 
 	local row = Kit.Row(passList, i, {
 		Icon = pass.Icon,
 		Title = title,
-		Sub = subText(livePriceNum),
+		Sub = pass.Text,
 		Tint = if isBestPass or pass.Key == "Max" then UITheme.Header("Reward") elseif isBundle then UITheme.Button("Reward") else nil,
 		Button = function()
-			if pass.Id == 0 or Kit.Data().Passes[pass.Key] then
-				Kit.Play("LockedBump")
+			if Kit.Data().Passes[pass.Key] then
+				Kit.Refuse("AlreadyOwned")
+			elseif pass.Id == 0 then
+				Kit.Refuse("SoldOut")
 			else
 				MarketplaceService:PromptGamePassPurchase(player, pass.Id)
 			end
@@ -296,19 +176,13 @@ for i, pass in Products.Passes do
 
 	local function refresh(data: any)
 		local owned = data and data.Passes[pass.Key]
-		row.Sub.Text = subText(livePriceNum)
 		Kit.SetButton(row, if owned then "YOURS" else price, if owned or pass.Id == 0 then "Off" elseif isBestPass or pass.Key == "Max" then "Reward" else "Go")
 	end
 	table.insert(refreshers, refresh)
 	if pass.Id ~= 0 then
 		task.spawn(function()
 			local fetched = fetchLivePrice(pass.Id, Enum.InfoType.GamePass)
-			if fetched then
-				livePriceNum = fetched
-				price = fetched .. " R$"
-			else
-				price = "BUY"
-			end
+			price = if fetched then fetched .. " R$" else "BUY"
 			refresh(Kit.Data())
 		end)
 	end
@@ -324,15 +198,23 @@ for i, look in Looks.List do
 	for k, color in look.Colors do
 		table.insert(keys, ColorSequenceKeypoint.new((k - 1) / math.max(1, #look.Colors - 1), color))
 	end
-	local row = Kit.Row(looksList, SECTIONS[look.Kind].Order + i, {
+	local row: Kit.Row
+	row = Kit.Row(looksList, SECTIONS[look.Kind].Order + i, {
 		Icon = look.Icon,
 		Title = look.Name,
 		Sub = "",
 		Tint = if #keys > 1 then ColorSequence.new(keys) else ColorSequence.new(look.Colors[1]),
 		Button = function()
 			local owned = Looks.Owns(Kit.Data(), look)
-			if Kit.Ask("UseLook", look.Id) then
-				Kit.Play(if owned then "ButtonClick" else "UnlockSuccess")
+			if not owned and look.Cost and Kit.Data().VibeCoin < look.Cost then
+				Kit.Refuse("NotEnoughVibeCoin", look.Cost)
+			elseif Kit.Ask("UseLook", look.Id) then
+				if owned then
+					Kit.Play("ButtonClick")
+					Kit.News(string.format("%s %s is on!", look.Icon, look.Name))
+				else
+					Kit.Win(string.format("%s %s IS YOURS! It's on now.", look.Icon, look.Name:upper()), row.Frame)
+				end
 			end
 		end,
 	})
@@ -351,6 +233,20 @@ for i, look in Looks.List do
 		end
 	end)
 end
+
+-- Something bought with Robux has arrived. The server fires this once it is in the save.
+(ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("PurchaseArrived") :: RemoteEvent).OnClientEvent:Connect(function(key: string)
+	for _, list in { Products.Products, Products.Passes } :: { { any } } do
+		for _, item in list do
+			if item.Key == key then
+				Kit.Win(string.format("💖 THANK YOU! %s %s is yours now!", item.Icon, item.Name))
+				if item.Coins then
+					hud.PayCoins:Fire(item.Coins)
+				end
+			end
+		end
+	end
+end)
 
 Kit.OnData(function(data)
 	for _, refresh in refreshers do

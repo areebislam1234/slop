@@ -1,5 +1,5 @@
 --!strict
--- Buying and equipping pets. Buying a pet also equips it.
+-- Buying, earning and equipping pets. A new pet is also equipped. Pass pets arrive through Services.Passes.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Pets = require(ReplicatedStorage.Shared.Pets)
@@ -24,6 +24,12 @@ function PetShop.Buy(player: Player, petId: unknown): Result
 	end
 	if data.OwnedPets[pet.Id] then
 		return { Ok = false, Reason = "AlreadyOwned" }
+	end
+	if pet.PassKey then
+		return { Ok = false, Reason = "NotForSale" }
+	end
+	if pet.Earn and Pets.Progress(data, pet) < pet.Earn.Count then
+		return { Ok = false, Reason = "KeepGoing" }
 	end
 	if not PlayerData.BuyPet(player, pet.Id, pet.Cost) then
 		return { Ok = false, Reason = "NotEnoughVibeCoin" }

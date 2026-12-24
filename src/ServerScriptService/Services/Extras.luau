@@ -11,6 +11,7 @@ local Daily = require(Shared.Daily)
 local Drops = require(Shared.Drops)
 local Events = require(Shared.Events)
 local Fans = require(Shared.Fans)
+local GameConfig = require(Shared.GameConfig)
 local Goals = require(Shared.Goals)
 local Looks = require(Shared.Looks)
 local Paths = require(Shared.Paths)
@@ -25,7 +26,7 @@ type Data = Profile.Data
 export type Drop = { Tier: string, CardId: string?, Coins: number }
 export type Given = { Coins: number, Text: string, Drop: Drop? }
 export type Result = { Ok: boolean, Reason: string?, Reward: Given?, Slice: number? }
-export type Finished = { CardId: string, IdeaId: string?, Daily: boolean, Golden: boolean, Skill: number, Review: any, SpecialLuck: number?, Expert: number? }
+export type Finished = { CardId: string, IdeaId: string?, Daily: boolean, Golden: boolean, Skill: number, Review: any, SpecialLuck: number?, Expert: number?, GameId: string? }
 export type Extra = { Drop: Drop?, Combo: number, FiveStar: boolean, NewReview: boolean, CanFix: boolean, Mastery: number?, Coins: number, Version: string? }
 
 local STAR_REWARD: Rewards.Reward = { Builds = 1 } -- for the visitor and for the owner of the office
@@ -169,7 +170,7 @@ Extras.Give = give
 
 -- Every few builds a customer comes back with the next part of their story, instead of a normal review.
 function Extras.NextChapter(data: Data): any
-	if data.BuildsDone % Fans.StoryEvery ~= 0 then
+	if data.BuildsDone % Fans.ChapterEvery(data.StoryProgress) ~= 0 then
 		return nil
 	end
 	local chapter = Fans.Chapter(data.StoryProgress + 1)
@@ -220,6 +221,9 @@ function Extras.AfterBuild(data: Data, done: Finished, now: number, rng: Random)
 	local great = done.Skill >= BugGame.GreatScore
 	if great then
 		Extras.Count(data, "PerfectBugs")
+		if done.GameId then
+			Extras.Count(data, "Great" .. done.GameId)
+		end
 	end
 	if done.Expert then -- an expert game the player really played: points for its rarity, until one goes wrong
 		data.ExpertRun = if great then data.ExpertRun + done.Expert else 0
@@ -249,6 +253,10 @@ function Extras.AfterBuild(data: Data, done: Finished, now: number, rng: Random)
 	end
 	if not done.Daily then
 		extra.Version = Extras.RollVersion(data, done.CardId, done.SpecialLuck or 1, rng)
+		if not extra.Version and data.BuildsDone >= GameConfig.WelcomeShinyBuild and not next(data.ShinyApps) and not next(data.RainbowApps) then
+			data.ShinyApps[done.CardId] = 1 -- everyone finds out early what Shiny is
+			extra.Version = "Shiny"
+		end
 	end
 	extra.Drop = Extras.RollDrop(data, rng)
 	return extra
@@ -469,6 +477,15 @@ function Extras.SetExpert(data: Data, on: unknown): Result
 		return no("TooEarly")
 	end
 	data.Expert = on
+	return { Ok = true }
+end
+
+-- Focus Mode: a darker, calmer look. Looks only.
+function Extras.SetFocus(data: Data, on: unknown): Result
+	if typeof(on) ~= "boolean" then
+		return no("BadValue")
+	end
+	data.Focus = on
 	return { Ok = true }
 end
 

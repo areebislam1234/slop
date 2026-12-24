@@ -82,6 +82,9 @@ function Offers.Deal(player: Player)
 			golden = cardId
 		end
 	end
+	if golden == "" and data.BuildsDone == GameConfig.WelcomeGoldenAt then
+		golden = offer[1] -- the best app, so a new player meets a golden prompt in the first minute
+	end
 	local now = os.time()
 	if data.BuildsDone >= Daily.PromptAfterBuilds and data.DailyPromptDay < Daily.Today(now) then
 		-- The Prompt of the Day takes the last seat, never the best app's or the goal's.

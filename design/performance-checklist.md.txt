@@ -1,0 +1,67 @@
+# Low-end phone checklist
+
+Written 2026-12-24 from measurements of the running game. Goal: smooth on a cheap Android phone, and never a crash.
+
+How sure this is: the numbers come from Studio on a PC. They show what is heavy, not how fast a phone runs it. Studio's own memory number is too high, so it is left out. **Nothing here has been tried on a real phone yet.** That is the first job.
+
+## What we measured
+
+| Thing | Now | Meaning |
+|---|---|---|
+| Draw calls (things drawn one by one) | 321 | Low. Roblox's example limit for a cheap phone is 1,000 |
+| ...of those, the computer screen | 300 | **Nearly all our drawing is UI, not the 3D room** |
+| Triangles | 48,784 | Very low. Example limit: 1,000,000 |
+| Objects on the player's device | 20,933 | High for a small room |
+| ...of those, the computer screen | 9,999 | Every window exists all the time, even closed |
+| 3D pets inside the closed Pets window | 408 parts | Loaded even if the player never opens it |
+| Slow frames in 40 seconds on the card screen | 0 | Good. On a PC only |
+| Save data sent to each player | 3.6 KB every 5 seconds | Small, but 19 scripts react to it each time |
+| Loose parts that need physics | 0 | Perfect |
+| Lights with shadows | 0 | Perfect |
+
+## Test on a real phone first
+
+- [ ] Pick one cheap phone as our "must work" phone (3 to 4 GB of memory)
+- [ ] Time from tapping Play to seeing the cards. Aim: under 15 seconds
+- [ ] Play 10 minutes. Aim: 30 frames per second or more, no crash
+- [ ] Open every window once. Write down any that stutter
+- [ ] Play all 8 mini-games. Is tapping, dragging and holding on time?
+- [ ] Play with bad internet (Studio > Test > Network Simulation)
+- [ ] Watch memory for 10 minutes (F9 > Memory). It should level off, not keep climbing
+- [ ] Is the small text readable at arm's length?
+
+The aims are our own choices, not Roblox rules.
+
+## Fix, biggest win first
+
+- [ ] **Build windows when they are first opened.** Pets, Titles, Fuse, Looks, Quests, Season and Keep are about 5,000 objects that most new players don't need in their first minute. Helps loading and memory.
+- [ ] **Make 3D pets only while the Pets window is open.** Removes 408 parts and their meshes.
+- [ ] **Use fewer outlines on small things.** There are 1,590 outlines. Turning them all off saved 42 draw calls, the most of the three effects we tried. Shadows saved 12, gradients only 2, so keep the gradients.
+- [ ] **Only update what changed.** Every 5 seconds, 19 scripts redraw from the save. Closed windows should wait until they open.
+- [ ] **Slow down small animations.** The rare-card glow, the edge lights, the pet and the speech bubble all update every frame. 20 to 30 times a second would look nearly the same.
+- [ ] **Fewer falling flakes.** Weather makes 55 a second, about 440 in the air. Try 20.
+- [ ] **Send only what the player needs at the start.** ReplicatedStorage holds 1,643 objects, 1,003 of them parts, and all of it loads before play.
+
+Do these one at a time and measure after each. Stop when the test phone is happy.
+
+## Already good, keep it this way
+
+- [x] The room is light, and everything is anchored
+- [x] No shadow lights, no big pictures, 17 sounds
+- [x] The server sends results, not every frame
+- [x] Players who turn on Reduced Motion get less animation
+- [x] Mini-games send at most about 3 messages a second
+
+## Check before every update
+
+- [ ] Draw calls still under 500 on the card screen
+- [ ] No slow frames when a build finishes, a window opens, or coins fly
+- [ ] New effects stop when their window closes
+- [ ] New pictures are 512 pixels or smaller
+- [ ] One quick run on the cheap phone
+
+After launch, watch Creator Hub > Analytics > Performance. Roblox says to look into it if more than 2 to 3% of players crash.
+
+Rule from Roblox: don't change effects by reading the player's graphics setting, because it fights Roblox's own automatic scaling.
+
+Sources: Roblox docs, "Design for performance", "Improve performance" and "Identify performance issues" (all updated 2026-12-18).

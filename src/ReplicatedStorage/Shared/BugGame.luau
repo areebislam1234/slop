@@ -1,5 +1,5 @@
 --!strict
--- "Squash the bugs!": the mini-game played while an app builds. Bugs crawl into a ring; tap as each one gets there.
+-- "Squash the bugs!", one of the mini-games in MiniGames. Bugs crawl into a ring; tap as each one gets there.
 -- Every tier plays differently (see TWISTS) and the bugs keep coming until the build is done.
 -- The server scores it. The client runs the same rules to show hits right away.
 export type Bug = {
@@ -74,9 +74,9 @@ function BugGame.Level(tierOrder: number, expert: boolean?): Level
 	return {
 		Name = twist.Name,
 		Hint = twist.Hint,
-		Window = (0.2 - step * 0.006) * (if expert then EXPERT_WINDOW else 1),
-		Gap = (0.9 - step * 0.02) * (if expert then EXPERT_GAP else 1),
-		Crawl = (1.5 - step * 0.04) * (if expert then EXPERT_CRAWL else 1),
+		Window = (0.19 - step * 0.007) * (if expert then EXPERT_WINDOW else 1),
+		Gap = (0.88 - step * 0.032) * (if expert then EXPERT_GAP else 1),
+		Crawl = (1.45 - step * 0.055) * (if expert then EXPERT_CRAWL else 1),
 		Lanes = twist.Lanes,
 		Hops = twist.Hops == true,
 		Ghosts = twist.Ghosts == true,

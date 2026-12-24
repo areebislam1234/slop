@@ -39,7 +39,9 @@ The server decides everything. The client only sends a card Id and shows what co
 | InviteNews | RemoteEvent | server to client | `kind: "Welcome" or "Friend" or "Inviter", reward: Reward` (as in `Result`) | |
 | TradeAction | RemoteFunction | client to server | `action: "Get"`, `"Offer", userId, give: {item}, want: {item}` (an empty `want` is a gift) or `"Accept", offerId` | `{ Ok, Reason?, State? }`. Reasons: `TooFast`, `NotReady`, `NotHere`, `OfferOpen`, `NoSpare`, `OfferGone`, `UnknownAction` |
 | TradeNews | RemoteEvent | server to client | `kind: "Offer" or "Done", name: string, items: {item}, gift: boolean?` (items: the apps you get, empty when your gift was taken; gift: only with "Offer", true when it asks for nothing back) | |
-| BuildTap | RemoteEvent | client to server | `buildId: number, tapTime: number, lane: number` | |
+| BuildTap | RemoteEvent | client to server | `buildId: number, tapTime: number, value: number, round: number?`. What value means depends on the mini-game (see Mini-games) | |
+| SetFocus | RemoteFunction | client to server | `on: boolean`. Focus Mode | `Result` |
+| PurchaseArrived | RemoteEvent | server to client | `key: string`: a pass or product from `Shared.Products` was just delivered. The client says thank you | |
 | GetState | RemoteFunction | client to server | nothing | `State`, or nil if not ready or called too fast |
 | DataChanged | RemoteEvent | server to client | `Data` (the full table) | |
 | BuildCompleted | RemoteEvent | server to client | `BuildResult` | |
@@ -71,12 +73,11 @@ UnlockResult = { Ok: boolean, Reason: string? }
     "UnknownCard", "NotReady", "TooFast"  same as above
 
 Build       = { BuildId: number, CardId: string, PetId: string, StartTime: number, EndTime: number, SwarmCost: number,
-                Tier: string, Boosted: boolean, UsesBoostBuild: boolean, Golden: boolean, Bugs: {Bug}, IdeaId: string?,
+                Tier: string, Boosted: boolean, UsesBoostBuild: boolean, Golden: boolean, Game: Game, IdeaId: string?,
                 Teammates: number, Combo: boolean, Rush: "Viral" or "Turbo" or "Sparkle" or "Party" or nil,
                 ServerParty: boolean, Expert: boolean }
               SwarmCost: paid for an agent swarm, 0 without one
-              Bugs: the mini-game. Bug: { At: seconds after StartTime when it reaches the ring, Lane: 1 to 3,
-                    Friend: boolean (don't tap), Crawl: seconds from appearing to the ring }
+              Game: the mini-game of this build, made by `MiniGames.Plan`. `Game.Id` says which one
 Offer       = { cardId, ... }   4 different card Ids in display order, at least 1 usable now, and always the cheapest unlock the player can afford
 State       = { Data: Data, ActiveBuilds: {Build}, Offer: Offer, Golden: string, Ideas: { [cardId]: ideaId } }
 BuildResult = { BuildId: number, CardId: string, IdeaId: string?, Tier: string, Payout: number, SkillBonus: number, Expert: boolean, Review: Review, Extra: Extra }
@@ -113,7 +114,8 @@ StartTime and EndTime use `workspace:GetServerTimeNow()`. Compare them with that
 | Invite | Friend invite rewards: `BuildsNeeded`, `MaxFriends`, `Welcome`, `Reward`, `LookFriends`, `LookId` |
 | Events | `Rush(now, partyEnd?)`: the rush or live party, if it is running, and the seconds left. `Theme(now)`, `WeekLeft(now)`, `PartyEnd()`, `Gives(rushId, bonus)`, `ServerPartyLeft(now)`, `ServerPartyMult`, `Holidays`, `HolidayNow(now)` (the holiday or nil, its key, seconds left), `ServerGoalEach`, `ServerGoalReward`, and what each rush does |
 | Versions | Shiny and Rainbow apps: `List` (chance, income), `Copies`, `IncomeMult`, `CanGive`, `Spares`, `CanFuse`, `FuseCount`, `IsUnfair`, `Pages` |
-| BugGame | Rules of the bug-squash mini-game: `Level(tierOrder, expert)`, `Plan`, `New`, `Tap`, `Score`, `WasPlayed`, `GreatScore`, `ExpertBonusMult`. The server scores with it; the client shows hits with it. |
+| MiniGames | The 8 mini-games: plans, rules and scores. The server scores with it, the client draws with it. |
+| BugGame | Rules of Squash, one of the 8: `Level(tierOrder, expert)`, `Plan`, `New`, `Tap`, `Score`, `WasPlayed`, `GreatScore`, `ExpertBonusMult`. The server scores with it; the client shows hits with it. |
 | Tiers | Dictionary by tier name: `{ Order, MinPayout, MaxPayout, ZeroChance, BuildSeconds }`. All 11 tiers. |
 | Cards | List: `{ Id, Name, Icon, Prompt, Description, Tier, UnlockCost }`. All 28 cards. `Prompt` is the text the player picks. |
 | Ideas | 192 more prompts, 8 per card, with 2 reviews each: `For[cardId]`, `List`, `Get(ideaId)`, `Pick(cardId, last, rng)`. Add new ones only at the end of a card's list: their Ids (`Starter01_I1`) are saved. |
@@ -125,8 +127,8 @@ StartTime and EndTime use `workspace:GetServerTimeNow()`. Compare them with that
 | Updates | What's new, newest first: `{ Name, Code, Reward, Lines }`. Add one at the top with every update. Its code works by itself |
 | Fans | Replies, fix-its, customer stories, star boost and mastery numbers |
 | Looks | City and mug looks |
-| Products | Everything sold for Robux, and the badge ids. A product has `Coins` (VibeCoin pack), `BoostSeconds`, `PartySeconds` (server party) or `KeepTickets` |
-| UIKit | Client only. Rows, buttons and sections for windows, `OnData`, `Ask`, `Celebrate`, `News`. `Springy(button, piece?, whole?)` gives a button its squish and spring: every new button must use it (`Kit.Button` already does). For controllers: `OnController`, `ButtonIcon`, `Rumble` |
+| Products | Everything sold for Robux, and the badge ids. A product has `Coins` (VibeCoin pack), `BoostSeconds`, `PartySeconds` (server party) or `KeepTickets`. A pass can bring a pet (`PetId`). `Text` only says what you get; the price is only on the button |
+| UIKit | Client only. Rows, buttons and sections for windows, `OnData`, `Ask`, `Celebrate`, `News`. Feedback: `Refuse(reason, price?)` for anything that didn't work, `Win(text, gui?)` for anything gained, `Burst(gui?)` for stars. Every new action must use one of them. `Springy(button, piece?, whole?)` gives a button its squish and spring: every new button must use it (`Kit.Button` already does). For controllers: `OnController`, `ButtonIcon`, `Rumble` |
 | UITheme | HUD colors, `Button(kind)` and `Header(kind)` gradients. See design/ui-style.md. |
 
 - `ReplicatedStorage > Modules > CardConfig` is the original content draft. The game reads `Shared > Cards` and `Shared > Reviews`, so edit those. Only its `DevReplies` (6 preset replies, for Phase 2) are not in Shared yet.
@@ -191,6 +193,7 @@ StartTime and EndTime use `workspace:GetServerTimeNow()`. Compare them with that
 | DayClaimed, WeekClaimed, HolidayClaimed, GoalsClaimed | {} | `{ [goalId]: true }` |
 | Path, PathDay | "", 0 | The startup path (`Shared.Paths`), and the day of the last switch |
 | Expert | false | Wants the harder mini-games |
+| Focus | false | Focus Mode is on |
 | ExpertRun, ExpertBest | 0, 0 | Points of great expert games in a row: now, and the best ever (leaderboard) |
 | BestPayout, PlaySeconds | 0, 0 | For the STATS window |
 | OfficeStars | 0 | Stars from visitors, ever |
@@ -218,7 +221,7 @@ StartTime and EndTime use `workspace:GetServerTimeNow()`. Compare them with that
 - Desk attribute `Rebirths` (number): the owner's rebirths. `StarterPlayerScripts > MonitorSkins` draws the gemstone monitor from it, using `ReplicatedStorage > MonitorGem` (the cut gem, kept in Studio only).
 - Desk attribute `OwnerUserId` (number): the owner's UserId, or 0 if free. Set by the server.
 - There is no character: `Players.CharacterAutoLoads` is off. The camera sits at the player's own desk, facing `DeskXX > Screen`, and the HUD is drawn on that screen.
-- `DeskXX > Decor` (lamp, mug, plant, duck, notes) is only for looks. `BuildPrompt` was removed.
+- `DeskXX > Decor` (lamp, mug, plant, duck, notes) is only for looks. The pretty version is `ReplicatedStorage > DeskProps` (Studio only): `DeskDecor` puts one copy on the desk the player looks at and hides the plain parts there. The mug copies the color of `Decor > Mug`. `BuildPrompt` was removed.
 - The view out of the window is `ReplicatedStorage > CityView` (a model built around the monitor's screen, kept in Studio only). `StarterPlayerScripts > CityView` puts a copy behind the player's own desk, hides that desk's `Decor > BackWall`, and runs the clouds, cars, blimp, lights and fireworks. Rarer apps get bigger fireworks. All of it is still when reduced motion is on.
 - Server size is a setting on Roblox, not in the code. Startups need more than 1. 12 at most: one per desk.
 - If all 12 desks are taken, extra players get no desk but can still build.
@@ -238,7 +241,7 @@ Roblox does not copy StarterGui without a character, so `Main` copies everything
 | TycoonHUD > VibeCoinBadge | Top right. The count and goal bars climb as each flying coin lands. |
 | TycoonHUD > CoinsLayer | Holds the flying coins (made by HudJuice) |
 | TycoonHUD > SideLeft | ShopButton, PassesButton |
-| TycoonHUD > ShopWindow, PassesWindow, LooksWindow | VibeCoin packs, boosts and codes; passes; looks (`ShopClient`) |
+| TycoonHUD > ShopWindow, PassesWindow, LooksWindow | VibeCoin packs, boosts and codes; passes; looks (`ShopClient`), and the Focus Mode switch (`FocusClient`) |
 | TycoonHUD > ClaimWindow, WheelWindow, OvernightWindow, QuestsWindow, SeasonWindow | Free rewards (`RewardsClient`) |
 | TycoonHUD > ReviewsWindow, AppsWindow, LeadersWindow, ReplyWindow, FixWindow | Reviews, apps and drop chances, top 10, answers (`FansClient`) |
 | TycoonHUD > SideLeft > TeamButton, CoOpWindow, ComboToast | Startups (`StartupClient`). `CoOpWindow > Body > List` is page two: invites and the players here |
@@ -258,7 +261,7 @@ Roblox does not copy StarterGui without a character, so `Main` copies everything
 | TycoonHUD > CardPickerFrame > CardsGrid > Starter01 to Starter06 | One button per card. Only offered cards are visible, ordered by LayoutOrder. `FooterStrip` (unlock price) shows only while locked. |
 | TycoonHUD > BuildProgressFrame | Progress bar |
 | TycoonHUD > ReviewToastFrame | Review and payout |
-| TycoonHUD > OpenPickerButton | "NEXT": skips the rest of the review. It skips itself after 8 seconds. |
+| TycoonHUD > OpenPickerButton | "NEXT": skips the rest of the review. It skips itself after 6 seconds (4 for the first 5 builds, 3 with Auto-Next). |
 | TycoonHUD > HudJuice (LocalScript) | Motion only |
 | TycoonHUD > OpenWindow, News (BindableEvents) | Fire `OpenWindow` with `"Shop"` to show `ShopWindow`, `""` to close (this also closes the review), `"Back"` to close only the window. Fire `News` with a text for the banner. |
 | StarterPlayerScripts > TycoonClient (LocalScript) | Fills in and shows or hides all of the above |
@@ -294,27 +297,43 @@ Roblox does not copy StarterGui without a character, so `Main` copies everything
 | Comet (hamster) | 1,000,000 | Builds take 30% less time |
 | Mochi (axolotl) | 4,000,000 | Builds pay +50% |
 | Astro (phoenix) | 25,000,000 | Builds pay +60% and take 25% less time |
+| Buzz (bee) | free: ship 50 apps | Builds pay +20% |
+| Bloop (octopus) | free: 7 daily gifts | Builds pay +35% |
+| Boo (ghost) | free: 50 great mini-games | Builds take 25% less time |
+| Rosie (fox) | free: 1 new friend invited | Builds pay +40% |
+| Frosty (penguin) | free: 5 rebirths | App Income x4 |
+| Flutter (pink butterfly) | pass `PetFlutter`, 99 R$ | Builds pay +50%, same as Mochi |
+| Rex (dinosaur) | pass `PetRex`, 79 R$ | Builds take 30% less time, same as Comet |
+| Starla (unicorn) | pass `PetStarla`, 149 R$ | Same as Astro |
 
 - `Shared > Pets`: the list and numbers. `ReplicatedStorage > Pets`: the models, named by Id (kept in Studio only).
-- RemoteFunction `BuyPet(petId)` returns `{ Ok, Reason? }`. Reasons: `TooFast`, `NotReady`, `UnknownPet`, `AlreadyOwned`, `NotEnoughVibeCoin`. Buying also equips.
+- RemoteFunction `BuyPet(petId)` returns `{ Ok, Reason? }`. Reasons: `TooFast`, `NotReady`, `UnknownPet`, `AlreadyOwned`, `NotEnoughVibeCoin`, `KeepGoing` (an earned pet that isn't reached yet), `NotForSale` (a pass pet). Also used to take an earned pet. A new pet is equipped at once.
 - RemoteFunction `EquipPet(petId)` returns `{ Ok, Reason? }`. Reasons: `TooFast`, `NotReady`, `NotOwned`.
 - `Services > PetShop` checks both. The pet equipped when a build starts gives every bonus for that build. It is saved as `PetId` in the build, which the client also receives in `RequestBuild` and `GetState`.
-- VibeCoin only, fixed prices, never random.
+- Fixed prices, never random. A pass pet is never stronger than a pet everyone can get by playing (Tests checks it), and the title for all pets doesn't need them. Passes with Id 0 can't be bought yet.
+- Every model has parts named `Tech`: the glowing face rim, metal joints and lights that make it look like a little robot. `Eye`, `Sparkle` and `Mouth` are moved by the scripts.
 - Sound: `SoundService > SFX > PetVoice`. PetClient bends it into a different cheer per pet, for every finished build and when a pet is equipped.
 - Speech: `StarterPlayerScripts > PetTalk` types a line from `Shared > PetLines` into `StarterGui > PetSpeech`, with garbled babble (`SFX > PetTalk`) and a moving mouth. PetClient names the pet `workspace.DeskPet` with attributes `PetId` and `Talking`.
 - Client: `StarterPlayerScripts > PetClient`, `TycoonHUD > PetsWindow`, `TycoonHUD > SideRight > PetsButton`.
 
-## Squash the bugs (mini-game)
-Played while an app builds, in `TycoonHUD > BugPanel` (`StarterPlayerScripts > BugSquash`). Tap or click the lane as each bug reaches its ring. Keys: Space with one lane, 1 / 2 / 3 with more.
-- The bugs keep coming for the whole build, from about 0.9 s after it starts to 0.35 s before it ends.
-- Every tier plays differently (`TWISTS` in `BugGame`): Common one lane, Uncommon hopping bugs, Rare two lanes, Epic ghosts that fade in the middle and turn solid again just before the ring (the ring turns gold while a hit counts), Mythical robots you must not tap, Legendary three lanes with hoppers, Exotic racers, Astronomical twins, Celestial ghosts and robots, Improbable and Transcendental mix them.
-- Rarer tiers also have less time between bugs, faster crawling and tighter timing (all draft, in `BugGame.Level`).
-- Each tap sends `BuildTap` with `workspace:GetServerTimeNow()`. The server refuses taps more than 1 second old and keeps the real score. Perfect = 1 point, good = 0.6, a tap with no bug = -0.3, tapping a robot = -0.5.
+## Mini-games
+Played while an app builds, in `TycoonHUD > BugPanel`. `Shared > MiniGames` has the rules, `BugSquash` draws Squash and `MiniGameModes` the other seven. Every rarity gets harder.
+| Game | What to do | `value` in `BuildTap` |
+|---|---|---|
+| Squash | Tap the lane as the bug reaches the ring | lane |
+| Catch, Ride | Steer | position, 0 to 1 |
+| Launch | Hold, then let go | 1 hold, 0 let go |
+| Copy | Repeat the pads | pad |
+| Plug | Drag plugs to sockets | plug * 10 + socket |
+| Find | Find the picture | picture |
+| Sort | Swipe left or right | 1 left, 2 right |
+- Each move sends `BuildTap` with `workspace:GetServerTimeNow()`. The server refuses moves more than 1 second old and keeps the real score.
+- A great score also counts as `Great<Game>` (for example `GreatSort`) for quests.
 - Score 0 to 1 gives up to +50% payout and lowers the chance of a 0 (a perfect game never pays 0). Not playing costs nothing.
 - `TycoonHUD > BuildShown` (BindableEvent): TycoonClient fires it with the `Build` it puts on screen.
 
 ## Rebirth
-- Costs 150,000 VibeCoin, then doubles each time: 150K, 300K, 600K... (draft). The button asks for a second tap.
+- Costs 150,000 VibeCoin, then doubles each time: 150K, 300K, 600K... From the 17th on it only grows 10% each time (draft). The button asks for a second tap.
 - Gives: +1 to the coin multiplier for builds and App Income (x2, x3...), 1 Rebirth Token, and the next gemstone monitor (Topaz, Ruby, Emerald, Sapphire, Amethyst, Diamond, then repeats).
 - Keeps: pets, AppsShipped (App Income), tokens and perks, BuildsDone, and the 2 cheapest unlocks.
 - Resets: VibeCoin, all other unlocks, `Upgrades`.
@@ -465,10 +484,18 @@ All numbers are drafts. A new window needs only a Frame named `<Name>Window` wit
 ### Reviews
 - 5 stars: +10% pay for 10 builds, up to +50%. Low reviews never take anything.
 - 1 or 2 stars: a fix-it (5 a day). Safe has no cost, Bold makes 2 builds 50% slower, Chaos makes 10 builds pay 20% less. The cost shows before picking.
-- Replies pay a little, 10 times a day. Every 8th build a customer story continues (15 chapters).
+- Replies pay a little, 10 times a day. Customer stories (30 chapters) continue every few builds at first, later every 120 builds.
+
+### Long-run goals
+- Season: 30 steps, step n needs `5 * n * (n + 1)` apps. Looks at 10, 20 and 30. The window shows 10 steps at a time.
+- Weekly quests: the first is always there, 4 of the other 9 change every week (`Goals.WeeklyNow`). Daily: 3 of 14.
+- First visit: the third prompt is golden, and the fifth app is Shiny if the player has none yet. Free only.
+
+### Big moments
+- `BigMoments` shows rare finds, a payout 3 times the old best, and rebirths on the whole screen, one after the other, and stops when a mini-game starts. A giant pet walks past the window for rebirths, Rainbows, build 10 and every 50 builds. Calm with reduced motion.
 
 ### Shop
-- `Id = 0` in `Shared.Products` means the item shows "SOON" and can't be bought. To open it: create it in the Creator Dashboard, then paste its number.
+- `Id = 0` in `Shared.Products` means the item shows a grey price, says "Coming soon!" and can't be bought. To open it: create it in the Creator Dashboard, then paste its number.
 - A product is only confirmed to Roblox after the save worked. Its receipt id is saved with it, so it is never delivered twice.
 - Codes are in `Services > Extras`, on the server only.
 

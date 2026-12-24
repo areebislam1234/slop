@@ -199,9 +199,9 @@ Remotes.RequestBuild.OnServerInvoke = function(player: Player, cardId: unknown, 
 	return Builds.Request(player, cardId, swarm)
 end
 
-Remotes.BuildTap.OnServerEvent:Connect(function(player: Player, buildId: unknown, tapTime: unknown, lane: unknown)
+Remotes.BuildTap.OnServerEvent:Connect(function(player: Player, buildId: unknown, tapTime: unknown, value: unknown, round: unknown)
 	if RateLimiter.Allow(player, "BuildTap") then
-		Builds.Tap(player, buildId, tapTime, lane)
+		Builds.Tap(player, buildId, tapTime, value, round)
 	end
 end)
 
@@ -428,6 +428,7 @@ local actions: { [string]: (PlayerData.Data, unknown) -> Extras.Result } = {
 		return Extras.ChoosePath(data, pathId, os.time())
 	end,
 	SetExpert = Extras.SetExpert,
+	SetFocus = Extras.SetFocus,
 	UseCode = function(data, code)
 		return Extras.UseCode(data, code, rng)
 	end,
