@@ -1,6 +1,6 @@
 --!strict
--- Play with the desk: a key for each thing on it (Shared.Desk). Press it and the thing does its trick; when its key glows, it also pays a little.
--- Phones tap the thing itself, controllers press Y for the next one. Show only: the server decides what is paid.
+-- Play with the desk: a key for each thing on it (Shared.Desk). Hold it until the bar is full and the thing does its trick; when its key
+-- is gold, it also pays a little. Phones hold a finger on the thing itself, controllers hold Y for the next one. The server decides what is paid.
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -22,7 +22,8 @@ local hud = playerGui:WaitForChild("TycoonHUD") :: any
 local props = workspace:WaitForChild("DeskProps") :: Model -- DeskDecor's; it moves with the desk the player looks at
 
 local BUILDS_FIRST = 3 -- the keys show up after this many builds, so the first minute stays simple
-local BADGE = 0.052 -- of the screen's height
+local HOLD_SECONDS = 0.5
+local BADGE = 0.066 -- a key's size, of the screen's height
 local LAMP_COLORS = { Color3.fromHex("ff6fc4"), Color3.fromHex("35e6ff"), Color3.fromHex("7de04a"), Color3.fromHex("ffd23f") }
 
 -- Everything is measured from the middle of the monitor's screen. Badge: where the key floats. At: its middle, for tapping and for growing.
@@ -33,7 +34,7 @@ local THINGS: { [string]: Thing } = {
 	Coffee = { Badge = Vector3.new(-2.5, -0.98, 0.43), At = Vector3.new(-2.55, -1.6, 0.43), Radius = 0.5, Model = "Mug", Decor = { Mug = true } },
 	Cookie = { Badge = Vector3.new(-1.72, -1.62, 0.62), At = Vector3.new(-1.72, -1.9, 0.62), Radius = 0.3, Model = "Extras", Parts = { Cookie = true, Chip = true } },
 	Duck = { Badge = Vector3.new(2.45, -1.12, 0.5), At = Vector3.new(2.75, -1.95, 0.43), Radius = 0.45, Model = "Duck", Decor = { DuckBody = true, DuckHead = true, DuckBeak = true } },
-	Plant = { Badge = Vector3.new(3.85, -1.5, 0.2), At = Vector3.new(3.5, -1.3, -0.22), Radius = 0.45, Model = "Plant", Parts = { LeafBlade = true, Petal = true, Stem = true, FlowerMiddle = true } },
+	Plant = { Badge = Vector3.new(4.1, -1.72, 0.2), At = Vector3.new(3.5, -1.3, -0.22), Radius = 0.45, Model = "Plant", Parts = { LeafBlade = true, Petal = true, Stem = true, FlowerMiddle = true } },
 	Lamp = { Badge = Vector3.new(-3.4, -0.02, -0.28), At = Vector3.new(-3.6, -0.9, -0.4), Radius = 0.6, Model = "Lamp", Parts = { Shade = true, Bulb = true } },
 }
 
@@ -186,26 +187,74 @@ layer.IgnoreGuiInset = true
 layer.DisplayOrder = -1 -- under the pet's speech bubble
 layer.Parent = playerGui
 local spots: { [string]: Vector2 } = {} -- where each key is on the screen
-local badges: { [string]: { Label: TextLabel, Stroke: UIStroke } } = {}
+local badges: { [string]: { Holder: Frame, Lip: Frame, Cap: Frame, Letter: TextLabel, Word: TextLabel, Bar: Frame, Fill: Frame } } = {}
 
 local function badgeSize(): number
 	return math.max(26, workspace.CurrentCamera.ViewportSize.Y * BADGE)
 end
 
+-- A white key like on a keyboard, with one word under it.
 for _, item in Desk.List do
-	local label = Kit.Text(layer, item.Key, 60)
-	label.AnchorPoint = Vector2.new(0.5, 0.5)
-	label.Visible = false
-	label.BackgroundTransparency = 0
-	label.BackgroundColor3 = UITheme.Ink
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0.28, 0)
-	corner.Parent = label
-	local stroke = Instance.new("UIStroke")
-	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	stroke.Thickness = 3
-	stroke.Parent = label
-	badges[item.Id] = { Label = label, Stroke = stroke }
+	local holder = Instance.new("Frame")
+	holder.Name = item.Id
+	holder.AnchorPoint = Vector2.new(0.5, 0.5)
+	holder.BackgroundTransparency = 1
+	holder.Visible = false
+	holder.Parent = layer
+	local function plate(color: Color3): Frame
+		local frame = Instance.new("Frame")
+		frame.Size = UDim2.fromScale(1, 1)
+		frame.BackgroundColor3 = color
+		frame.BorderSizePixel = 0
+		local corner = Instance.new("UICorner")
+		corner.CornerRadius = UDim.new(0.24, 0)
+		corner.Parent = frame
+		frame.Parent = holder
+		return frame
+	end
+	local lip = plate(UITheme.Gold) -- the key's side; the cap sinks into it when pressed
+	local outline = Instance.new("UIStroke")
+	outline.Thickness = 3
+	outline.Color = UITheme.Ink
+	outline.Parent = lip
+	local cap = plate(UITheme.Text)
+	cap.Size = UDim2.fromScale(1, 0.86)
+	cap.ZIndex = 2
+	local letter = Kit.Text(cap, item.Key, 80, UITheme.Ink)
+	letter.AnchorPoint = Vector2.new(0.5, 0.5)
+	letter.Position = UDim2.fromScale(0.5, 0.5)
+	letter.Size = UDim2.fromScale(0.84, 0.84)
+	local word = Kit.Text(holder, item.Word, 60)
+	word.AnchorPoint = Vector2.new(0.5, 0)
+	word.Position = UDim2.fromScale(0.5, 1.06)
+	word.Size = UDim2.fromScale(3, 0.52)
+	local wordLine = Instance.new("UIStroke")
+	wordLine.Thickness = 3
+	wordLine.Color = UITheme.Ink
+	wordLine.Parent = word
+	local bar = Instance.new("Frame") -- takes the word's place while the key is held
+	bar.AnchorPoint = Vector2.new(0.5, 0)
+	bar.Position = UDim2.fromScale(0.5, 1.14)
+	bar.Size = UDim2.fromScale(1.7, 0.3)
+	bar.BackgroundColor3 = UITheme.Ink
+	bar.BorderSizePixel = 0
+	bar.Visible = false
+	bar.Parent = holder
+	local barLine = Instance.new("UIStroke")
+	barLine.Thickness = 3
+	barLine.Color = UITheme.Text
+	barLine.Parent = bar
+	local fill = Instance.new("Frame")
+	fill.Size = UDim2.fromScale(0, 1)
+	fill.BackgroundColor3 = UITheme.Gold
+	fill.BorderSizePixel = 0
+	fill.Parent = bar
+	for _, part in { bar, fill } do
+		local corner = Instance.new("UICorner")
+		corner.CornerRadius = UDim.new(0.5, 0)
+		corner.Parent = part
+	end
+	badges[item.Id] = { Holder = holder, Lip = lip, Cap = cap, Letter = letter, Word = word, Bar = bar, Fill = fill }
 end
 
 RunService.RenderStepped:Connect(function()
@@ -216,16 +265,19 @@ RunService.RenderStepped:Connect(function()
 	local camera = workspace.CurrentCamera
 	local function look(id: string, at: Vector3)
 		local point = camera:WorldToViewportPoint(at)
-		spots[id] = Vector2.new(point.X, point.Y)
-		badges[id].Label.Position = UDim2.fromOffset(point.X, point.Y)
+		local edge = badgeSize()
+		local x = math.clamp(point.X, edge, camera.ViewportSize.X - edge)
+		local y = math.clamp(point.Y, edge, camera.ViewportSize.Y - edge * 1.2) -- the word stays on the screen too
+		spots[id] = Vector2.new(x, y)
+		local bob = if badges[id].Lip.BackgroundColor3 == UITheme.Gold and not GuiService.ReducedMotionEnabled then math.sin(os.clock() * 3 + x) * edge * 0.05 else 0
+		badges[id].Holder.Position = UDim2.fromOffset(x, y + bob)
 	end
 	for id, thing in THINGS do
 		look(id, screen.CFrame * thing.Badge)
 	end
 	local pet = workspace:FindFirstChild("DeskPet") :: Model?
-	if pet then -- on its side, toward the monitor
-		local scale = pet:GetScale()
-		look("Pet", pet:GetPivot().Position + screen.CFrame.RightVector * -1.15 * scale + Vector3.new(0, 1.15 * scale, 0))
+	if pet then -- on its belly
+		look("Pet", pet:GetPivot().Position + Vector3.new(0, -0.3 * pet:GetScale(), 0))
 	end
 end)
 
@@ -259,6 +311,8 @@ local function ready(item: Desk.Item): boolean
 	return data ~= nil and Desk.ReadyIn(data.GiftTimes, item, workspace:GetServerTimeNow()) <= 0
 end
 
+local held: { [string]: InputObject } = {}
+
 local function refresh()
 	local data = Kit.Data()
 	if not data then
@@ -269,14 +323,13 @@ local function refresh()
 	local size = badgeSize()
 	for _, item in Desk.List do
 		local badge, pays = badges[item.Id], ready(item)
-		badge.Label.Visible = show and (pays or not touch) -- on a phone it only says "tap me"
-		badge.Label.Size = UDim2.fromOffset(size, size)
-		badge.Label.Text = if touch then "👆" else item.Key
-		badge.Label.TextColor3 = if pays then UITheme.Gold else UITheme.Muted
-		badge.Label.TextTransparency = if pays then 0 else 0.35
-		badge.Label.BackgroundTransparency = if pays then 0.05 else 0.5
-		badge.Stroke.Color = if pays then UITheme.Gold else UITheme.Edge
-		badge.Stroke.Transparency = if pays then 0 else 0.6
+		badge.Holder.Visible = held[item.Id] ~= nil or show and (pays or not touch) -- on a phone it only says "tap me"
+		badge.Holder.Size = UDim2.fromOffset(size, size)
+		badge.Letter.Text = if touch then "👆" else item.Key
+		badge.Lip.BackgroundColor3 = if pays then UITheme.Gold else UITheme.Edge
+		badge.Cap.BackgroundColor3 = if pays then UITheme.Text else UITheme.Muted
+		badge.Word.Text = if pays then item.Word else Kit.Clock(Desk.ReadyIn(data.GiftTimes, item, workspace:GetServerTimeNow()))
+		badge.Word.TextColor3 = if pays then UITheme.Gold else UITheme.Muted
 	end
 end
 
@@ -304,7 +357,43 @@ local function use(item: Desk.Item)
 	refresh()
 end
 
-local nextOne = 0
+-- The key is down: the bar fills, and the trick starts when it is full. Letting go too early empties it.
+local function hold(item: Desk.Item, input: InputObject): boolean
+	if busy[item.Id] or held[item.Id] or not hud.Adornee then
+		return false
+	end
+	held[item.Id] = input
+	local badge = badges[item.Id]
+	refresh()
+	if Kit.OnController() then
+		badge.Letter.Text = "Y"
+	end
+	badge.Word.Visible, badge.Bar.Visible = false, true
+	TweenService:Create(badge.Cap, TweenInfo.new(0.08), { Position = UDim2.fromScale(0, 0.12) }):Play()
+	local start, ticks, part = os.clock(), 0, 0
+	while part < 1 and held[item.Id] == input do
+		part = math.min(1, (os.clock() - start) / HOLD_SECONDS)
+		badge.Fill.Size = UDim2.fromScale(part, 1)
+		if part * 5 >= ticks then
+			ticks += 1
+			sound("WheelTick", 0.9 + ticks * 0.15)
+		end
+		RunService.RenderStepped:Wait()
+	end
+	local full = part >= 1
+	held[item.Id] = nil
+	badge.Word.Visible, badge.Bar.Visible = true, false
+	TweenService:Create(badge.Cap, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = UDim2.fromScale(0, 0) }):Play()
+	refresh()
+	if full then
+		task.spawn(use, item)
+	else
+		badge.Word.Text = "Hold!" -- until the next refresh
+	end
+	return full
+end
+
+local nextOne = 1
 local keys: { [Enum.KeyCode]: Desk.Item } = {}
 for _, item in Desk.List do
 	keys[(Enum.KeyCode :: any)[item.Key]] = item
@@ -313,12 +402,13 @@ UserInputService.InputBegan:Connect(function(input, handled)
 	if GuiService.MenuIsOpen or UserInputService:GetFocusedTextBox() then
 		return
 	elseif input.KeyCode == Enum.KeyCode.ButtonY and not hud.BugPanel.Visible and (hud:GetAttribute("WindowOpen") or "") == "" then
-		nextOne = nextOne % #Desk.List + 1
-		use(Desk.List[nextOne])
+		if hold(Desk.List[nextOne], input) then
+			nextOne = nextOne % #Desk.List + 1
+		end
 	elseif handled then
 		return
 	elseif keys[input.KeyCode] then
-		use(keys[input.KeyCode])
+		hold(keys[input.KeyCode], input)
 	elseif input.UserInputType == Enum.UserInputType.Touch then
 		local ray = workspace.CurrentCamera:ScreenPointToRay(input.Position.X, input.Position.Y)
 		local pet = workspace:FindFirstChild("DeskPet") :: Model?
@@ -327,17 +417,28 @@ UserInputService.InputBegan:Connect(function(input, handled)
 			local at = if thing then (hud.Adornee :: BasePart).CFrame * thing.At elseif pet then pet:GetPivot().Position else nil
 			local radius = if thing then thing.Radius elseif pet then pet:GetScale() * 1.2 else 0
 			if at and (ray.Origin + ray.Direction * (at - ray.Origin):Dot(ray.Direction) - at).Magnitude < radius then
-				use(item)
+				hold(item, input)
 				return
 			end
 		end
 	end
 end)
 
+UserInputService.InputEnded:Connect(function(input)
+	for id, start in held do
+		if start == input or (input.KeyCode ~= Enum.KeyCode.Unknown and start.KeyCode == input.KeyCode) then
+			held[id] = nil
+		end
+	end
+end)
+UserInputService.WindowFocusReleased:Connect(function()
+	table.clear(held)
+end)
+
 Kit.OnData(refresh)
 hud.BugPanel:GetPropertyChangedSignal("Visible"):Connect(refresh)
 UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(refresh)
 while true do
-	task.wait(2) -- a timer that ran out, or a new window size
+	task.wait(1) -- the timers, or a new window size
 	refresh()
 end

@@ -61,7 +61,7 @@ Friends
 - [x] **8 new pets:** 5 to earn (builds, daily gifts, great games, a friend, rebirths) and 3 passes that are never stronger than the free ones.
 - [x] **A faster first minute:** a golden prompt on the third pick and an early Shiny. Every tap answers with a sound, words or stars.
 - [x] **Moments worth a clip:** the mystery box, the new record and the giant pet.
-- [x] **Desk you can play with:** press E, R, T, Y, U, F or G for the pet, rocket, cookie, plant, duck, coffee and lamp. Each pays a little every 10 minutes, and there is a daily quest for it.
+- [x] **Desk you can play with:** hold E, R, T, Y, U, F or G for the pet, rocket, cookie, plant, duck, coffee and lamp. Each pays a little every 10 minutes, and there is a daily quest for it.
 - [x] **Expert ranks for teens:** 30 ranks earned only with skill. A computer teenager had a new skill goal in 4 of 22 visits before, and 15 of 21 after. Not checked with real teens.
 - [x] **For older players too, on top of everything else:** 56 prompts with office and startup jokes and a new customer story, 3 startup paths, expert mini-games with a leaderboard, 5 rare collections, and a stats page.
 

@@ -4,18 +4,18 @@
 -- Keys: stay away from W, A, S, D, the arrows, Space and the numbers, which the mini-games use.
 local Rewards = require(script.Parent.Rewards)
 
-export type Item = { Id: string, Key: string, Emoji: string, Reward: Rewards.Reward }
+export type Item = { Id: string, Key: string, Word: string, Emoji: string, Reward: Rewards.Reward }
 
 local Desk = { WaitSeconds = 10 * 60 }
 
 Desk.List = {
-	{ Id = "Pet", Key = "E", Emoji = "💖", Reward = { Builds = 0.5 } },
-	{ Id = "Rocket", Key = "R", Emoji = "🔥", Reward = { Builds = 0.5 } },
-	{ Id = "Coffee", Key = "F", Emoji = "☕", Reward = { BoostBuilds = 1 } }, -- coffee makes the next build pay double
-	{ Id = "Cookie", Key = "T", Emoji = "😋", Reward = { Builds = 0.5 } },
-	{ Id = "Plant", Key = "Y", Emoji = "💧", Reward = { Builds = 0.5 } },
-	{ Id = "Duck", Key = "U", Emoji = "🎵", Reward = { Builds = 0.5 } },
-	{ Id = "Lamp", Key = "G", Emoji = "💡", Reward = { Builds = 0.5 } },
+	{ Id = "Pet", Key = "E", Word = "Pet", Emoji = "💖", Reward = { Builds = 0.5 } },
+	{ Id = "Rocket", Key = "R", Word = "Launch", Emoji = "🔥", Reward = { Builds = 0.5 } },
+	{ Id = "Coffee", Key = "F", Word = "Sip", Emoji = "☕", Reward = { BoostBuilds = 1 } }, -- coffee makes the next build pay double
+	{ Id = "Cookie", Key = "T", Word = "Bite", Emoji = "😋", Reward = { Builds = 0.5 } },
+	{ Id = "Plant", Key = "Y", Word = "Water", Emoji = "💧", Reward = { Builds = 0.5 } },
+	{ Id = "Duck", Key = "U", Word = "Squeak", Emoji = "🎵", Reward = { Builds = 0.5 } },
+	{ Id = "Lamp", Key = "G", Word = "Light", Emoji = "💡", Reward = { Builds = 0.5 } },
 } :: { Item }
 
 -- id can be anything. Nil if there is no such thing on the desk.
