@@ -82,7 +82,7 @@ Offer       = { cardId, ... }   4 different card Ids in display order, at least 
 State       = { Data: Data, ActiveBuilds: {Build}, Offer: Offer, Golden: string, Ideas: { [cardId]: ideaId } }
 BuildResult = { BuildId: number, CardId: string, IdeaId: string?, Tier: string, Payout: number, SkillBonus: number, Expert: boolean, Review: Review, Extra: Extra }
 Extra       = { Drop: Drop?, Combo: number, FiveStar: boolean, NewReview: boolean, CanFix: boolean, Mastery: number?, Coins: number,
-                Version: "Shiny" or "Rainbow" or nil }
+                Version: "Shiny" or "Rainbow" or nil, Rank: number? }   Rank: the expert rank just reached
               Mastery: the star just earned (1 to 3); Coins: what it paid
 Drop        = { Tier: string, CardId: string?, Coins: number }   CardId for a new app, Coins for a spare
 Result      = { Ok: boolean, Reason: string?, Slice: number?, Reward: { Coins: number, Text: string, Drop: Drop? }? }
@@ -123,6 +123,7 @@ StartTime and EndTime use `workspace:GetServerTimeNow()`. Compare them with that
 | Rewards | What a reward is: `{ Builds?, BoostBuilds?, BoostSeconds?, LookId?, Drop? }`. `Builds` = coins worth that many average builds. |
 | Daily | Gifts, wheel slices, overnight build, and the Prompts of the Day with their reviews |
 | Drops | Drop chances and pity |
+| Ranks | Expert ranks: `Count`, `Needs(rank)`, `At(points)`, `Name(rank)`, `Icon(rank)`, `StreakMult(run)`, `Reward(rank)` |
 | Goals | Quests, first steps, review milestones, the season, the week's event, holidays, album pages, rare collections, titles |
 | Updates | What's new, newest first: `{ Name, Code, Reward, Lines }`. Add one at the top with every update. Its code works by itself |
 | Fans | Replies, fix-its, customer stories, star boost and mastery numbers |
@@ -347,6 +348,7 @@ Played while an app builds, in `TycoonHUD > BugPanel`. `Shared > MiniGames` has 
 - Every build on a path counts as `PathFast`, `PathCraft` or `PathViral` in `TotalCounts`.
 - Expert mode: 25% tighter timing, 20% less time between bugs, 20% faster bugs, and twice the bonus (up to +100%).
 - Expert streak: every great game (70% or more) adds the rarity's order (Common 1 to Transcendental 11). A worse one ends the streak. A build nobody tapped in doesn't count. `ExpertBest` never goes down.
+- Expert ranks: 30, from Intern I to Legend III. A great expert game gives the rarity's order in points, times 1 to 5 (one more for every 25 streak points). Points are `TotalCounts.ExpertPoints` and never go down. Every rank pays coins and shows on the whole screen. Skill only, never for sale.
 
 ## Rare collections
 - 5 goals of kind `Collection` in `Shared > Goals`, claimed with `ClaimGoal`. Each needs 4 apps as Rainbow and gives a mug that is never sold.
@@ -434,7 +436,7 @@ After that, the server first checks `ZeroChance` (Common 10%, all others 0%). Ot
 
 ## Office visits
 - `Services > Extras` (`Office`, `GiveStar`), `OfficesClient`. A visit only moves the view: you sit at that player's desk and see their city, monitor, mug, pet and title. Your own builds and coins go on as usual. Closing the window goes home.
-- `Office`: `{ UserId, Name, StartupName, City, Mug, PetId, Title, Rebirths, Apps, Shiny, Rainbow, Stars, Starred }`. Never coins or purchases.
+- `Office`: `{ UserId, Name, StartupName, City, Mug, PetId, Title, Rebirths, Rank, Apps, Shiny, Rainbow, Stars, Starred }`. Never coins or purchases.
 - One star per office per day, never your own. It pays both players 1 average build: the visitor for 5 stars a day, the owner for 10 a day. More stars still count.
 - `OfficesClient` sets these attributes on `TycoonHUD` during a visit, and they are nil at home: `VisitCity`, `VisitMug`, `VisitTitle`, `VisitUserId`, `VisitPet`. Any script that shows something on or around the desk must use them first.
 

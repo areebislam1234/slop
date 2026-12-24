@@ -15,6 +15,7 @@ local GameConfig = require(Shared.GameConfig)
 local Goals = require(Shared.Goals)
 local Looks = require(Shared.Looks)
 local Paths = require(Shared.Paths)
+local Ranks = require(Shared.Ranks)
 local Rebirths = require(Shared.Rebirths)
 local Rewards = require(Shared.Rewards)
 local Tiers = require(Shared.Tiers)
@@ -27,7 +28,7 @@ export type Drop = { Tier: string, CardId: string?, Coins: number }
 export type Given = { Coins: number, Text: string, Drop: Drop? }
 export type Result = { Ok: boolean, Reason: string?, Reward: Given?, Slice: number? }
 export type Finished = { CardId: string, IdeaId: string?, Daily: boolean, Golden: boolean, Skill: number, Review: any, SpecialLuck: number?, Expert: number?, GameId: string? }
-export type Extra = { Drop: Drop?, Combo: number, FiveStar: boolean, NewReview: boolean, CanFix: boolean, Mastery: number?, Coins: number, Version: string? }
+export type Extra = { Drop: Drop?, Combo: number, FiveStar: boolean, NewReview: boolean, CanFix: boolean, Mastery: number?, Coins: number, Version: string?, Rank: number? }
 
 local STAR_REWARD: Rewards.Reward = { Builds = 1 } -- for the visitor and for the owner of the office
 local STARS_GIVEN_PAID = 5 -- a day; more stars still count, they just don't pay
@@ -219,6 +220,7 @@ function Extras.AfterBuild(data: Data, done: Finished, now: number, rng: Random)
 		Extras.Count(data, "Golden")
 	end
 	local great = done.Skill >= BugGame.GreatScore
+	local rankBefore = Ranks.At(data.TotalCounts.ExpertPoints or 0)
 	if great then
 		Extras.Count(data, "PerfectBugs")
 		if done.GameId then
@@ -226,6 +228,8 @@ function Extras.AfterBuild(data: Data, done: Finished, now: number, rng: Random)
 		end
 	end
 	if done.Expert then -- an expert game the player really played: points for its rarity, until one goes wrong
+		local points = if great then done.Expert * Ranks.StreakMult(data.ExpertRun) else 0
+		data.TotalCounts.ExpertPoints = (data.TotalCounts.ExpertPoints or 0) + points
 		data.ExpertRun = if great then data.ExpertRun + done.Expert else 0
 		data.ExpertBest = math.max(data.ExpertBest, data.ExpertRun)
 		if great then
@@ -243,12 +247,16 @@ function Extras.AfterBuild(data: Data, done: Finished, now: number, rng: Random)
 		CanFix = data.FixCard ~= "",
 		Coins = 0,
 	}
+	for rank = rankBefore + 1, Ranks.At(data.TotalCounts.ExpertPoints or 0) do
+		extra.Rank = rank
+		extra.Coins += give(data, { Builds = Ranks.Reward(rank) }, rng).Coins
+	end
 	if not done.Daily then
 		data.CardBuilds[done.CardId] = (data.CardBuilds[done.CardId] or 0) + 1
 		local star = table.find(Fans.MasteryBuilds, data.CardBuilds[done.CardId])
 		if star then
 			extra.Mastery = star
-			extra.Coins = give(data, { Builds = Fans.MasteryReward[star] }, rng).Coins
+			extra.Coins += give(data, { Builds = Fans.MasteryReward[star] }, rng).Coins
 		end
 	end
 	if not done.Daily then
@@ -399,6 +407,7 @@ function Extras.Office(data: Data): { [string]: any }
 		PetId = data.EquippedPet,
 		Title = data.Title,
 		Rebirths = data.Rebirths,
+		Rank = Ranks.At(data.TotalCounts.ExpertPoints or 0),
 		Apps = apps,
 		Shiny = total(data.ShinyApps),
 		Rainbow = total(data.RainbowApps),

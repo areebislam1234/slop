@@ -15,6 +15,7 @@ local Cards = require(Shared:WaitForChild("Cards"))
 local Kit = require(Shared:WaitForChild("UIKit"))
 local Looks = require(Shared:WaitForChild("Looks"))
 local Pets = require(Shared:WaitForChild("Pets"))
+local Ranks = require(Shared:WaitForChild("Ranks"))
 local Rebirths = require(Shared:WaitForChild("Rebirths"))
 local Rewards = require(Shared:WaitForChild("Rewards"))
 local UITheme = require(Shared:WaitForChild("UITheme"))
@@ -266,6 +267,18 @@ BuildCompleted.OnClientEvent:Connect(function(result: any)
 	local builds = Kit.Data().BuildsDone
 	local card = if extra.Drop and extra.Drop.CardId then findCard(extra.Drop.CardId) else findCard(result.CardId)
 	task.wait(PAYOUT_FIRST)
+	if extra.Rank then
+		play(function()
+			perform({
+				Icon = Ranks.Icon(extra.Rank),
+				Title = "PROMOTED!",
+				Sub = "Expert rank: " .. Ranks.Name(extra.Rank),
+				Color = UITheme.Gold,
+				Box = false,
+				News = string.format("🎯 You are %s now! See UPGRADES > PATH", Ranks.Name(extra.Rank)),
+			})
+		end)
+	end
 	if extra.Drop and extra.Drop.CardId and card then
 		play(function()
 			perform({

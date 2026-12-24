@@ -10,6 +10,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Goals = require(Shared:WaitForChild("Goals"))
 local Kit = require(Shared:WaitForChild("UIKit"))
 local Looks = require(Shared:WaitForChild("Looks"))
+local Ranks = require(Shared:WaitForChild("Ranks"))
 local Pets = require(Shared:WaitForChild("Pets"))
 local UITheme = require(Shared:WaitForChild("UITheme"))
 local Remotes = ReplicatedStorage:WaitForChild("Remotes") :: any
@@ -26,6 +27,7 @@ type Office = {
 	PetId: string,
 	Title: string,
 	Rebirths: number,
+	Rank: number,
 	Apps: number,
 	Shiny: number,
 	Rainbow: number,
@@ -140,7 +142,7 @@ local function showOffice(office: Office)
 	Kit.Row(list, 5, {
 		Icon = "🏆",
 		Title = if title ~= "" then title else "No title yet",
-		Sub = string.format("Rebirth %d", office.Rebirths),
+		Sub = string.format("Rebirth %d", office.Rebirths) .. (if office.Rank > 0 then "  •  🎯 " .. Ranks.Name(office.Rank) else ""),
 	})
 	local gift = Kit.Row(list, 6, {
 		Icon = "🎁",

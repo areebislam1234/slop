@@ -34,6 +34,7 @@ local Ideas = require(ReplicatedStorage.Shared.Ideas)
 local Events = require(ReplicatedStorage.Shared.Events)
 local Looks = require(ReplicatedStorage.Shared.Looks)
 local PetLines = require(ReplicatedStorage.Shared.PetLines)
+local Ranks = require(ReplicatedStorage.Shared.Ranks)
 local Pets = require(ReplicatedStorage.Shared.Pets)
 local Startup = require(ReplicatedStorage.Shared.Startup)
 local Versions = require(ReplicatedStorage.Shared.Versions)
@@ -1104,7 +1105,15 @@ tests["Expert mode: a run grows with great games, ends with a bad one, and waiti
 	play(0, nil) -- a build the player only waited for, or a normal game
 	assert(data.ExpertRun == 8)
 	play(0.5, 5)
-	assert(data.ExpertRun == 0 and data.ExpertBest == 8)
+	assert(data.ExpertRun == 0 and data.ExpertBest == 8 and data.TotalCounts.ExpertPoints == 8)
+	assert(Ranks.At(8) == 1 and Ranks.At(5) == 0 and Ranks.Name(1) == "Intern I" and Ranks.Name(Ranks.Count) == "Legend III")
+	for rank = 1, Ranks.Count do
+		assert(Ranks.Needs(rank) > Ranks.Needs(rank - 1) and Ranks.At(Ranks.Needs(rank)) == rank and Ranks.At(Ranks.Needs(rank) - 1) == rank - 1, rank)
+	end
+	data.TotalCounts.ExpertPoints, data.ExpertRun = Ranks.Needs(4) - 1, 50
+	local earned = data.CoinsEarned
+	local up = Extras.AfterBuild(data, { CardId = "Starter01", Daily = false, Golden = false, Skill = 1, Expert = 5, Review = { Id = "R1", Stars = 3 } }, NOW, rng)
+	assert(up.Rank == 4 and up.Coins > 0 and data.CoinsEarned >= earned + up.Coins and data.TotalCounts.ExpertPoints == Ranks.Needs(4) + 14)
 	local level, hard = BugGame.Level(5), BugGame.Level(5, true)
 	assert(hard.Window < level.Window and hard.Gap < level.Gap and hard.Crawl < level.Crawl)
 	local game = BugGame.New(1, { { At = 1, Lane = 1, Friend = false, Crawl = 1 } }, true)

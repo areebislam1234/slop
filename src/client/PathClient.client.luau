@@ -12,6 +12,7 @@ local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local Goals = require(Shared:WaitForChild("Goals"))
 local Kit = require(Shared:WaitForChild("UIKit"))
 local Paths = require(Shared:WaitForChild("Paths"))
+local Ranks = require(Shared:WaitForChild("Ranks"))
 local Rewards = require(Shared:WaitForChild("Rewards"))
 local UITheme = require(Shared:WaitForChild("UITheme"))
 
@@ -63,7 +64,8 @@ local expertRow = Kit.Row(pathList, 11, {
 		end
 	end,
 })
-local runRow = Kit.Row(pathList, 12, { Icon = "🔥", Title = "", Sub = "" })
+local rankRow = Kit.Row(pathList, 12, { Icon = "🏅", Title = "", Sub = "", Tint = UITheme.Button("Reward") })
+local runRow = Kit.Row(pathList, 13, { Icon = "🔥", Title = "", Sub = "" })
 
 local function refreshPaths(data: any)
 	local open = data.BuildsDone >= Paths.BuildsNeeded
@@ -83,8 +85,14 @@ local function refreshPaths(data: any)
 		end
 	end
 	Kit.SetButton(expertRow, if not open then "🔒" elseif data.Expert then "ON" else "OFF", if open and data.Expert then "Go" else "Off")
+	local points = data.TotalCounts.ExpertPoints or 0
+	local rank = Ranks.At(points)
+	rankRow.Title.Text = string.format("%s Rank: %s", Ranks.Icon(rank), Ranks.Name(rank))
+	rankRow.Sub.Text = if rank == Ranks.Count
+		then "The top of the ladder. Wow!"
+		else string.format("%s / %s points to %s", Rewards.Short(points), Rewards.Short(Ranks.Needs(rank + 1)), Ranks.Name(rank + 1))
 	runRow.Title.Text = string.format("Streak: %s   Best: %s", Rewards.Short(data.ExpertRun), Rewards.Short(data.ExpertBest))
-	runRow.Sub.Text = "Great expert games in a row. Rarer apps give more points. The best streaks are in TOP 10."
+	runRow.Sub.Text = string.format("Great games in a row. Each is worth %dx points now.", Ranks.StreakMult(data.ExpertRun))
 	hud:SetAttribute("ReadyPath", open and data.Path == "")
 end
 
