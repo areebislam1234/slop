@@ -28,6 +28,9 @@ local TALK_PITCH: { [string]: number } = { Byte = 1.9, Zippy = 2.55, Dozer = 1.2
 
 local LOUDER: { [string]: number } = { Byte = 2 } -- same as in PetClient
 
+-- After a high five. The same for every pet; the voice makes the difference.
+local TOUCHED = { "High five!", "Hehe, that tickles!", "Again! Again!", "Best friends!", "Boop!", "You're the best!", "Wheee!" }
+
 local rng = Random.new()
 local speechCount = 0
 
@@ -55,7 +58,7 @@ local function say(pet: Instance, kind: string)
 	end
 	speechCount += 1
 	local thisSpeech = speechCount
-	local lines = (PetLines[petId] :: any)[kind] :: { string }
+	local lines = if kind == "Touched" then TOUCHED else (PetLines[petId] :: any)[kind] :: { string }
 	local pick = rng:NextInteger(1, #lines)
 	if lines[pick] == label.Text then
 		pick = pick % #lines + 1 -- don't repeat the last line
@@ -124,6 +127,13 @@ welcomeBack:GetPropertyChangedSignal("Visible"):Connect(function()
 	local pet = workspace:FindFirstChild("DeskPet")
 	if welcomeBack.Visible and pet then
 		say(pet, "Back")
+	end
+end)
+
+hud:GetAttributeChangedSignal("PetTouched"):Connect(function() -- set by DeskKeys
+	local pet = workspace:FindFirstChild("DeskPet")
+	if pet then
+		say(pet, "Touched")
 	end
 end)
 

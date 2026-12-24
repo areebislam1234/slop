@@ -18,6 +18,7 @@ local Updates: { Update } = {
 		Lines = {
 			{ Icon = "🕹️", Title = "8 new-style mini-games", Sub = "Steer, hold, drag, swipe, search and remember. Rarer apps are harder!" },
 			{ Icon = "🐝", Title = "8 new pets", Sub = "A bee, an octopus, a ghost, a fox and a penguin are free to earn!" },
+			{ Icon = "🍪", Title = "Play with your desk", Sub = "Press E, R, T, Y, U, F or G. A golden key pays!" },
 			{ Icon = "🎯", Title = "Expert ranks", Sub = "30 ranks, from Intern to Legend. Turn on expert games in UPGRADES, then PATH." },
 			{ Icon = "🎁", Title = "Big moments", Sub = "Rare finds, records and rebirths now get a show on the whole screen." },
 			{ Icon = "🌙", Title = "Focus Mode", Sub = "A darker, calmer look. Turn it on in SHOP, then LOOKS." },

@@ -429,6 +429,55 @@ function UIKit.Section(list: Instance, text: string, order: number): TextLabel
 	return label
 end
 
+-- Little tags under a row's title, in place of a sentence: "⏱️ -25%". Start one with "+" for good news (green), "-" for a cost (red),
+-- or "*" for gold. At most three short ones fit. Call it again to change them.
+local CHIP_COLORS: { [string]: Color3 } = { ["+"] = UITheme.Good, ["-"] = UITheme.Bad, ["*"] = UITheme.Gold }
+function UIKit.Chips(row: Row, chips: { string })
+	local key = table.concat(chips, "|")
+	local strip = row.Frame:FindFirstChild("Chips")
+	if strip then
+		if strip:GetAttribute("Key") == key then
+			return
+		end
+		strip:Destroy()
+	end
+	row.Sub.Visible = #chips == 0
+	row.Title.Position = UDim2.new(0, 106, 0, if #chips > 0 then 9 else 32)
+	if #chips == 0 then
+		return
+	end
+	local holder = Instance.new("Frame")
+	holder.Name = "Chips"
+	holder:SetAttribute("Key", key)
+	holder.BackgroundTransparency = 1
+	holder.Position = UDim2.new(0, 106, 0, 51)
+	holder.Size = UDim2.new(row.Title.Size.X, UDim.new(0, 40))
+	local layout = Instance.new("UIListLayout")
+	layout.FillDirection = Enum.FillDirection.Horizontal
+	layout.SortOrder = Enum.SortOrder.LayoutOrder
+	layout.Padding = UDim.new(0, 8)
+	layout.Parent = holder
+	for i, chip in chips do
+		local color = CHIP_COLORS[chip:sub(1, 1)]
+		local label = Instance.new("TextLabel")
+		label.FontFace = UITheme.Font
+		label.Text = if color then chip:sub(2) else chip
+		label.TextColor3 = color or UITheme.Text
+		label.TextSize = 24
+		label.AutomaticSize = Enum.AutomaticSize.X
+		label.Size = UDim2.fromScale(0, 1)
+		label.BackgroundColor3 = UITheme.Ink
+		label.LayoutOrder = i
+		label.ZIndex = 3
+		round(label, 12)
+		local space = Instance.new("UIPadding")
+		space.PaddingLeft, space.PaddingRight = UDim.new(0, 12), UDim.new(0, 12)
+		space.Parent = label
+		label.Parent = holder
+	end
+	holder.Parent = row.Frame
+end
+
 -- One line of a window: a tilted icon, a title, small print, and maybe a progress bar and a button.
 function UIKit.Row(list: Instance, order: number, info: RowInfo): Row
 	local frame = Instance.new("Frame")
@@ -453,7 +502,7 @@ function UIKit.Row(list: Instance, order: number, info: RowInfo): Row
 
 	local reserved = 106 + (if info.Button then BUTTON_WIDTH + 28 else 16)
 	local title = UIKit.Text(frame, info.Title, 32)
-	title.Position = UDim2.new(0, 106, 0, 9)
+	title.Position = UDim2.new(0, 106, 0, if info.Sub == "" and not info.Bar then 32 else 9)
 	title.Size = UDim2.new(1, -reserved, 0, 36)
 	title.TextXAlignment = Enum.TextXAlignment.Left
 	local sub = UIKit.Text(frame, info.Sub, 25, UITheme.Muted)
@@ -464,6 +513,11 @@ function UIKit.Row(list: Instance, order: number, info: RowInfo): Row
 	sub.TextYAlignment = Enum.TextYAlignment.Top
 
 	local row: Row = { Frame = frame, Icon = icon, Title = title, Sub = sub }
+	sub:GetPropertyChangedSignal("Text"):Connect(function() -- without small print the title sits in the middle
+		if not info.Bar and not frame:FindFirstChild("Chips") then
+			title.Position = UDim2.new(0, 106, 0, if sub.Text == "" then 32 else 9)
+		end
+	end)
 	if info.Bar then
 		local bar = Instance.new("Frame")
 		bar.Position = UDim2.new(0, 106, 0, 72)
@@ -518,7 +572,7 @@ function UIKit.GoalRow(list: Instance, order: number, goal: any): (any) -> boole
 	return function(data: any): boolean
 		local ready = Goals.IsReady(data, goal)
 		local claimed = Goals.Claimed(data, goal)[goal.Id] == true
-		row.Sub.Text = (if goal.Paid then "Season Pass: " else "Reward: ") .. Rewards.Text(data, goal.Reward)
+		row.Sub.Text = (if goal.Paid then "🎟️ " else "🎁 ") .. Rewards.Text(data, goal.Reward)
 		UIKit.SetBar(row, Goals.Progress(data, goal), goal.Count)
 		UIKit.SetButton(row, if claimed then "DONE" elseif ready then "CLAIM!" elseif goal.Paid and not data.Passes.Season then "🔒 PASS" else "NOT YET", if ready then "Go" else "Off")
 		return ready

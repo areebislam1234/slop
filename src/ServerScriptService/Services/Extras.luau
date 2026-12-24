@@ -8,6 +8,7 @@ local BugGame = require(Shared.BugGame)
 local BuildStats = require(Shared.BuildStats)
 local Cards = require(Shared.Cards)
 local Daily = require(Shared.Daily)
+local Desk = require(Shared.Desk)
 local Drops = require(Shared.Drops)
 local Events = require(Shared.Events)
 local Fans = require(Shared.Fans)
@@ -33,8 +34,6 @@ export type Extra = { Drop: Drop?, Combo: number, FiveStar: boolean, NewReview: 
 local STAR_REWARD: Rewards.Reward = { Builds = 1 } -- for the visitor and for the owner of the office
 local STARS_GIVEN_PAID = 5 -- a day; more stars still count, they just don't pay
 local STARS_GOT_PAID = 10
-local SECRETS = { Duck = true, Mug = true, Plant = true }
-local SECRET_REWARD: Rewards.Reward = { Builds = 1 }
 -- Written without spaces, in capitals. Each works once per player.
 local CODES: { [string]: Rewards.Reward } = {
 	BEEPBOOP = { BoostBuilds = 5 },
@@ -526,15 +525,18 @@ function Extras.UseCode(data: Data, text: unknown, rng: Random): Result
 	return { Ok = true, Reward = give(data, reward, rng) }
 end
 
-function Extras.FindSecret(data: Data, name: unknown, rng: Random): Result
-	if typeof(name) ~= "string" or not SECRETS[name] then
-		return no("UnknownSecret")
+-- The player played with something on the desk.
+function Extras.UseDesk(data: Data, id: unknown, now: number, rng: Random): Result
+	local item = Desk.Find(id)
+	if not item then
+		return no("UnknownItem")
+	elseif Desk.ReadyIn(data.GiftTimes, item, now) > 0 then
+		return no("NotReady")
 	end
-	if data.Secrets[name] then
-		return no("AlreadyFound")
-	end
-	data.Secrets[name] = true
-	return { Ok = true, Reward = give(data, SECRET_REWARD, rng) }
+	Extras.Roll(data, now)
+	data.GiftTimes["Desk" .. item.Id] = now
+	Extras.Count(data, "Desk")
+	return { Ok = true, Reward = give(data, item.Reward, rng) }
 end
 
 return table.freeze(Extras)

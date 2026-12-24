@@ -27,7 +27,7 @@ The server decides everything. The client only sends a card Id and shows what co
 | OfficeAction | RemoteFunction | client to server | `action: string, userId: number?`: `List`; `Star` (the owner's UserId) | `List`: `{ Ok, Offices: { Office } }`. `Star`: `Result` (`OwnOffice`, `AlreadyStarred`, `NotHere`). Also `NotReady`, `TooFast`, `UnknownAction` |
 | StartParty | RemoteFunction | client to server | nothing. Owners only | `{ Ok, Reason?, AllServers? }` (`TooFast`, `NotHost`, `AlreadyOn`) |
 | UseCode | RemoteFunction | client to server | `code: string` | `Result` |
-| FindSecret | RemoteFunction | client to server | `name: string` (`Duck`, `Mug`, `Plant`) | `Result` |
+| UseDesk | RemoteFunction | client to server | `id: string` from `Shared.Desk` (`Pet`, `Rocket`, `Coffee`, `Cookie`, `Plant`, `Duck`, `Lamp`). It replaced `FindSecret` | `Result` |
 | ChoosePath | RemoteFunction | client to server | `pathId: string` (`Fast`, `Craft`, `Viral`) | `Result` (`UnknownPath`, `TooEarly`, `AlreadyChosen`, `TooSoon`) |
 | SetExpert | RemoteFunction | client to server | `on: boolean`. Harder mini-games, from the next build on | `Result` (`BadValue`, `TooEarly`) |
 | GetLeaders | RemoteFunction | client to server | `board: string` (`CoinsEarned`, `BuildsDone`, `Rebirths`, `ExpertBest`) | `{ { UserId, Name, Score } }`, or nil |
@@ -128,8 +128,9 @@ StartTime and EndTime use `workspace:GetServerTimeNow()`. Compare them with that
 | Updates | What's new, newest first: `{ Name, Code, Reward, Lines }`. Add one at the top with every update. Its code works by itself |
 | Fans | Replies, fix-its, customer stories, star boost and mastery numbers |
 | Looks | City and mug looks |
-| Products | Everything sold for Robux, and the badge ids. A product has `Coins` (VibeCoin pack), `BoostSeconds`, `PartySeconds` (server party) or `KeepTickets`. A pass can bring a pet (`PetId`). `Text` only says what you get; the price is only on the button |
-| UIKit | Client only. Rows, buttons and sections for windows, `OnData`, `Ask`, `Celebrate`, `News`. Feedback: `Refuse(reason, price?)` for anything that didn't work, `Win(text, gui?)` for anything gained, `Burst(gui?)` for stars. Every new action must use one of them. `Springy(button, piece?, whole?)` gives a button its squish and spring: every new button must use it (`Kit.Button` already does). For controllers: `OnController`, `ButtonIcon`, `Rumble` |
+| Desk | The 7 things on the desk with a key: `List` (`Id`, `Key`, `Emoji`, `Reward`), `Find(id)`, `ReadyIn(giftTimes, item, now)`, `WaitSeconds` (10 min). The timer is `Data.GiftTimes["Desk" .. Id]`. The tricks are in `StarterPlayerScripts > DeskKeys`. Phones tap the thing, controllers press Y. Keep W, A, S, D, Space and numbers free for the mini-games |
+| Products | Everything sold for Robux, and the badge ids. A product has `Coins` (VibeCoin pack), `BoostSeconds`, `PartySeconds` (server party) or `KeepTickets`. A pass can bring a pet (`PetId`). `Chips` are the short tags that say what you get; the price is only on the button |
+| UIKit | Client only. Rows, buttons and sections for windows, `OnData`, `Ask`, `Celebrate`, `News`. Feedback: `Refuse(reason, price?)` for anything that didn't work, `Win(text, gui?)` for anything gained, `Burst(gui?)` for stars. Show, don't tell: use `Chips(row, { "+⏱️ -25%" })` instead of a sentence (`+` green, `-` red, `*` gold, at most three). Every new action must use one of them. `Springy(button, piece?, whole?)` gives a button its squish and spring: every new button must use it (`Kit.Button` already does). For controllers: `OnController`, `ButtonIcon`, `Rumble` |
 | UITheme | HUD colors, `Button(kind)` and `Header(kind)` gradients. See design/ui-style.md. |
 
 - `ReplicatedStorage > Modules > CardConfig` is the original content draft. The game reads `Shared > Cards` and `Shared > Reviews`, so edit those. Only its `DevReplies` (6 preset replies, for Phase 2) are not in Shared yet.
@@ -203,7 +204,7 @@ StartTime and EndTime use `workspace:GetServerTimeNow()`. Compare them with that
 | Looks, EquippedLooks | {}, `{ City, Mug }` | Owned and worn looks |
 | StartupName | `""` | The startup name the player typed. Always send it through the text filter before anyone sees it |
 | Title | `""` | Id of the title the player wears (goals of kind `Title`), or `""` |
-| CodesUsed, Secrets | {} | Each pays once |
+| CodesUsed | {} | Each pays once |
 | Premium, Passes | false, {} | Checked with Roblox on every join. `Premium` is true with Roblox Plus (`HasRobloxSubscription`) or the older Roblox Premium |
 | PassGifts | {} | One-time pass contents already given |
 | ProcessedReceipts | {} | Last 100 purchase ids, so nothing is delivered twice |
@@ -490,7 +491,7 @@ All numbers are drafts. A new window needs only a Frame named `<Name>Window` wit
 
 ### Long-run goals
 - Season: 30 steps, step n needs `5 * n * (n + 1)` apps. Looks at 10, 20 and 30. The window shows 10 steps at a time.
-- Weekly quests: the first is always there, 4 of the other 9 change every week (`Goals.WeeklyNow`). Daily: 3 of 14.
+- Weekly quests: the first is always there, 4 of the other 9 change every week (`Goals.WeeklyNow`). Daily: 3 of 15.
 - First visit: the third prompt is golden, and the fifth app is Shiny if the player has none yet. Free only.
 
 ### Big moments

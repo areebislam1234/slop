@@ -1,6 +1,6 @@
 --!strict
 -- Fills in the Shop, Passes and Looks windows. Robux prices come from Roblox; a product without an Id can't be bought yet.
--- Each line says what you get, in a few words. The price is only on the button.
+-- Show, don't tell: a name and a few chips. The price is only on the button.
 local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -58,15 +58,14 @@ end
 
 -- Shop: VibeCoin packs, boost time, then codes
 Kit.Section(shopList, "VIBECOIN PACKS", 0)
-Kit.Section(shopList, "2X COINS (only runs while you play)", 20)
+Kit.Section(shopList, "2X COINS (while you play)", 20)
 Kit.Section(shopList, "SPECIAL", 30)
 for i, product in Products.Products do
 	local isBest = product.Tag == "BEST VALUE"
-	local title = product.Name .. (if isBest then "  ★ BEST VALUE" elseif product.Tag then "  •  " .. product.Tag else "")
 	local row = Kit.Row(shopList, if product.Coins then i elseif product.BoostSeconds then 20 + i else 30 + i, {
 		Icon = product.Icon,
-		Title = title,
-		Sub = product.Text,
+		Title = product.Name,
+		Sub = "",
 		Tint = if isBest then UITheme.Header("Reward") else UITheme.Button("Reward"),
 		Button = function()
 			if product.KeepTickets then
@@ -78,6 +77,11 @@ for i, product in Products.Products do
 			end
 		end,
 	})
+	local chips = table.clone(product.Chips)
+	if product.Tag then
+		table.insert(chips, "*★ " .. product.Tag)
+	end
+	Kit.Chips(row, chips)
 	if isBest then
 		highlightRow(row, "Best")
 	end
@@ -94,7 +98,7 @@ for i, product in Products.Products do
 	end
 end
 
-Kit.Section(shopList, "GOT A CODE?", 60)
+Kit.Section(shopList, "CODE", 60)
 do
 	local box = Instance.new("TextBox")
 	local busy = false
@@ -112,11 +116,11 @@ do
 	end })
 	Kit.SetButton(row, "USE", "Go")
 	row.Sub.Visible = false
-	box.Position = row.Title.Position + UDim2.fromOffset(0, 9)
+	box.Position = UDim2.fromOffset(106, 18)
 	box.Size = UDim2.new(1, -350, 0, 68)
 	box.BackgroundColor3 = UITheme.Ink
 	box.TextColor3 = UITheme.Text
-	box.PlaceholderText = "Type it here"
+	box.PlaceholderText = "..."
 	box.Text = ""
 	box.TextSize = 32
 	box.FontFace = UITheme.Font
@@ -133,7 +137,7 @@ do
 	local row = Kit.Row(passList, 0, {
 		Icon = "👑",
 		Title = "Roblox Plus",
-		Sub = "15% more coins, 15% faster builds and the Golden City",
+		Sub = "",
 		Tint = UITheme.Button("Reward"),
 		Button = function()
 			if not Kit.Data().Premium then
@@ -141,6 +145,7 @@ do
 			end
 		end,
 	})
+	Kit.Chips(row, { "+💰 +15%", "+⏱️ -15%", "🏆 Golden City" })
 	highlightRow(row, "Good")
 	table.insert(refreshers, function(data)
 		Kit.SetButton(row, if data.Premium then "ACTIVE" else "LOOK", if data.Premium then "Off" else "Go")
@@ -151,12 +156,11 @@ for i, pass in Products.Passes do
 	local price = pass.Price .. " R$"
 	local isBundle = pass.Key == "Pro" or pass.Key == "Max" or pass.Key == "Starter"
 	local isBestPass = pass.Key == "Pro" -- the most apps for the price
-	local title = pass.Name .. (if isBestPass then "  ★ BEST VALUE" else "")
 
 	local row = Kit.Row(passList, i, {
 		Icon = pass.Icon,
-		Title = title,
-		Sub = pass.Text,
+		Title = pass.Name,
+		Sub = "",
 		Tint = if isBestPass or pass.Key == "Max" then UITheme.Header("Reward") elseif isBundle then UITheme.Button("Reward") else nil,
 		Button = function()
 			if Kit.Data().Passes[pass.Key] then
@@ -168,6 +172,11 @@ for i, pass in Products.Passes do
 			end
 		end,
 	})
+	local chips = table.clone(pass.Chips)
+	if isBestPass then
+		table.insert(chips, "*★ BEST VALUE")
+	end
+	Kit.Chips(row, chips)
 	if isBestPass or pass.Key == "Max" then
 		highlightRow(row, "Best")
 	elseif pass.Key == "Starter" then
@@ -213,7 +222,7 @@ for i, look in Looks.List do
 					Kit.Play("ButtonClick")
 					Kit.News(string.format("%s %s is on!", look.Icon, look.Name))
 				else
-					Kit.Win(string.format("%s %s IS YOURS! It's on now.", look.Icon, look.Name:upper()), row.Frame)
+					Kit.Win(string.format("%s %s IS YOURS!", look.Icon, look.Name:upper()), row.Frame)
 				end
 			end
 		end,
@@ -221,7 +230,7 @@ for i, look in Looks.List do
 	table.insert(refreshers, function(data)
 		local owned = Looks.Owns(data, look)
 		local on = data.EquippedLooks[look.Kind] == look.Id
-		row.Sub.Text = if owned then "It's yours" elseif look.From then "Earn it: " .. look.From else "Costs VibeCoin"
+		Kit.Chips(row, if look.From and not owned then { look.From } else {})
 		if on then
 			Kit.SetButton(row, "ON", "Off")
 		elseif owned then

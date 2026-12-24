@@ -17,9 +17,9 @@ local body = hud:WaitForChild("UpgradesWindow"):WaitForChild("Body")
 local readyDot = hud:WaitForChild("SideLeft"):WaitForChild("UpgradesButton"):WaitForChild("ReadyDot") :: Frame
 
 local WHAT_IT_DOES: { [string]: string } = {
-	BuildSpeed = "Build time",
-	CoinMult = "Coins per build",
-	DeskTier = "My Apps income",
+	BuildSpeed = "⏱️",
+	CoinMult = "💰",
+	DeskTier = "📱",
 }
 
 local function formatPrice(amount: number): string
@@ -48,7 +48,7 @@ local function refresh(data: any)
 			effect ..= " > " .. Upgrades.Effect(upgrade.Id, level + 1)
 		end
 		(card:WaitForChild("NameLabel") :: TextLabel).Text = if upgrade.Id == "DeskTier" then Upgrades.DeskName(level) else upgrade.Name;
-		(card:WaitForChild("PerkLabel") :: TextLabel).Text = WHAT_IT_DOES[upgrade.Id] .. "\n" .. effect;
+		(card:WaitForChild("PerkLabel") :: TextLabel).Text = WHAT_IT_DOES[upgrade.Id] .. " " .. effect;
 		(bar:WaitForChild("Amount") :: TextLabel).Text = level .. " / " .. upgrade.MaxLevel
 		TweenService:Create(bar:WaitForChild("Fill") :: Frame, TweenInfo.new(0.3), { Size = UDim2.fromScale(level / upgrade.MaxLevel, 1) }):Play();
 		(strip:WaitForChild("ActionLabel") :: TextLabel).Text = if maxed then "MAX" else formatPrice(Upgrades.Cost(upgrade.Id, level));
@@ -72,7 +72,7 @@ for _, upgrade in Upgrades.List do
 		local bought = ok and result.Ok
 		if bought then
 			local name = if upgrade.Id == "DeskTier" then Upgrades.DeskName(level + 1) else string.format("%s LEVEL %d", upgrade.Name, level + 1)
-			Kit.Win(string.format("⬆️ %s! %s: %s", name, WHAT_IT_DOES[upgrade.Id], Upgrades.Effect(upgrade.Id, level + 1)), card)
+			Kit.Win(string.format("⬆️ %s! %s %s", name, WHAT_IT_DOES[upgrade.Id], Upgrades.Effect(upgrade.Id, level + 1)), card)
 		else
 			Kit.Refuse(if ok then result.Reason else nil, if level < upgrade.MaxLevel then Upgrades.Cost(upgrade.Id, level) else nil)
 		end

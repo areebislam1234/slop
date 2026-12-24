@@ -68,6 +68,7 @@ local daily = {
 	goal("Daily", "DQ12", "GreatPlug", 1, "Great score in PLUG IT IN", { Builds = 4 }),
 	goal("Daily", "DQ13", "FiveStar", 2, "Get 2 five-star reviews", { BoostBuilds = 3 }),
 	goal("Daily", "DQ14", "Build", 20, "Ship 20 apps", { Builds = 6 }),
+	goal("Daily", "DQ15", "Desk", 5, "Play with 5 things on your desk", { Builds = 3 }),
 }
 local weekly = {
 	goal("Weekly", "WQ01", "Build", 50, "Ship 50 apps", { Builds = 15 }),
@@ -134,7 +135,7 @@ for _, set in {
 			icons ..= if card.Id == cardId then card.Icon else ""
 		end
 	end
-	local item = goal("Collection", "CO_" .. set.Id, "Collection", #set.Cards, set.Name .. ": " .. icons .. " as Rainbow", { LookId = set.Id, Builds = 100 })
+	local item = goal("Collection", "CO_" .. set.Id, "Collection", #set.Cards, set.Name .. ": 🌈 " .. icons, { LookId = set.Id, Builds = 100 })
 	item.Cards = set.Cards
 	table.insert(collections, item)
 end

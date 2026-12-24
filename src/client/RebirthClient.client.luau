@@ -71,17 +71,17 @@ local function refresh()
 	confirming = confirming and ready
 	tokensLabel.Text = tokens(data.RebirthTokens)
 	multLabel.Text = string.format("ALL COINS x%d > x%d", Rebirths.CoinMult(data.Rebirths), Rebirths.CoinMult(data.Rebirths + 1))
-	rewardLabel.Text = string.format("+1 Rebirth Token and the %s monitor", Rebirths.MonitorSkin(data.Rebirths + 1).Name)
+	rewardLabel.Text = string.format("+1 Token  •  %s monitor", Rebirths.MonitorSkin(data.Rebirths + 1).Name)
 	if data.Rebirths + 1 == Swarm.RebirthsNeeded then
-		rewardLabel.Text ..= " + AGENT SWARM!"
+		rewardLabel.Text ..= "  •  🤖 AGENT SWARM!"
 	elseif data.Rebirths < Swarm.RebirthsNeeded then
-		rewardLabel.Text ..= string.format(" (Rebirth %d: Agent Swarm!)", Swarm.RebirthsNeeded)
+		rewardLabel.Text ..= string.format("  •  🔒 Agent Swarm at %d", Swarm.RebirthsNeeded)
 	else
 		local office = nextOffice(data.Rebirths)
 		if office and office.Rebirths == data.Rebirths + 1 then
-			rewardLabel.Text ..= " + " .. office.Name:upper() .. "!"
+			rewardLabel.Text ..= "  •  " .. office.Icon .. " " .. office.Name:upper() .. "!"
 		elseif office then
-			rewardLabel.Text ..= string.format(" (Rebirth %d: %s!)", office.Rebirths :: number, office.Name)
+			rewardLabel.Text ..= string.format("  •  🔒 %s at %d", office.Name, office.Rebirths :: number)
 		end
 	end
 	rebirthText.Text = if confirming then "SURE? TAP AGAIN!" elseif ready then "REBIRTH NOW!" elseif cost >= 1e9 then string.format("NEED %gB VIBECOIN", cost / 1e9) elseif cost >= 1e6 then string.format("NEED %gM VIBECOIN", cost / 1e6) else string.format("NEED %gK VIBECOIN", cost / 1e3)

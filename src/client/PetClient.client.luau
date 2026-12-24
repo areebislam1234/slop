@@ -254,6 +254,11 @@ local function applyData(data: any)
 	refreshCards()
 end
 
+hud:GetAttributeChangedSignal("PetTouched"):Connect(function() -- a high five from the player (DeskKeys)
+	wideEyeUntil = os.clock() + WIDE_EYE_SECONDS
+	cheer()
+end)
+
 -- On a visit, that office's pet floats here and says hello (set by OfficesClient).
 hud:GetAttributeChangedSignal("VisitPet"):Connect(function()
 	local id = hud:GetAttribute("VisitPet") or equipped

@@ -83,7 +83,6 @@ export type Data = {
 	CodesUsed: { [string]: boolean },
 	ShinyApps: { [string]: number }, -- copies of each app; see Shared.Versions
 	RainbowApps: { [string]: number },
-	Secrets: { [string]: boolean }, -- hidden things found on the desk
 	TutorialDone: boolean, -- finished or skipped
 	InvitedBy: number, -- UserId of the friend who brought this player, or 0
 	InviteDone: boolean, -- got the reward for being invited
@@ -170,7 +169,6 @@ function Profile.New(): Data
 		Title = "",
 		StartupName = "",
 		CodesUsed = {},
-		Secrets = {},
 		TutorialDone = false,
 		InvitedBy = 0,
 		InviteDone = false,

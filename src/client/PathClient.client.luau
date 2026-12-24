@@ -38,7 +38,7 @@ for i, path in Paths.List do
 	pathRows[path.Id] = Kit.Row(pathList, i, {
 		Icon = path.Icon,
 		Title = path.Name,
-		Sub = path.Text .. " " .. path.For .. ".",
+		Sub = "",
 		Tint = UITheme.Button("Reward"),
 		Button = function()
 			if Kit.Data().Path == path.Id then
@@ -50,12 +50,28 @@ for i, path in Paths.List do
 		end,
 	})
 end
-Kit.Section(pathList, "FEELING BRAVE?", 10)
+-- What a path changes, as chips: 1.25 is "+25%". lessIsGood: for time.
+local function change(icon: string, mult: number, lessIsGood: boolean?): string
+	return string.format("%s%s %+d%%", if (mult < 1) == (lessIsGood == true) then "+" else "-", icon, math.round((mult - 1) * 100))
+end
+for _, path in Paths.List do
+	local chips = {}
+	if path.TimeMult ~= 1 then
+		table.insert(chips, change("⏱️", path.TimeMult, true))
+	end
+	if path.StarMult ~= 1 then
+		table.insert(chips, string.format("+⭐ x%d", path.StarMult))
+	end
+	table.insert(chips, change("💰", path.PayMult))
+	table.insert(chips, path.For)
+	Kit.Chips(pathRows[path.Id], chips)
+end
+Kit.Section(pathList, "EXPERT", 10)
 local bonus = GameConfig.SkillBonusMax * 100
 local expertRow = Kit.Row(pathList, 11, {
 	Icon = "🎯",
 	Title = "Expert mini-games",
-	Sub = string.format("Faster games and tighter timing, but up to +%d%% coins instead of +%d%%.", bonus * BugGame.ExpertBonusMult, bonus),
+	Sub = "",
 	Button = function()
 		local on = not Kit.Data().Expert
 		if ask("SetExpert", on) then
@@ -64,17 +80,18 @@ local expertRow = Kit.Row(pathList, 11, {
 		end
 	end,
 })
-local rankRow = Kit.Row(pathList, 12, { Icon = "🏅", Title = "", Sub = "", Tint = UITheme.Button("Reward") })
+Kit.Chips(expertRow, { "-🔥 Harder", string.format("+💰 up to +%d%%", bonus * BugGame.ExpertBonusMult) })
+local rankRow = Kit.Row(pathList, 12, { Icon = "🏅", Title = "", Sub = "", Bar = true, Tint = UITheme.Button("Reward") })
 local runRow = Kit.Row(pathList, 13, { Icon = "🔥", Title = "", Sub = "" })
 
 local function refreshPaths(data: any)
 	local open = data.BuildsDone >= Paths.BuildsNeeded
 	local canSwitch = data.Path == "" or Daily.Today(os.time()) > data.PathDay
 	pathTop.Text = if not open
-		then string.format("Ship %d apps to open this: %d / %d", Paths.BuildsNeeded, data.BuildsDone, Paths.BuildsNeeded)
-		elseif data.Path == "" then "How do you run your startup? Pick one, it's free!"
-		elseif canSwitch then "Your path. You can switch once a day."
-		else "You switched today. You can switch again tomorrow."
+		then string.format("🔒 SHIP APPS: %d / %d", data.BuildsDone, Paths.BuildsNeeded)
+		elseif data.Path == "" then "PICK ONE, IT'S FREE!"
+		elseif canSwitch then "YOUR PATH"
+		else "YOUR PATH  🔒 until tomorrow"
 	for id, row in pathRows do
 		if not open then
 			Kit.SetButton(row, "🔒", "Off")
@@ -87,22 +104,23 @@ local function refreshPaths(data: any)
 	Kit.SetButton(expertRow, if not open then "🔒" elseif data.Expert then "ON" else "OFF", if open and data.Expert then "Go" else "Off")
 	local points = data.TotalCounts.ExpertPoints or 0
 	local rank = Ranks.At(points)
-	rankRow.Title.Text = string.format("%s Rank: %s", Ranks.Icon(rank), Ranks.Name(rank))
-	rankRow.Sub.Text = if rank == Ranks.Count
-		then "The top of the ladder. Wow!"
-		else string.format("%s / %s points to %s", Rewards.Short(points), Rewards.Short(Ranks.Needs(rank + 1)), Ranks.Name(rank + 1))
-	runRow.Title.Text = string.format("Streak: %s   Best: %s", Rewards.Short(data.ExpertRun), Rewards.Short(data.ExpertBest))
-	runRow.Sub.Text = string.format("Great games in a row. Each is worth %dx points now.", Ranks.StreakMult(data.ExpertRun))
+	local top = rank == Ranks.Count
+	rankRow.Icon.Text = if rank == 0 then "🏅" else Ranks.Icon(rank)
+	rankRow.Title.Text = Ranks.Name(rank)
+	rankRow.Sub.Text = if top then "👑 TOP RANK!" else string.format("> %s %s", Ranks.Icon(rank + 1), Ranks.Name(rank + 1))
+	Kit.SetBar(rankRow, points, Ranks.Needs(math.min(rank + 1, Ranks.Count)))
+	runRow.Title.Text = "Streak " .. Rewards.Short(data.ExpertRun)
+	Kit.Chips(runRow, { "🏆 Best " .. Rewards.Short(data.ExpertBest), string.format("+🏅 x%d points", Ranks.StreakMult(data.ExpertRun)) })
 	hud:SetAttribute("ReadyPath", open and data.Path == "")
 end
 
 -- STATS
-Kit.Section(statList, "RARE COLLECTIONS", 0)
+Kit.Section(statList, "COLLECTIONS", 0)
 local goalRows = {}
 for i, goal in Goals.Lists.Collection do
 	table.insert(goalRows, Kit.GoalRow(statList, i, goal))
 end
-Kit.Section(statList, "YOUR STORY SO FAR", 100)
+Kit.Section(statList, "YOUR STATS", 100)
 
 local function counted(list: { [string]: any }): number
 	local count = 0
@@ -115,35 +133,35 @@ local function counted(list: { [string]: any }): number
 end
 
 local short = Rewards.Short
--- { icon, big line, small print }
-local STATS: { { Icon: string, Text: (any) -> (string, string) } } = {
+-- { icon, big line, chips }
+local STATS: { { Icon: string, Text: (any) -> (string, { string }) } } = {
 	{ Icon = "📱", Text = function(data)
-		return short(data.BuildsDone) .. " apps shipped", string.format("%d of %d different ones", counted(data.AppsShipped), #Cards)
+		return short(data.BuildsDone) .. " apps", { string.format("📖 %d / %d", counted(data.AppsShipped), #Cards) }
 	end },
 	{ Icon = "💰", Text = function(data)
-		return short(data.CoinsEarned) .. " VibeCoin earned", "Best single build: " .. short(data.BestPayout)
+		return short(data.CoinsEarned) .. " VibeCoin", { "🏆 Best " .. short(data.BestPayout) }
 	end },
 	{ Icon = "🌈", Text = function(data)
-		return string.format("%d Rainbow and %d Shiny apps", counted(data.RainbowApps), counted(data.ShinyApps)), string.format("Different ones, out of %d each", #Cards)
+		return "Special apps", { string.format("🌈 %d / %d", counted(data.RainbowApps), #Cards), string.format("✨ %d / %d", counted(data.ShinyApps), #Cards) }
 	end },
 	{ Icon = "⭐", Text = function(data)
-		return short(data.TotalCounts.FiveStar or 0) .. " five-star reviews", string.format("%d different reviews, %s replies", counted(data.ReviewsSeen), short(data.TotalCounts.Reply or 0))
+		return short(data.TotalCounts.FiveStar or 0) .. " five-stars", { "📖 " .. counted(data.ReviewsSeen) .. " reviews", "💬 " .. short(data.TotalCounts.Reply or 0) }
 	end },
 	{ Icon = "🐞", Text = function(data)
-		return short(data.TotalCounts.PerfectBugs or 0) .. " great mini-game scores", short(data.TotalCounts.ExpertGreat or 0) .. " of them in expert mode"
+		return short(data.TotalCounts.PerfectBugs or 0) .. " great scores", { "🎯 " .. short(data.TotalCounts.ExpertGreat or 0) .. " expert" }
 	end },
 	{ Icon = "💎", Text = function(data)
-		return string.format("Rebirth %d", data.Rebirths), string.format("Coins x%d", data.Rebirths + 1)
+		return string.format("Rebirth %d", data.Rebirths), { string.format("+💰 x%d", data.Rebirths + 1) }
 	end },
 	{ Icon = "🧭", Text = function(data)
 		local parts = {}
 		for _, path in Paths.List do
 			table.insert(parts, path.Icon .. " " .. short(data.TotalCounts["Path" .. path.Id] or 0))
 		end
-		return Paths.Get(data.Path).Name, "Apps shipped on each path: " .. table.concat(parts, "  ")
+		return Paths.Get(data.Path).Name, parts
 	end },
 	{ Icon = "⏰", Text = function(data)
-		return string.format("%d h %d min played", data.PlaySeconds // 3600, data.PlaySeconds % 3600 // 60), string.format("%d daily rewards claimed.", data.StreakDay)
+		return string.format("%dh %dm", data.PlaySeconds // 3600, data.PlaySeconds % 3600 // 60), { string.format("📅 %d days", data.StreakDay) }
 	end },
 }
 local statRows: { Kit.Row } = {}
@@ -158,7 +176,9 @@ local function refreshStats(data: any)
 	end
 	hud:SetAttribute("ReadyStats", ready)
 	for i, stat in STATS do
-		statRows[i].Title.Text, statRows[i].Sub.Text = stat.Text(data)
+		local title, chips = stat.Text(data)
+		statRows[i].Title.Text = title
+		Kit.Chips(statRows[i], chips)
 	end
 end
 

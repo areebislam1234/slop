@@ -432,8 +432,8 @@ local actions: { [string]: (PlayerData.Data, unknown) -> Extras.Result } = {
 	UseCode = function(data, code)
 		return Extras.UseCode(data, code, rng)
 	end,
-	FindSecret = function(data, name)
-		return Extras.FindSecret(data, name, rng)
+	UseDesk = function(data, id)
+		return Extras.UseDesk(data, id, os.time(), rng)
 	end,
 	FinishTutorial = function(data)
 		data.TutorialDone = true

@@ -25,6 +25,7 @@ local BuildStats = require(ReplicatedStorage.Shared.BuildStats)
 local Daily = require(ReplicatedStorage.Shared.Daily)
 local Drops = require(ReplicatedStorage.Shared.Drops)
 local Fans = require(ReplicatedStorage.Shared.Fans)
+local Desk = require(ReplicatedStorage.Shared.Desk)
 local Paths = require(ReplicatedStorage.Shared.Paths)
 local Products = require(ReplicatedStorage.Shared.Products)
 local Rebirths = require(ReplicatedStorage.Shared.Rebirths)
@@ -504,8 +505,20 @@ tests["Looks, codes and secrets can't be cheated"]  = function()
 	assert(Extras.UseLook(data, "Midnight").Ok and data.VibeCoin == 5_000)
 	assert(Extras.UseCode(data, " beep boop ", rng).Ok and data.BoostBuilds == 5)
 	assert(Extras.UseCode(data, "BEEPBOOP", rng).Reason == "AlreadyUsed" and Extras.UseCode(data, {}, rng).Reason == "UnknownCode")
-	assert(Extras.FindSecret(data, "Duck", rng).Ok and not Extras.FindSecret(data, "Duck", rng).Ok)
-	assert(not Extras.FindSecret(data, "Vault", rng).Ok)
+	-- the things on the desk pay once every few minutes
+	local mine = data.VibeCoin
+	assert(Extras.UseDesk(data, "Duck", NOW, rng).Ok and data.VibeCoin > mine and data.DayCounts.Desk == 1)
+	mine = data.VibeCoin
+	assert(Extras.UseDesk(data, "Duck", NOW + Desk.WaitSeconds - 1, rng).Reason == "NotReady" and data.VibeCoin == mine)
+	assert(Extras.UseDesk(data, "Duck", NOW + Desk.WaitSeconds, rng).Ok)
+	for _, bad in { "Vault", "", 5, {} } :: { any } do
+		assert(Extras.UseDesk(data, bad, NOW, rng).Reason == "UnknownItem")
+	end
+	local letters: { [string]: boolean } = {}
+	for _, item in Desk.List do
+		assert(not letters[item.Key] and not ("WASD"):find(item.Key), item.Id)
+		letters[item.Key] = true
+	end
 end
 
 tests["A Robux purchase is delivered exactly once, and pass contents survive a rebirth"] = function()

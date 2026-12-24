@@ -1,5 +1,5 @@
 --!strict
--- The parts around the windows: tabs, the news banner, side buttons, the pity counter, and secrets on the desk. Show only.
+-- The parts around the windows: tabs, the news banner, side buttons and the pity counter. Show only.
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -97,79 +97,3 @@ local function refreshHeader()
 end
 header:WaitForChild("SwarmButton"):GetPropertyChangedSignal("Visible"):Connect(refreshHeader)
 Kit.OnData(refreshHeader)
-
--- Secrets: tapping things on the desk. The first tap on each pays a little; after that they just wiggle.
--- A controller can't point at them, so there Y pokes the next one.
-local SECRETS = { DuckBody = "Duck", DuckHead = "Duck", Mug = "Mug", Coffee = "Mug", Leaf = "Plant", Pot = "Plant" }
-local POKES = { "DuckBody", "Mug", "Pot" }
-local pokes = 0
-local wiggling = false
-
-local function poke(target: BasePart, secret: string)
-	Kit.Play("ButtonClick")
-	if not GuiService.ReducedMotionEnabled then
-		wiggling = true
-		local rest = target.CFrame
-		local wiggle = TweenService:Create(target, TweenInfo.new(0.09, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, 3, true), { CFrame = rest * CFrame.Angles(0, 0, 0.18) })
-		-- The pretty parts around it (DeskDecor) move along.
-		local props = workspace:FindFirstChild("DeskProps")
-		local pretty = props and props:FindFirstChild(secret) :: Model?
-		local home = if pretty then pretty:GetPivot() else rest
-		local follow = target:GetPropertyChangedSignal("CFrame"):Connect(function()
-			if pretty then
-				pretty:PivotTo(target.CFrame * rest:Inverse() * home)
-			end
-		end)
-		wiggle:Play()
-		wiggle.Completed:Wait()
-		target.CFrame = rest
-		follow:Disconnect()
-		if pretty then
-			pretty:PivotTo(home)
-		end
-		wiggling = false
-	end
-	local data = Kit.Data()
-	if data and not data.Secrets[secret] then
-		local result = Kit.Ask("FindSecret", secret)
-		if result then
-			Kit.Celebrate(result.Reward)
-			Kit.News(string.format("🔎 SECRET! You found the %s!", secret:lower()))
-		end
-	end
-end
-
-UserInputService.InputBegan:Connect(function(input, handled)
-	local yButton = input.KeyCode == Enum.KeyCode.ButtonY and not GuiService.MenuIsOpen and not hud.BugPanel.Visible and (hud:GetAttribute("WindowOpen") or "") == ""
-	if not yButton and (handled or (input.UserInputType ~= Enum.UserInputType.MouseButton1 and input.UserInputType ~= Enum.UserInputType.Touch)) then
-		return
-	end
-	local screen = hud.Adornee :: BasePart?
-	local decor = screen and screen.Parent and screen.Parent:FindFirstChild("Decor")
-	if not decor or wiggling then
-		return
-	end
-	if yButton then
-		pokes += 1
-		local name = POKES[(pokes - 1) % #POKES + 1]
-		local target = decor:FindFirstChild(name)
-		if target then
-			poke(target :: BasePart, SECRETS[name])
-		end
-		return
-	end
-	local ray = workspace.CurrentCamera:ScreenPointToRay(input.Position.X, input.Position.Y)
-	for _, part in decor:GetChildren() do
-		local secret = SECRETS[part.Name]
-		if not secret then
-			continue
-		end
-		local target = part :: BasePart
-		local along = (target.Position - ray.Origin):Dot(ray.Direction)
-		if (ray.Origin + ray.Direction * along - target.Position).Magnitude > target.Size.Magnitude / 3 then
-			continue
-		end
-		poke(target, secret)
-		return
-	end
-end)
