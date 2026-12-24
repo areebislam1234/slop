@@ -315,6 +315,7 @@ Roblox does not copy StarterGui without a character, so `Main` copies everything
 - Fixed prices, never random. A pass pet is never stronger than a pet everyone can get by playing (Tests checks it), and the title for all pets doesn't need them. Passes with Id 0 can't be bought yet.
 - Every model has parts named `Tech`: the glowing face rim, metal joints and lights that make it look like a little robot. `Eye`, `Sparkle` and `Mouth` are moved by the scripts.
 - Sound: `SoundService > SFX > PetVoice`. PetClient bends it into a different cheer per pet, for every finished build and when a pet is equipped.
+- Sound: `SFX > Quack` is the desk duck (APM "Duck Squawk", Roblox's licensed library). `PlaybackRegion` cuts out just the quack.
 - Speech: `StarterPlayerScripts > PetTalk` types a line from `Shared > PetLines` into `StarterGui > PetSpeech`, with garbled babble (`SFX > PetTalk`) and a moving mouth. PetClient names the pet `workspace.DeskPet` with attributes `PetId` and `Talking`.
 - Client: `StarterPlayerScripts > PetClient`, `TycoonHUD > PetsWindow`, `TycoonHUD > SideRight > PetsButton`.
 
@@ -394,7 +395,7 @@ Played while an app builds, in `TycoonHUD > BugPanel`. `Shared > MiniGames` has 
 - If a save can't load, the player is kicked with a friendly message. They never start over by accident.
 - New data keys: add them to `Profile.New()`. Old saves get the start value. Never rename a key.
 - `ServerScriptService > Tests` checks saving and rebirth. How to run it is at the top of the script.
-- `studio-backup/*.rbxm` are copies of what lives only in Studio (screens, office, city, pets, sounds, remotes). To restore one, drag it into Studio. For pets and remotes use `PetsRemotes.rbxm`; the ones in `OfficePetsSounds.rbxm` are older.
+- `studio-backup/*.rbxm` are copies of what lives only in Studio (screens, office, city, pets, sounds, remotes). To restore one, drag it into Studio. For pets and remotes use `PetsRemotes.rbxm`, for sounds `Sounds.rbxm` (goes in SoundService); the ones in `OfficePetsSounds.rbxm` are older.
 
 ## Upgrades
 Bought with VibeCoin, one level at a time. All numbers are drafts.

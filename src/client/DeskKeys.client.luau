@@ -159,8 +159,9 @@ local TRICKS: { [string]: () -> () } = {
 		end)
 	end,
 	Duck = function()
-		sound("PetVoice", 1.15, 1.2)
-		task.delay(0.22, sound, "PetVoice", 0.95, 1.2)
+		local pitch = 0.95 + math.random() * 0.15 -- never quite the same quack
+		sound("Quack", pitch)
+		task.delay(0.28, sound, "Quack", pitch * 0.93)
 		animate("Duck", 0.9, function(t)
 			return CFrame.new(0, math.sin(t * pi) * 0.55, 0) * CFrame.Angles(0, TweenService:GetValue(t, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut) * pi * 2, 0), 1 + math.sin(t * pi) * 0.12
 		end)

@@ -14,7 +14,7 @@ Desk.List = {
 	{ Id = "Coffee", Key = "F", Word = "Sip", Emoji = "☕", Reward = { BoostBuilds = 1 } }, -- coffee makes the next build pay double
 	{ Id = "Cookie", Key = "T", Word = "Bite", Emoji = "😋", Reward = { Builds = 0.5 } },
 	{ Id = "Plant", Key = "Y", Word = "Water", Emoji = "💧", Reward = { Builds = 0.5 } },
-	{ Id = "Duck", Key = "U", Word = "Squeak", Emoji = "🎵", Reward = { Builds = 0.5 } },
+	{ Id = "Duck", Key = "U", Word = "Quack", Emoji = "🦆", Reward = { Builds = 0.5 } },
 	{ Id = "Lamp", Key = "G", Word = "Light", Emoji = "💡", Reward = { Builds = 0.5 } },
 } :: { Item }
 
