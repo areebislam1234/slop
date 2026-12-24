@@ -314,7 +314,7 @@ Played while an app builds, in `TycoonHUD > BugPanel` (`StarterPlayerScripts > B
 - `TycoonHUD > BuildShown` (BindableEvent): TycoonClient fires it with the `Build` it puts on screen.
 
 ## Rebirth
-- Costs 1M VibeCoin, then doubles each time: 1M, 2M, 4M... (draft). The button asks for a second tap.
+- Costs 150,000 VibeCoin, then doubles each time: 150K, 300K, 600K... (draft). The button asks for a second tap.
 - Gives: +1 to the coin multiplier for builds and App Income (x2, x3...), 1 Rebirth Token, and the next gemstone monitor (Topaz, Ruby, Emerald, Sapphire, Amethyst, Diamond, then repeats).
 - Keeps: pets, AppsShipped (App Income), tokens and perks, BuildsDone, and the 2 cheapest unlocks.
 - Resets: VibeCoin, all other unlocks, `Upgrades`.

@@ -87,7 +87,7 @@ local function refresh()
 			rewardLabel.Text ..= string.format(" (Rebirth %d: %s!)", office.Rebirths :: number, office.Name)
 		end
 	end
-	rebirthText.Text = if confirming then "SURE? TAP AGAIN!" elseif ready then "REBIRTH NOW!" else if cost >= 1e9 then string.format("NEED %gB VIBECOIN", cost / 1e9) else string.format("NEED %gM VIBECOIN", cost / 1e6)
+	rebirthText.Text = if confirming then "SURE? TAP AGAIN!" elseif ready then "REBIRTH NOW!" elseif cost >= 1e9 then string.format("NEED %gB VIBECOIN", cost / 1e9) elseif cost >= 1e6 then string.format("NEED %gM VIBECOIN", cost / 1e6) else string.format("NEED %gK VIBECOIN", cost / 1e3)
 	rebirthGradient.Color = UITheme.Button(if confirming then "Reward" elseif ready then "Go" else "Off")
 
 	for _, perk in Rebirths.Perks do

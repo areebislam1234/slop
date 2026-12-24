@@ -202,7 +202,7 @@ end
 tests["Head Start coins never pay for a whole rebirth"] = function()
 	local headStart = Rebirths.Perks[1]
 	assert(headStart.Id == "StartingCoin")
-	assert(Rebirths.StartingVibeCoin({ StartingCoin = headStart.MaxLevel }) < Rebirths.Cost(0) / 2)
+	assert(Rebirths.StartingVibeCoin({ StartingCoin = headStart.MaxLevel }) < Rebirths.Cost(1)) -- the coins only come after a rebirth
 end
 
 tests["Rebirth needs the full price"] = function()

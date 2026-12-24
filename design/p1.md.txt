@@ -12,7 +12,7 @@ First 3 builds never pay 0: 500, then 250–500 twice (draft), so the first unlo
 Step 2: Upgrades & Rebirth
 Upgrades: Build Speed, Coin Multiplier, 3 Desk Tiers. Numbers in contract.md (draft). A rebirth resets them.
 App slot: one build at a time. Start with 1. A press with no free slot is rejected.
-Rebirth: first at 1M VibeCoin (draft), cost rises each time.
+Rebirth: first at 150,000 VibeCoin (draft), cost rises each time.
 Each rebirth: +1 permanent multiplier (additive), +1 Rebirth Token (draft), one rebirth-exclusive cosmetic.
 Rebirth Tokens buy: starting VibeCoin bonus, starting build speed, extra starting slot.
 First 2 app unlocks stay after rebirth. Pets and App Income stay too.

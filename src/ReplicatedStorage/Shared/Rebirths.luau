@@ -11,8 +11,8 @@ export type Perk = {
 }
 export type Skin = { Name: string, Color: Color3 }
 
-local FIRST_COST = 1_000_000
-local COST_GROWTH = 2 -- 1M, 2M, 4M...
+local FIRST_COST = 150_000
+local COST_GROWTH = 2 -- 150K, 300K, 600K...
 local START_COIN_PER_LEVEL = 50_000 -- about the first 6 minutes of a new run
 local TIME_CUT_PER_LEVEL = 0.05
 
