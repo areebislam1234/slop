@@ -11,6 +11,7 @@ local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Pets = require(Shared:WaitForChild("Pets"))
+local PetView = require(Shared:WaitForChild("PetView"))
 local Products = require(Shared:WaitForChild("Products"))
 local Kit = require(Shared:WaitForChild("UIKit"))
 local UITheme = require(Shared:WaitForChild("UITheme"))
@@ -273,15 +274,7 @@ for _, pet in Pets.List do
 	(card:WaitForChild("PerkLabel") :: TextLabel).Text = pet.Perk
 
 	local view = card:WaitForChild("View") :: ViewportFrame
-	local model = petModels:WaitForChild(pet.Id):Clone() :: Model
-	model:PivotTo(CFrame.Angles(0, 0.3, 0))
-	model.Parent = view
-	local box, size = model:GetBoundingBox()
-	local camera = Instance.new("Camera")
-	camera.FieldOfView = 30
-	camera.CFrame = CFrame.lookAt(box.Position + Vector3.new(0, 0.3, -math.max(size.X, size.Y) * 2.25), box.Position)
-	camera.Parent = view
-	view.CurrentCamera = camera
+	PetView.Fill(view, pet.Id)
 
 	local busy = false
 	card.Activated:Connect(function()
