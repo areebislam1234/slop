@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Kit = require(Shared:WaitForChild("UIKit"))
 local Looks = require(Shared:WaitForChild("Looks"))
+local PetView = require(Shared:WaitForChild("PetView"))
 local Products = require(Shared:WaitForChild("Products"))
 local Rewards = require(Shared:WaitForChild("Rewards"))
 local UITheme = require(Shared:WaitForChild("UITheme"))
@@ -152,6 +153,7 @@ do
 	end)
 end
 
+local PET_TILE = ColorSequence.new(Color3.fromRGB(104, 62, 190), Color3.fromRGB(44, 24, 98)) -- dark, so the pets stand out
 for i, pass in Products.Passes do
 	local price = pass.Price .. " R$"
 	local isBundle = pass.Key == "Pro" or pass.Key == "Max" or pass.Key == "Starter"
@@ -161,7 +163,7 @@ for i, pass in Products.Passes do
 		Icon = pass.Icon,
 		Title = pass.Name,
 		Sub = "",
-		Tint = if isBestPass or pass.Key == "Max" then UITheme.Header("Reward") elseif isBundle then UITheme.Button("Reward") else nil,
+		Tint = if isBestPass or pass.Key == "Max" then UITheme.Header("Reward") elseif isBundle then UITheme.Button("Reward") elseif pass.PetId then PET_TILE else nil,
 		Button = function()
 			if Kit.Data().Passes[pass.Key] then
 				Kit.Refuse("AlreadyOwned")
@@ -172,6 +174,10 @@ for i, pass in Products.Passes do
 			end
 		end,
 	})
+	if pass.PetId then -- the real pet instead of an emoji
+		row.Icon.Visible = false
+		PetView.Show(row.Icon.Parent :: GuiObject, pass.PetId)
+	end
 	local chips = table.clone(pass.Chips)
 	if isBestPass then
 		table.insert(chips, "*★ BEST VALUE")

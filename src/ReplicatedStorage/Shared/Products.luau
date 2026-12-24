@@ -20,9 +20,9 @@ return table.freeze({
 		{ Key = "AutoCollect", Id = 0, Price = 35, Name = "Auto-Collect", Icon = "🧲", Chips = { "🎁 Opens itself" } },
 		{ Key = "AutoNext", Id = 0, Price = 25, Name = "Auto-Next", Icon = "⏩", Chips = { "⏩ Next prompts faster" } },
 		{ Key = "Season", Id = 0, Price = 99, Name = "Season Pass", Icon = "🎟️", Chips = { "🎁 2nd prize row" } },
-		{ Key = "PetFlutter", Id = 0, Price = 99, Name = "Flutter", Icon = "🦋", Chips = { "🐾 Butterfly pet" }, PetId = "Flutter" },
-		{ Key = "PetRex", Id = 0, Price = 79, Name = "Rex", Icon = "🦖", Chips = { "🐾 Dinosaur pet" }, PetId = "Rex" },
-		{ Key = "PetStarla", Id = 0, Price = 149, Name = "Starla", Icon = "🦄", Chips = { "🐾 Unicorn pet" }, PetId = "Starla" },
+		{ Key = "PetFlutter", Id = 0, Price = 99, Name = "Flutter", Icon = "🤖", Chips = { "🐾 Butterfly pet" }, PetId = "Flutter" },
+		{ Key = "PetRex", Id = 0, Price = 79, Name = "Rex", Icon = "🤖", Chips = { "🐾 Dinosaur pet" }, PetId = "Rex" },
+		{ Key = "PetStarla", Id = 0, Price = 149, Name = "Starla", Icon = "🤖", Chips = { "🐾 Unicorn pet" }, PetId = "Starla" },
 	} :: { Pass },
 	-- VibeCoin packs: fixed amounts, and a bigger pack always gives more per Robux (Tests checks it).
 	-- One Common build already pays up to 500, so the smallest pack is well above that.
