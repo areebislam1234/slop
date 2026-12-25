@@ -21,7 +21,7 @@ local List: { Look } = {
 	{ Id = "Volcano", Kind = "City", Name = "Lava City", Icon = "🌋", Colors = { hex("2b0614"), hex("8a1224"), hex("ff5a1f"), hex("ffc23d") }, Cost = 250_000_000 },
 	{ Id = "Crystal", Kind = "City", Name = "Crystal City", Icon = "🔮", Colors = { hex("2a0a5e"), hex("6a2fd6"), hex("3ad0ff"), hex("e8d8ff") }, Cost = 5_000_000_000 },
 	{ Id = "Cosmic", Kind = "City", Name = "Cosmic City", Icon = "🌠", Colors = { hex("05030f"), hex("2b0f5a"), hex("d02f9c"), hex("ffb84a") }, Cost = 60_000_000_000 },
-	{ Id = "Hologram", Kind = "City", Name = "Hologram City", Icon = "🪩", Colors = { hex("0a2a5e"), hex("1fd6d6"), hex("ff6fe0"), hex("fff6a8") }, From = "🏅 Season step 30" },
+	{ Id = "Hologram", Kind = "City", Name = "Hologram City", Icon = "💠", Colors = { hex("0a2a5e"), hex("1fd6d6"), hex("ff6fe0"), hex("fff6a8") }, From = "🏅 Season step 30" },
 	{ Id = "Morning", Kind = "City", Name = "Fresh Morning", Icon = "🌅", Colors = { hex("4aa8ff"), hex("8fd0ff"), hex("d8f0ff"), hex("fff3c0") }, From = "✅ First Steps" },
 	{ Id = "Aurora", Kind = "City", Name = "Aurora Night", Icon = "🌌", Colors = { hex("0a0f3a"), hex("0f5a6e"), hex("2fd08f"), hex("8a5bff") }, From = "🎟️ Pass step 10" },
 	{ Id = "Golden", Kind = "City", Name = "Golden City", Icon = "🏆", Colors = { hex("6e2f0a"), hex("c4700f"), hex("ffb52e"), hex("fff0a0") }, From = "👑 Roblox Plus" },

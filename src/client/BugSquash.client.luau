@@ -37,7 +37,6 @@ local panelGlow = panel:WaitForChild("UIShadow") :: any
 local bonusSticker = hud:WaitForChild("ReviewToastFrame"):WaitForChild("BugBonus") :: Frame
 local bonusStickerLabel = bonusSticker:WaitForChild("Label") :: TextLabel
 local sfx = SoundService:WaitForChild("SFX")
-local squashSound = sfx:WaitForChild("BugSquash") :: Sound
 local bumpSound = sfx:WaitForChild("LockedBump") :: Sound
 
 -- Where the other games are drawn: the same place as the lanes.
@@ -66,6 +65,7 @@ local HIT_TEXT: { [string]: { [string]: string } } = {
 	Find = { Perfect = "FOUND IT!", Miss = "NOT THAT ONE!" },
 	Sort = { Perfect = "YES!", Miss = "OTHER SIDE!" },
 }
+local PRAISE_TIER = Tiers.Rare.Order -- from here on a full bonus is hard to get, so it gets a cheer
 local HIT_COLOR = { Perfect = UITheme.Gold, Good = UITheme.Good, Miss = UITheme.Muted, Friend = UITheme.Bad }
 -- Controller buttons for 1, 2 and 3 lanes. Lane 1 is the top one.
 local LANE_BUTTONS = {
@@ -94,6 +94,7 @@ local handle: MiniGameModes.Handle? = nil -- nil while Squash is on
 local lanes: { Lane } = {}
 local bugs: { [number]: TextLabel } = {}
 local lastHit: string? = nil
+local fullBuild: number? = nil -- the build that already got its party for a full bonus
 local stick = Vector2.zero
 
 local function clear()
@@ -121,6 +122,27 @@ local function playCopy(sound: Sound, pitch: number)
 	copy.Parent = sfx
 	copy:Play()
 	Debris:AddItem(copy, 2)
+end
+
+-- Every game has its own sound: GameSquash, GameSort and so on.
+local function gameSound(game: MiniGames.State): Sound
+	return sfx:WaitForChild("Game" .. game.Plan.Id) :: Sound
+end
+
+-- The whole bonus is in: a party, once per build.
+local function celebrateFull(current: Build)
+	if fullBuild == current.BuildId then
+		return
+	end
+	fullBuild = current.BuildId
+	hitLabel.Text = "FULL BONUS!"
+	hitLabel.TextColor3 = UITheme.Gold
+	if Tiers[current.Tier].Order >= PRAISE_TIER then
+		playCopy(sfx:WaitForChild("Cheer") :: Sound, 1)
+	else
+		playCopy(sfx:WaitForChild("Perfect") :: Sound, 0.8)
+	end
+	Kit.Burst(panel)
 end
 
 local function lookOf(bug: BugGame.Bug, level: BugGame.Level, index: number): string
@@ -154,6 +176,9 @@ local function send(value: number, at: number?): (MiniGames.Hit?, number?)
 	hitLabel.Text = HIT_TEXT[game.Plan.Id][hit] .. (if combo >= 3 and not game.Plan.Wave then " x" .. combo else "")
 	hitLabel.TextColor3 = HIT_COLOR[hit]
 	showScore(game)
+	if not bad and MiniGames.Score(game) >= 1 then
+		celebrateFull(current)
+	end
 	local changed = bad ~= (lastHit == "Miss" or lastHit == "Friend") or lastHit == nil
 	lastHit = hit
 	if game.Plan.Wave and not changed then
@@ -162,8 +187,13 @@ local function send(value: number, at: number?): (MiniGames.Hit?, number?)
 	Kit.Rumble(if bad then Enum.HapticEffectType.UINotification else Enum.HapticEffectType.UIClick)
 	if hit == "Friend" or (bad and not game.Squash) then
 		playCopy(bumpSound, 1)
-	elseif index then
-		playCopy(squashSound, 1 + math.min(combo, 12) * 0.05)
+	elseif bad and not index then
+		playCopy(sfx:WaitForChild("Whiff") :: Sound, 1) -- hit nothing at all
+	else
+		playCopy(gameSound(game), 1 + math.min(combo, 12) * 0.05)
+		if hit == "Perfect" and HIT_TEXT[game.Plan.Id].Good then -- in the other games every right answer is a Perfect
+			playCopy(sfx:WaitForChild("Perfect") :: Sound, 1)
+		end
 	end
 	return hit, index
 end
@@ -257,7 +287,7 @@ end
 				return stick
 			end,
 			Blip = function(pitch)
-				playCopy(squashSound, pitch)
+				playCopy(gameSound(newScore), pitch)
 			end,
 		}, workspace:GetServerTimeNow() - newBuild.StartTime)
 	end

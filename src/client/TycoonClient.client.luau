@@ -89,6 +89,7 @@ type FooterStyle = {
 -- All HUD colors come from Shared.UITheme; see design/ui-style.md.
 local UITheme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UITheme"))
 local Kit = require(ReplicatedStorage.Shared:WaitForChild("UIKit"))
+local HudMoves = require(ReplicatedStorage.Shared:WaitForChild("HudMoves"))
 local Rebirths = require(ReplicatedStorage.Shared:WaitForChild("Rebirths"))
 local AppIncome = require(ReplicatedStorage.Shared:WaitForChild("AppIncome"))
 local Daily = require(ReplicatedStorage.Shared:WaitForChild("Daily"))
@@ -418,6 +419,7 @@ local inFlightByCard: { [string]: boolean } = {}
 local offer: { string } = {} -- card ids the server dealt, in display order
 local offerIdeas: { [string]: string } = {} -- by card: which of its prompts to show
 local goldenCard = "" -- the one in the offer that pays double
+local dealtOffer: any = nil -- the offer the player has seen land
 local dailyIds: { [string]: boolean } = {}
 local reviewOpen = false
 local reviewCount = 0
@@ -546,9 +548,7 @@ end
 
 -- One thing on screen at a time: side modal window, review, prompts, or progress bar.
 local function syncPanelVisibility()
-	for name, window in windows do
-		window.Visible = openWindow == name
-	end
+	HudMoves.ShowWindow(windows :: any, openWindow)
 	hud:SetAttribute("WindowOpen", openWindow or "") -- HudExtras shows the tabs
 
 	local modalOpen = openWindow ~= nil
@@ -558,6 +558,10 @@ local function syncPanelVisibility()
 		showOfferedCards()
 	end
 	cardPickerFrame.Visible = showPicker
+	if showPicker and dealtOffer ~= offer then -- not again after closing a window
+		dealtOffer = offer
+		HudMoves.Deal(cardsGrid, cardButtons[goldenCard])
+	end
 	openPickerButton.Visible = not modalOpen and reviewOpen
 	if firstBuildPointer then
 		if guideFollowConn then
@@ -959,7 +963,6 @@ local function showReviewToast(payload: BuildCompletedPayload)
 
 	appNameLabel.Text = getCardDisplayName(payload.CardId, payload.IdeaId)
 	authorLabel.Text = "- " .. author
-	starsLabel.Text = string.rep('<font color="#FFF59D">★</font>', stars) .. string.rep('<font color="#6B5A38">☆</font>', 5 - stars)
 	reviewTextLabel.Text = string.format('"%s"', text)
 
 	if payout > 0 then
@@ -991,6 +994,7 @@ local function showReviewToast(payload: BuildCompletedPayload)
 
 	-- Slide slightly downward while HudJuice handles the bouncy pop-in scale.
 	reviewToastFrame.Visible = openWindow == nil
+	HudMoves.Stars(starsLabel, reviewToastFrame, stars)
 	if reviewToastFrame.Visible and not GuiService.ReducedMotionEnabled then
 		reviewToastFrame.Position = toastEnterPosition
 		toastTween = TweenService:Create(
@@ -1120,13 +1124,10 @@ local function handleCardTap(cardId: string, button: TextButton)
 		return
 	end
 	inFlightByCard[cardId] = true
-	local tappedAt = os.clock()
+	local wasGolden = cardId == goldenCard
 	local ok, result = pcall(function()
 		return requestBuildRemote:InvokeServer(cardId, hud:GetAttribute("SwarmOn") == true)
 	end)
-	if ok and not GuiService.ReducedMotionEnabled then
-		task.wait(math.max(0, 0.25 - (os.clock() - tappedAt))) -- the picked card gets to bounce before the cards go away
-	end
 	inFlightByCard[cardId] = nil
 
 	if not ok or typeof(result) ~= "table" then
@@ -1141,6 +1142,7 @@ local function handleCardTap(cardId: string, button: TextButton)
 			guideFollowConn = nil
 		end
 		if firstBuildPointer then firstBuildPointer.Visible = false end
+		HudMoves.Pick(button, wasGolden)
 		activeBuilds[build.BuildId] = build
 		refreshTopBar()
 		refreshCardStates() -- one boost fewer to show
@@ -1275,14 +1277,18 @@ end)
 
 for _, win in windows do
 	(win:WaitForChild("Header"):WaitForChild("CloseButton") :: GuiButton).Activated:Connect(function()
-		playSfx(buttonClickSfx)
+		Kit.Play("Whiff", 0.8)
 		setOpenWindow(nil)
 	end)
 end
 
 -- Other scripts fire this to switch windows; "" closes the open one, and also the review. "Back" is just like its close button.
 (hud:WaitForChild("OpenWindow") :: BindableEvent).Event:Connect(function(name: string)
-	playSfx(buttonClickSfx)
+	if name == "Back" or (name == "" and openWindow) then
+		Kit.Play("Whiff", 0.8)
+	else
+		playSfx(buttonClickSfx)
+	end
 	if name == "Back" then
 		setOpenWindow(nil)
 		return
@@ -1344,8 +1350,12 @@ if buildCompletedRemote then
 			showNextActiveBuildOrHide()
 		end
 
-		playSfx(buildCompleteSfx)
 		showReviewToast(payload)
+		if (tonumber(payload.Payout) or 0) > 0 then
+			playSfx(buildCompleteSfx)
+		else
+			HudMoves.Flop(reviewToastFrame)
+		end
 		playPayoutCoins(tonumber(payload.Payout) or 0)
 	end)
 end

@@ -133,6 +133,7 @@ StartTime and EndTime use `workspace:GetServerTimeNow()`. Compare them with that
 | Desk | The 7 things on the desk with a key: `List` (`Id`, `Key`, `Word`, `Emoji`, `Reward`), `Find(id)`, `ReadyIn(giftTimes, item, now)`, `WaitSeconds` (10 min). The timer is `Data.GiftTimes["Desk" .. Id]`. The tricks are in `StarterPlayerScripts > DeskKeys`. Only one key shows at a time: the thing the mouse is near, or else a hint at one that pays. Hold the key half a second to fill its bar; letting go early does nothing. Phones hold a finger on the thing, controllers hold Y. Keep W, A, S, D, Space and numbers free for the mini-games |
 | Products | Everything sold for Robux, and the badge ids. A product has `Coins` (VibeCoin pack), `BoostSeconds`, `PartySeconds` (server party) or `KeepTickets`. A pass can bring a pet (`PetId`). `Chips` are the short tags that say what you get; the price is only on the button |
 | UIKit | Client only. Rows, buttons and sections for windows, `OnData`, `Ask`, `Celebrate`, `News`. Feedback: `Refuse(reason, price?)` for anything that didn't work, `Win(text, gui?)` for anything gained, `Burst(gui?)` for stars. Show, don't tell: use `Chips(row, { "+⏱️ -25%" })` instead of a sentence (`+` green, `-` red, `*` gold, at most three). Every new action must use one of them. `Springy(button, piece?, whole?)` gives a button its squish and spring: every new button must use it (`Kit.Button` already does). For controllers: `OnController`, `ButtonIcon`, `Rumble` |
+| HudMoves | Client only. The shows for what players do most: `Pick` (card flies into the monitor), `Deal` (cards land one by one, a pause before a Rare or better), `Stars`, `Flop`, `ShowWindow` (closing shrinks), `Upgrade(id)`. They play on top of the game: never make a player wait for one, and skip the motion with `ReducedMotionEnabled` |
 | UITheme | HUD colors, `Button(kind)` and `Header(kind)` gradients. See design/ui-style.md. |
 
 - `ReplicatedStorage > Modules > CardConfig` is the original content draft. The game reads `Shared > Cards` and `Shared > Reviews`, so edit those. Only its `DevReplies` (6 preset replies, for Phase 2) are not in Shared yet.
@@ -339,6 +340,14 @@ Played while an app builds, in `TycoonHUD > BugPanel`. `Shared > MiniGames` has 
 - A great score also counts as `Great<Game>` (for example `GreatSort`) for quests.
 - Score 0 to 1 gives up to +50% payout and lowers the chance of a 0 (a perfect game never pays 0). Not playing costs nothing.
 - `TycoonHUD > BuildShown` (BindableEvent): TycoonClient fires it with the `Build` it puts on screen.
+
+- Sounds: every game plays `SFX > Game<Id>` (`GameSquash`, `GameSort`...), so a new game needs one. `Perfect` sparkles on top where a hit can also be just good, `Whiff` is a tap that hit nothing, `Cheer` is a full bonus on a Rare or better build.
+
+## Sounds
+- All in `SoundService > SFX`. Only Roblox's own (`rbxasset://`), Pro Sound Effects or APM: many others in the Creator Store are copied from real games.
+- `Kit.Play(name, pitch?)`. With a pitch it plays a copy, so quick ones can overlap.
+- Wins have three sizes: `UnlockSuccess` (bought something), `StreakClaim` (got a reward), `ComboBuild` (a cheer, for the biggest moments).
+- Emoji newer than 2020 show as an empty box in Roblox. Look at a new one in the game first.
 
 ## Rebirth
 - Costs 150,000 VibeCoin, then doubles each time: 150K, 300K, 600K... From the 17th on it only grows 10% each time (draft). The button asks for a second tap.

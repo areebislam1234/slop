@@ -7,6 +7,7 @@ local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Kit = require(Shared:WaitForChild("UIKit"))
+local HudMoves = require(Shared:WaitForChild("HudMoves"))
 local UITheme = require(Shared:WaitForChild("UITheme"))
 local Upgrades = require(Shared:WaitForChild("Upgrades"))
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
@@ -73,6 +74,7 @@ for _, upgrade in Upgrades.List do
 		if bought then
 			local name = if upgrade.Id == "DeskTier" then Upgrades.DeskName(level + 1) else string.format("%s LEVEL %d", upgrade.Name, level + 1)
 			Kit.Win(string.format("⬆️ %s! %s %s", name, WHAT_IT_DOES[upgrade.Id], Upgrades.Effect(upgrade.Id, level + 1)), card)
+			HudMoves.Upgrade(upgrade.Id)
 		else
 			Kit.Refuse(if ok then result.Reason else nil, if level < upgrade.MaxLevel then Upgrades.Cost(upgrade.Id, level) else nil)
 		end

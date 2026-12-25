@@ -183,7 +183,7 @@ local LISTS: { [string]: { { string } } } = {
 		{ "🍎", "Apple Autobiography", "Let my apple write its life story", "Chapter one: Tree. Chapter two: Lunchbox. I cried.", "It ended right when I got hungry." },
 		{ "🗓️", "Birthday For Everything", "Give every spoon its own birthday", "Happy third birthday, Big Spoon! The forks came too.", "I have eleven cakes to bake before dinner." },
 		{ "🧦", "Sock Time Machine", "Send my socks back to last week", "They came back clean! Science is amazing.", "One is stuck in last Thursday. I wave to it." },
-		{ "🫙", "Jar Of Sunshine", "Save a sunny day in a jar", "Opened it during a storm. Got a tan in my pajamas.", "My jar had a cloud in it. It rained on my toast." },
+		{ "🌞", "Jar Of Sunshine", "Save a sunny day in a jar", "Opened it during a storm. Got a tan in my pajamas.", "My jar had a cloud in it. It rained on my toast." },
 		{ "🥕", "Carrot Mailbox", "Trade secret notes with a rabbit", "He writes back in tiny bites. I treasure them all.", "Every single letter just says MORE CARROTS." },
 		{ "📝", "Note To Future Coder", "Explain my old code to me in a year", "Past me left a joke and a map. I could cry.", "The note just says SORRY. Past me knew." },
 		{ "🗃️", "To-Do List Archaeology", "Dig up the oldest thing on my to-do list", "Buy milk, from nine years ago. I finally did it!", "Under the oldest list was another list. It goes very deep." },
@@ -197,7 +197,7 @@ local LISTS: { [string]: { { string } } } = {
 		{ "🚂", "Teacup Train", "Run a train through my tea set", "All aboard! Next stop: Sugar Bowl!", "The driver took the wrong turn into the teapot." },
 		{ "🦘", "Kangaroo Bus", "Ride to school in a kangaroo pocket", "Smoothest bounce ever. Free snacks in the pocket!", "I got off at the wrong hop." },
 		{ "🍩", "Donut Loop", "Race toy cars through a giant donut", "My car won, and then I ate the track.", "The sprinkles are way too slippery in turn three." },
-		{ "🪨", "Pivot Pinball", "Bounce my startup to a brand new idea", "We went from socks to satellites in one afternoon!", "We pivoted so often that we are back at socks." },
+		{ "🔄", "Pivot Pinball", "Bounce my startup to a brand new idea", "We went from socks to satellites in one afternoon!", "We pivoted so often that we are back at socks." },
 		{ "🛰️", "Feature Creep Tracker", "Watch one small feature grow all by itself", "It started as a button. It has its own moon now.", "I asked for a clock. It does weather, taxes and jazz." },
 	},
 	Mythical06 = {
@@ -258,7 +258,7 @@ local LISTS: { [string]: { { string } } } = {
 		{ "🍳", "Robot Breakfast Chef", "Let twelve robots cook one egg", "One stirred, one salted, ten clapped. The egg was perfect.", "They held a meeting about the egg. I had cereal." },
 		{ "🎮", "Giant Claw City", "Move real houses with a claw machine", "I put my school next to the ice cream shop. You're welcome.", "The claw dropped my house. It always drops it!" },
 		{ "🦾", "Robot Intern Training", "Teach a robot intern how to use the printer", "It fixed the printer! Nobody has ever fixed the printer.", "The robot and the printer are friends now. They laugh at us." },
-		{ "🪪", "Name Badge Factory", "Give everyone in the office a fancy title", "I am now Senior Vice Wizard of Snacks. Mom is so proud.", "We have nine chiefs and one person who does the work." },
+		{ "📛", "Name Badge Factory", "Give everyone in the office a fancy title", "I am now Senior Vice Wizard of Snacks. Mom is so proud.", "We have nine chiefs and one person who does the work." },
 	},
 	Astronomical01 = {
 		{ "🍩", "Black Hole Donuts", "Bake donuts with real black holes inside", "The hole ate the box, the table and my worries.", "I was told not to look into the donut. I looked." },

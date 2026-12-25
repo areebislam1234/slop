@@ -1,6 +1,7 @@
 --!strict
 -- Client only: the pieces the HUD windows are built from, in the house style (see design/ui-style.md),
 -- plus the latest player data and one way to ask the server for something.
+local Debris = game:GetService("Debris")
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -38,8 +39,18 @@ local function hudGui(): any
 	return Players.LocalPlayer:WaitForChild("PlayerGui"):WaitForChild("TycoonHUD")
 end
 
-function UIKit.Play(name: string)
-	(SoundService:WaitForChild("SFX"):WaitForChild(name) :: Sound):Play()
+-- With a pitch it plays a copy, so quick ones can overlap.
+function UIKit.Play(name: string, pitch: number?)
+	local sound = SoundService:WaitForChild("SFX"):WaitForChild(name) :: Sound
+	if pitch then
+		local copy = sound:Clone()
+		copy.PlaybackSpeed *= pitch
+		copy.Parent = sound.Parent
+		copy:Play()
+		Debris:AddItem(copy, 5)
+	else
+		sound:Play()
+	end
 end
 
 -- True while the player uses a controller. A console always does, even before the first button press.
