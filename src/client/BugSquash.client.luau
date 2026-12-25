@@ -64,6 +64,18 @@ local HIT_TEXT: { [string]: { [string]: string } } = {
 	Plug = { Perfect = "ALL CONNECTED!", Good = "CLICK!", Miss = "WRONG SOCKET!" },
 	Find = { Perfect = "FOUND IT!", Miss = "NOT THAT ONE!" },
 	Sort = { Perfect = "YES!", Miss = "OTHER SIDE!" },
+	PopUp = { Perfect = "CLOSED!", Miss = "IT'S A TRAP!" },
+	Shadow = { Perfect = "THAT'S THE ONE!", Miss = "NOT ME!" },
+	Drop = { Perfect = "PERFECT!", Good = "DELIVERED!", Miss = "SPLAT!" },
+	Spell = { Perfect = "WORD DONE!", Good = "YES!", Miss = "OTHER LETTER!" },
+	Count = { Perfect = "RIGHT!", Miss = "COUNT AGAIN!" },
+	Tune = { Perfect = "PERFECT!", Good = "GOT A SIGNAL!", Miss = "NO SIGNAL!" },
+	Slice = { Perfect = "SLICED!", Friend = "BOOM! A BOMB!" },
+	Jump = { Good = "NICE JUMP!", Miss = "OUCH!", Friend = "WATCH THE BIRDS!" },
+	Boss = { Good = "YUM!", Friend = "CAUGHT!" },
+	Cups = { Perfect = "FOUND IT!", Miss = "EMPTY!" },
+	Maze = { Perfect = "CONNECTED!", Miss = "LOST!" },
+	Match = { Perfect = "ALL FOUND!", Good = "A PAIR!", Miss = "NOT THE SAME!" },
 }
 local PRAISE_TIER = Tiers.Rare.Order -- from here on a full bonus is hard to get, so it gets a cheer
 local HIT_COLOR = { Perfect = UITheme.Gold, Good = UITheme.Good, Miss = UITheme.Muted, Friend = UITheme.Bad }
@@ -172,8 +184,9 @@ local function send(value: number, at: number?): (MiniGames.Hit?, number?)
 		return nil, index
 	end
 	local bad = hit == "Miss" or hit == "Friend"
+	local steady = game.Plan.Wave or game.Plan.Looks -- judged all the time
 	local combo = if game.Squash then game.Squash.Combo else game.Combo
-	hitLabel.Text = HIT_TEXT[game.Plan.Id][hit] .. (if combo >= 3 and not game.Plan.Wave then " x" .. combo else "")
+	hitLabel.Text = HIT_TEXT[game.Plan.Id][hit] .. (if combo >= 3 and not steady then " x" .. combo else "")
 	hitLabel.TextColor3 = HIT_COLOR[hit]
 	showScore(game)
 	if not bad and MiniGames.Score(game) >= 1 then
@@ -181,8 +194,8 @@ local function send(value: number, at: number?): (MiniGames.Hit?, number?)
 	end
 	local changed = bad ~= (lastHit == "Miss" or lastHit == "Friend") or lastHit == nil
 	lastHit = hit
-	if game.Plan.Wave and not changed then
-		return hit, index -- judged all the time, so it only makes a sound when something changes
+	if steady and not changed then
+		return hit, index -- it only makes a sound when something changes
 	end
 	Kit.Rumble(if bad then Enum.HapticEffectType.UINotification else Enum.HapticEffectType.UIClick)
 	if hit == "Friend" or (bad and not game.Squash) then
@@ -191,7 +204,7 @@ local function send(value: number, at: number?): (MiniGames.Hit?, number?)
 		playCopy(sfx:WaitForChild("Whiff") :: Sound, 1) -- hit nothing at all
 	else
 		playCopy(gameSound(game), 1 + math.min(combo, 12) * 0.05)
-		if hit == "Perfect" and HIT_TEXT[game.Plan.Id].Good then -- in the other games every right answer is a Perfect
+		if hit == "Perfect" and HIT_TEXT[game.Plan.Id].Good and not game.Plan.Targets then -- elsewhere a Perfect is nothing special
 			playCopy(sfx:WaitForChild("Perfect") :: Sound, 1)
 		end
 	end

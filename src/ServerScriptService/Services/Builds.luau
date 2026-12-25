@@ -18,6 +18,7 @@ local MiniGames = require(ReplicatedStorage.Shared.MiniGames)
 local BuildStats = require(ReplicatedStorage.Shared.BuildStats)
 local Daily = require(ReplicatedStorage.Shared.Daily)
 local Events = require(ReplicatedStorage.Shared.Events)
+local Goals = require(ReplicatedStorage.Shared.Goals)
 local Startup = require(ReplicatedStorage.Shared.Startup)
 local Swarm = require(ReplicatedStorage.Shared.Swarm)
 local Tiers = require(ReplicatedStorage.Shared.Tiers)
@@ -58,6 +59,18 @@ local nextBuildId = 0
 local gameByBuild: { [Build]: MiniGames.State } = {}
 local lastGames: { [Player]: { string } } = {} -- so the same game doesn't come back too soon
 local MAX_TAP_LAG = 1 -- seconds a tap may take to arrive
+
+-- The mini-games that today's open quests ask for.
+local function questGames(data: any): { string }
+	local games = {}
+	for _, item in Goals.DailyToday(os.time()) do
+		local game = item.Event:match("^Great(%u%a+)$")
+		if game and Goals.Progress(data, item) < item.Count then
+			table.insert(games, game)
+		end
+	end
+	return games
+end
 
 local function finish(player: Player, build: Build)
 	local active = activeByPlayer[player]
@@ -191,7 +204,7 @@ function Builds.Request(player: Player, cardId: unknown, swarm: unknown): Reques
 
 	local tierOrder = Tiers[tierName].Order
 	-- The very first build always gets the simplest game.
-	local gameId = if data.BuildsDone == 0 then "Squash" else MiniGames.Pick(lastGames[player], seconds, rng)
+	local gameId = if data.BuildsDone == 0 then "Squash" else MiniGames.Pick(lastGames[player], seconds, rng, questGames(data))
 	local now = workspace:GetServerTimeNow()
 	nextBuildId += 1
 	local build: Build = {

@@ -25,7 +25,7 @@ How sure this is: the numbers come from Studio on a PC. They show what is heavy,
 - [ ] Time from tapping Play to seeing the cards. Aim: under 15 seconds
 - [ ] Play 10 minutes. Aim: 30 frames per second or more, no crash
 - [ ] Open every window once. Write down any that stutter
-- [ ] Play all 8 mini-games. Is tapping, dragging and holding on time?
+- [ ] Play all 20 mini-games. Is tapping, dragging and holding on time?
 - [ ] Play with bad internet (Studio > Test > Network Simulation)
 - [ ] Watch memory for 10 minutes (F9 > Memory). It should level off, not keep climbing
 - [ ] Is the small text readable at arm's length?

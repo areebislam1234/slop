@@ -52,7 +52,7 @@ The server decides everything. The client only sends a card Id and shows what co
 - `DataChanged` also fires when a card is unlocked.
 - `OfferChanged` fires on join, after every successful `RequestBuild`, and when a payout makes a missing unlock affordable. Only cards in the current offer can be built.
 - Call `GetState` once on join. If it returns nil, the save is still loading: wait 1 second and try again, for as long as it takes.
-- Rate limit, per player and per remote: 10 calls at once, then 5 per second.
+- Rate limit, per player and per remote: 10 calls at once, then 5 per second. `BuildTap` gets twice that.
 
 ### Payload shapes
 ```
@@ -115,7 +115,7 @@ StartTime and EndTime use `workspace:GetServerTimeNow()`. Compare them with that
 | Invite | Friend invite rewards: `BuildsNeeded`, `MaxFriends`, `Welcome`, `Reward`, `LookFriends`, `LookId` |
 | Events | `Rush(now, partyEnd?)`: the rush or live party, if it is running, and the seconds left. `Theme(now)`, `WeekLeft(now)`, `PartyEnd()`, `Gives(rushId, bonus)`, `ServerPartyLeft(now)`, `ServerPartyMult`, `Holidays`, `HolidayNow(now)` (the holiday or nil, its key, seconds left), `ServerGoalEach`, `ServerGoalReward`, and what each rush does |
 | Versions | Shiny and Rainbow apps: `List` (chance, income), `Copies`, `IncomeMult`, `CanGive`, `Spares`, `CanFuse`, `FuseCount`, `IsUnfair`, `Pages` |
-| MiniGames | The 8 mini-games: plans, rules and scores. The server scores with it, the client draws with it. |
+| MiniGames | The 20 mini-games: plans, rules and scores. The server scores with it, the client draws with it. |
 | BugGame | Rules of Squash, one of the 8: `Level(tierOrder, expert)`, `Plan`, `New`, `Tap`, `Score`, `WasPlayed`, `GreatScore`, `ExpertBonusMult`. The server scores with it; the client shows hits with it. |
 | Tiers | Dictionary by tier name: `{ Order, MinPayout, MaxPayout, ZeroChance, BuildSeconds }`. All 11 tiers. |
 | Cards | List: `{ Id, Name, Icon, Prompt, Description, Tier, UnlockCost }`. All 28 cards. `Prompt` is the text the player picks. |
@@ -292,7 +292,7 @@ Roblox does not copy StarterGui without a character, so `Main` copies everything
 | Services > Funnel | Tells Roblox analytics where players stop (see "Where players stop") |
 | Services > Leaders | Leaderboards (`OrderedDataStore`, off in Studio) |
 | Services > UpgradeShop | `Buy(player, upgradeId)` |
-| Services > RateLimiter | `AddPlayer`, `RemovePlayer`, `Allow(player, remoteName)` |
+| Services > RateLimiter | `AddPlayer`, `RemovePlayer`, `Allow(player, remoteName, more?)` |
 
 ## Pets
 | Pet | Price (draft) | Perk (draft) |
@@ -326,7 +326,7 @@ Roblox does not copy StarterGui without a character, so `Main` copies everything
 - Client: `StarterPlayerScripts > PetClient`, `TycoonHUD > PetsWindow`, `TycoonHUD > SideRight > PetsButton`.
 
 ## Mini-games
-Played while an app builds, in `TycoonHUD > BugPanel`. `Shared > MiniGames` has the rules, `BugSquash` draws Squash and `MiniGameModes` the other seven. Every rarity gets harder.
+Played while an app builds, in `TycoonHUD > BugPanel`. `Shared > MiniGames` has the rules, `BugSquash` draws Squash and `MiniGameModes` seven and `MiniGameModes2` twelve (they share `MiniGameParts`). Every rarity gets harder.
 | Game | What to do | `value` in `BuildTap` |
 |---|---|---|
 | Squash | Tap the lane as the bug reaches the ring | lane |
@@ -336,6 +336,19 @@ Played while an app builds, in `TycoonHUD > BugPanel`. `Shared > MiniGames` has 
 | Plug | Drag plugs to sockets | plug * 10 + socket |
 | Find | Find the picture | picture |
 | Sort | Swipe left or right | 1 left, 2 right |
+| PopUp | Close the ad with its X | corner: 1 and 2 on top, 3 and 4 below |
+| Shadow | Pick who the shadow belongs to | choice |
+| Count | Count them, pick the number | choice |
+| Cups | Follow the folder with the file | place |
+| Drop | Drop the package on the truck | position, 0 to 1 |
+| Tune | Drag until the waves match | position, 0 to 1 |
+| Spell | Tap (or type) the letters in order | tile |
+| Match | Find the pairs | card * 100 + card |
+| Slice | Swipe through the spam, not the bombs | number of the target |
+| Jump | Over the bugs, under the birds | height, 0 to 1 |
+| Boss | Hold to snack while the boss naps | 1 while holding |
+| Maze | Drag the robot to the wifi | the way: 1, then each step as a digit in base 4 (0 left, 1 right, 2 up, 3 down) |
+- A game that one of today's open quests asks for comes about half of the time (`wanted` in `MiniGames.Pick`).
 - Each move sends `BuildTap` with `workspace:GetServerTimeNow()`. The server refuses moves more than 1 second old and keeps the real score.
 - A great score also counts as `Great<Game>` (for example `GreatSort`) for quests.
 - Score 0 to 1 gives up to +50% payout and lowers the chance of a 0 (a perfect game never pays 0). Not playing costs nothing.

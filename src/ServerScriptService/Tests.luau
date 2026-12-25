@@ -622,11 +622,45 @@ local function play(state: MiniGames.State, at: number, right: boolean, rng: Ran
 	local round = (plan.Rounds :: { MiniGames.Round })[state.Next]
 	if not round then
 		return
+	elseif round.Goal and plan.Id ~= "Launch" then
+		MiniGames.Input(state, at, if right then round.Goal else rng:NextNumber(0, 1))
 	elseif round.Goal then
 		MiniGames.Input(state, at, 1)
 		MiniGames.Input(state, at + state.Level.Fill * (if right then round.Goal else rng:NextNumber(0, 1)), 0)
 	elseif round.Pads then
-		MiniGames.Input(state, at, if right then round.Pads[state.Step] else rng:NextInteger(1, 4))
+		MiniGames.Input(state, at, if right then round.Pads[state.Step] else rng:NextInteger(1, if plan.Id == "Spell" then #round.Pads else 4))
+	elseif round.Maze then
+		local maze = round.Maze
+		local function search(cell: number, from: number?, path: number): number?
+			if cell == maze.Goal then
+				return path
+			end
+			for way = 0, 3 do
+				local to = MiniGames.MazeStep(maze, cell, way)
+				local found = if to and to ~= from then search(to, cell, path * 4 + way) else nil
+				if found then
+					return found
+				end
+			end
+			return nil
+		end
+		local path = assert(search(maze.Start, nil, 1), "a maze with no way out")
+		MiniGames.Input(state, at, if right then path else path + rng:NextInteger(1, 3))
+	elseif round.Cards then
+		local free = {}
+		for i in round.Cards do
+			if not state.Linked[i] then
+				table.insert(free, i)
+			end
+		end
+		rng:Shuffle(free)
+		local second = free[2]
+		for i = 2, #free do
+			if right and round.Cards[free[i]] == round.Cards[free[1]] then
+				second = free[i]
+			end
+		end
+		MiniGames.Input(state, at, free[1] * 100 + second)
 	elseif round.Left and round.Right then
 		local plug = rng:NextInteger(1, #round.Left)
 		while state.Linked[plug] do
@@ -654,10 +688,20 @@ tests["Every mini-game can be won, fills the build, and guessing doesn't pay"] =
 				assert(not MiniGames.WasPlayed(good) and MiniGames.Score(good) == 0 and plan.Par > 0)
 				if plan.Targets then
 					assert(plan.Targets[#plan.Targets].At < seconds, info.Id)
-					for _, target in plan.Targets do
+					for i, target in plan.Targets do
 						assert(target.X >= 0 and target.X <= 1)
-						MiniGames.Input(good, target.At, if target.Bad then (target.X + 0.5) % 1 else target.X)
-						MiniGames.Input(guess, target.At, rng:NextNumber(0, 1))
+						if info.Id == "Slice" then
+							if not target.Bad then
+								MiniGames.Input(good, target.At, i)
+							end
+							MiniGames.Input(guess, target.At, i) -- cuts everything
+						elseif info.Id == "Boss" or info.Id == "Jump" then
+							MiniGames.Input(good, target.At, if target.Bad then 0 else 1)
+							MiniGames.Input(guess, target.At, if info.Id == "Boss" then 1 else rng:NextNumber(0, 1)) -- never lets go
+						else
+							MiniGames.Input(good, target.At, if target.Bad then (target.X + 0.5) % 1 else target.X)
+							MiniGames.Input(guess, target.At, rng:NextNumber(0, 1))
+						end
 					end
 				else
 					for i = 1, math.ceil(plan.Par) do
@@ -675,16 +719,29 @@ tests["Every mini-game can be won, fills the build, and guessing doesn't pay"] =
 end
 
 tests["Rarer tiers and expert mode are harder in every mini-game"] = function()
-	local harderWhenLower = { "Gap", "Fall", "Width", "Fill", "Zone", "Show", "Seconds" }
+	local harderWhenLower = { "Gap", "Fall", "Width", "Fill", "Zone", "Show", "Seconds", "Size", "Cross", "Air", "Wide", "Nap", "Warn", "Move", "Peek" }
+	local longerRounds = { Find = true, Count = true, Maze = true } -- there is more to look at instead
 	for _, info in MiniGames.List do
 		local easy, rare, expert = MiniGames.Level(info.Id, 1), MiniGames.Level(info.Id, 11), MiniGames.Level(info.Id, 11, true)
 		for _, key in harderWhenLower do
-			if easy[key] and not (info.Id == "Find" and key == "Seconds") then -- Find has 4 times as many pictures instead
+			if easy[key] and not (longerRounds[info.Id] and key == "Seconds") then
 				assert(rare[key] <= easy[key] and expert[key] <= rare[key], info.Id .. key)
 			end
 		end
 	end
-	assert(MiniGames.Level("Find", 11).Cells > MiniGames.Level("Find", 1).Cells and MiniGames.Level("Copy", 11).Length > MiniGames.Level("Copy", 1).Length)
+	for id, key in { Find = "Cells", Shadow = "Cells", Cups = "Cells", Copy = "Length", Spell = "Length", Count = "Most", Maze = "Columns", Match = "Pairs", PopUp = "Fakes" } do
+		assert(MiniGames.Level(id, 11)[key] > MiniGames.Level(id, 1)[key], id)
+	end
+	for length, words in MiniGames.Words do
+		for _, word in words do
+			local seen = {}
+			for letter in word[1]:gmatch("%u") do
+				assert(not seen[letter], word[1])
+				seen[letter] = true
+			end
+			assert(#word[1] == length, word[1])
+		end
+	end
 end
 
 tests["Mini-games fit the build, don't repeat, and shrug off junk"] = function()
@@ -699,6 +756,11 @@ tests["Mini-games fit the build, don't repeat, and shrug off junk"] = function()
 	for _, info in MiniGames.List do
 		assert(seen[info.Id])
 	end
+	local jumps = 0
+	for _ = 1, 200 do
+		jumps += if MiniGames.Pick({}, 60, rng, { "Jump" }) == "Jump" then 1 else 0
+	end
+	assert(jumps > 70 and MiniGames.Pick({}, 0.3, rng, { "Jump" }) == "Squash") -- quests help, but only when the game fits
 	assert(MiniGames.Pick({}, 0.3, rng) == "Squash" and MiniGames.Info(MiniGames.Pick({}, 2.2, rng)).MinSeconds <= 2.2)
 	for _, info in MiniGames.List do
 		local state = MiniGames.New(MiniGames.Plan(info.Id, 6, 20, rng), 6)

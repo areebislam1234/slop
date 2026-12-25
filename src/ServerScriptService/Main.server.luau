@@ -200,7 +200,7 @@ Remotes.Track.OnServerEvent:Connect(function(player: Player, action: unknown, va
 end)
 
 Remotes.BuildTap.OnServerEvent:Connect(function(player: Player, buildId: unknown, tapTime: unknown, value: unknown, round: unknown)
-	if RateLimiter.Allow(player, "BuildTap") then
+	if RateLimiter.Allow(player, "BuildTap", 2) then -- twice as many: some type fast in SPELL IT
 		Builds.Tap(player, buildId, tapTime, value, round)
 	end
 end)
