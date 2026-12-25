@@ -475,7 +475,7 @@ Bought with VibeCoin, one level at a time. All numbers are drafts.
 - To add a thing: one line in `Shared.Discoveries` (secret last) and one `add(...)` in `ViewFun`. Never rename an Id, it is saved.
 
 ## Tone (for every text and sound)
-A mix: about half dry and clever for older players, half playful for kids. Pets may be cute. No baby talk (yay, oopsie, wheee), no crowd cheering, and "!" only for real news, not on every button.
+A mix: about half dry and clever for older players, half playful for kids. Pets may be cute. No baby talk (yay, oopsie, wheee), no crowd cheering, and "!" only for real news, not on every button. Meme prompts (in `Shared.Ideas`) are for right now, so swap old ones out: retell the joke, and use no real people, show characters, brands, politics, or slang that is an insult.
 
 ## Tutorial
 `StarterPlayerScripts > Tutorial` runs until `TutorialDone`. A new player starts with only the prompts. One more button appears after each build (`Kit.Reached(data, name)`, builds in `UIKit`), with a one-line tip, a ring and a mouse pointer. It ends after 7 builds, or with SKIP, which shows everything.
