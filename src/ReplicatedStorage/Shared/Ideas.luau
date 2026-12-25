@@ -43,6 +43,7 @@ local LISTS: { [string]: { { string } } } = {
 		{ "🧺", "Laundry Mountain", "Climb my laundry like a mountain", "I reached the top and planted a sock flag.", "It launched an avalanche alert over one T-shirt." },
 		{ "🔐", "Password Memory Palace", "Remember the password I just made up", "It remembered! It also sighed at me, which is fair.", "My new password can't be my old password. Or any password." },
 		{ "🗂️", "Final Final Version 7", "Find which file is really the final one", "It was report_final_v7_REAL. I would never have guessed.", "It found the final one, then made a copy called final_2." },
+		{ "🙋", "Hello Again", "Introduce me again every ten seconds", "Everybody at the party knows my name. Everybody.", "Hi, it's me again. Hi, it's me again." },
 	},
 	Starter03 = {
 		{ "🅿️", "Parking Memory", "Remember where I parked the car", "Walked straight to it like I had a plan.", "It says level B. The garage has six level Bs." },
@@ -55,6 +56,7 @@ local LISTS: { [string]: { { string } } } = {
 		{ "🥔", "Potato Jawline", "Give my potato a stronger jawline", "It has been mewing since Sunday. Incredible angles.", "It won't talk to me now. It just points at its jaw." },
 		{ "🗓️", "Free Slot Finder", "Find one free hour in everyone's week", "Found it! Thursday, eleven years from now. I'll be there.", "The free hour was filled by a chat about free hours." },
 		{ "📶", "Wifi Corner Map", "Map the one corner where the wifi works", "It is behind the plant. The whole team lives there now.", "The map needs wifi to load. Think about that." },
+		{ "🍔", "Tiniest Bite Ever", "Take the tiniest bite of a giant burger", "One sesame seed. I called it delicious on camera.", "Day nine. I have almost reached the lettuce." },
 	},
 	Starter04 = {
 		{ "🧊", "Nonchalant Mode", "Help me act nonchalant at my own party", "I nodded at the cake. Everyone was impressed.", "I saw the cake and ran. Mode over." },
@@ -91,6 +93,7 @@ local LISTS: { [string]: { { string } } } = {
 		{ "🎤", "Tiny Documentary", "Film a documentary about my lost sock", "The interview with the other sock broke me.", "Four episodes in and they still blame the dryer." },
 		{ "📹", "Camera-On Rescue", "Fix my hair before my camera turns on", "I looked awake for the first time since spring.", "Great hair. Shame about the pajamas and the open curtain." },
 		{ "🔇", "You're On Mute", "Tell people that they are on mute", "It has saved me four hundred times. This week.", "It told me I was on mute. I was just being quiet." },
+		{ "🍓", "Fruit Drama", "Make a very dramatic TV show about fruit", "The mango walked out and the grapes gasped. All of them.", "My favorite pear left in episode two." },
 	},
 	Starter05 = {
 		{ "🦄", "Unicorn Parking", "Find a parking spot for my unicorn", "Shady, near the grass, and no horn scratches. Five carrots!", "My unicorn got a ticket for glitter in a no-glitter zone." },
@@ -103,6 +106,7 @@ local LISTS: { [string]: { { string } } } = {
 		{ "🦔", "Hedgehog Hair Salon", "Open a hair salon for hedgehogs", "Spiky is in this year. So is last year's spiky.", "I have run out of brushes and bandages." },
 		{ "🦄", "Unicorn Startup Finder", "Spot the next billion-coin startup", "It pointed at a mirror. Best pep talk I ever got.", "It picked a lemonade stand with no lemons and a great logo." },
 		{ "☁️", "Where Is The Cloud", "Show me where my cloud files really are", "It's a big room of humming boxes. I waved at mine.", "I looked up all day. My photos were not up there." },
+		{ "🤖", "Interview Escape", "Confuse the robot in my job interview", "I answered everything with soup. I start Monday.", "It confused me back. I think I hired it." },
 	},
 	Starter06 = {
 		{ "🏴‍☠️", "Bathtub Pirates", "Sail my bathtub across the seven seas", "We found treasure! It was the soap.", "My rubber duck took over the ship. I row now." },
@@ -127,6 +131,7 @@ local LISTS: { [string]: { { string } } } = {
 		{ "🏆", "Gnome Mog War", "Host a mog war between two garden gnomes", "Gerald won by one hat. The crowd went silent.", "They have been staring at each other since June." },
 		{ "🦆", "Rubber Duck Debugger", "Explain my bug to a very patient duck", "Halfway through I found it myself. The duck just nodded.", "The duck asked a question I still can't answer." },
 		{ "🎤", "Pitch Night Volcano", "Pitch my idea in ten seconds or it erupts", "I said it's like toast, but online. The crowd went wild!", "It erupted at the word SYNERGY. Honestly, good volcano." },
+		{ "🐦", "Not For Sale", "Buy the robot bird that is not for sale", "They said no four times. The bird said maybe.", "I offered a million. The shop now has a guard." },
 	},
 	Epic02 = {
 		{ "🛸", "UFO Landing Pad", "Build a UFO landing pad on my roof", "Three visitors so far, and one left a thank-you jelly.", "They parked across my chimney." },
@@ -175,6 +180,7 @@ local LISTS: { [string]: { { string } } } = {
 		{ "🦉", "Owl Radio", "Run a radio show for owls at night", "Our top hit is called Hoo. All our hits are called Hoo.", "One caller just stared at me through the radio." },
 		{ "🌃", "Night Mode For Real Life", "Turn on dark mode for the whole outside", "The sun is now a tasteful dark gray. My eyes thank you.", "Someone switched it back to light mode at noon. Monster." },
 		{ "🎛️", "Vibe Check Machine", "Check the vibe of my code before I ship", "It said the vibe is immaculate and the tests are missing.", "Vibe: suspicious. It would not say anything else." },
+		{ "🎶", "Hometown Anthem", "Write a smooth song about my tiny town", "We have one bench and now it has a saxophone solo.", "The mayor plays it at every red light. We have one." },
 	},
 	Mythical04 = {
 		{ "🐿️", "Acorn Bank", "Open a savings bank for squirrels", "My squirrel is very responsible. He has a tiny briefcase.", "They buried the whole bank in the park." },
