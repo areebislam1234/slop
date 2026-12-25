@@ -244,14 +244,15 @@ Roblox does not copy StarterGui without a character, so `Main` copies everything
 | TycoonHUD > RebirthPanel | Rebirth count and progress to the next rebirth. Tap it to open RebirthWindow. |
 | TycoonHUD > RebirthWindow | What a rebirth gives, keeps and resets, plus the token perks (`StarterPlayerScripts > RebirthClient`) |
 | TycoonHUD > UpgradesWindow | The three upgrades (`StarterPlayerScripts > UpgradeClient`). Opened by `SideLeft > UpgradesButton`; its ReadyDot shows when one is affordable. |
-| TycoonHUD > StreakWindow | The 7-day streak (`StarterPlayerScripts > StreakClient`). Opened by `SideRight > StreakPanel`, which appears after the first app. |
+| TycoonHUD > StreakWindow | The 7-day streak (`StarterPlayerScripts > StreakClient`). Opened by `SideLeft > StreakPanel`. |
 | TycoonHUD > VibeCoinBadge | Top right. The count and goal bars climb as each flying coin lands. |
 | TycoonHUD > CoinsLayer | Holds the flying coins (made by HudJuice) |
-| TycoonHUD > SideLeft | ShopButton, PassesButton |
+| TycoonHUD > SideLeft | UpgradesButton, PetsButton, StreakPanel (GIFTS) |
+| TycoonHUD > Dock | A ScreenGui: ShopButton, PassesButton, TeamButton. `SideButtons` puts them beside the monitor, or in a row below it when there is no room. |
 | TycoonHUD > ShopWindow, PassesWindow, LooksWindow | VibeCoin packs, boosts and codes; passes; looks (`ShopClient`), and the Focus Mode switch (`FocusClient`) |
 | TycoonHUD > ClaimWindow, WheelWindow, OvernightWindow, QuestsWindow, SeasonWindow | Free rewards (`RewardsClient`) |
 | TycoonHUD > ReviewsWindow, AppsWindow, LeadersWindow, ReplyWindow, FixWindow | Reviews, apps and drop chances, top 10, answers (`FansClient`) |
-| TycoonHUD > SideLeft > TeamButton, CoOpWindow, ComboToast | Startups (`StartupClient`). `CoOpWindow > Body > List` is page two: invites and the players here |
+| TycoonHUD > Dock > TeamButton, CoOpWindow, ComboToast | Startups (`StartupClient`). `CoOpWindow > Body > List` is page two: invites and the players here |
 | TycoonHUD > EventPill | The next rush, the week's event, a holiday and the server goal, one after the other (`EventsClient`). Tap: Quests |
 | TycoonHUD > TradeWindow | Swapping spares (`TradeClient`). A tab next to Apps |
 | TycoonHUD > FuseWindow | The fuse machine (`FuseClient`). A tab next to Trade |
@@ -323,7 +324,7 @@ Roblox does not copy StarterGui without a character, so `Main` copies everything
 - Sound: `SoundService > SFX > PetVoice`. PetClient bends it into a different cheer per pet, for every finished build and when a pet is equipped.
 - Sound: `SFX > Quack` is the desk duck (APM "Duck Squawk", Roblox's licensed library). `PlaybackRegion` cuts out just the quack.
 - Speech: `StarterPlayerScripts > PetTalk` types a line from `Shared > PetLines` into `StarterGui > PetSpeech`, with garbled babble (`SFX > PetTalk`) and a moving mouth. PetClient names the pet `workspace.DeskPet` with attributes `PetId` and `Talking`.
-- Client: `StarterPlayerScripts > PetClient`, `TycoonHUD > PetsWindow`, `TycoonHUD > SideRight > PetsButton`.
+- Client: `StarterPlayerScripts > PetClient`, `TycoonHUD > PetsWindow`, `TycoonHUD > SideLeft > PetsButton`.
 
 ## Mini-games
 Played while an app builds, in `TycoonHUD > BugPanel`. `Shared > MiniGames` has the rules, `BugSquash` draws Squash and `MiniGameModes` seven and `MiniGameModes2` twelve (they share `MiniGameParts`). Every rarity gets harder.
@@ -442,7 +443,7 @@ Bought with VibeCoin, one level at a time. All numbers are drafts.
 - Once an app has shipped, its seat shows a random prompt from `Shared.Ideas` (never the same one twice in a row). Building it counts as building that app: same tier, pay, App Income and mastery. `Build` and `BuildResult` carry `IdeaId`; the client still only sends the card Id.
 
 ## Tutorial
-`StarterPlayerScripts > Tutorial` runs for new players (`TutorialDone` false, under 15 builds, no rebirth). First it follows what the player does: build, unlock, upgrade, daily gift. Then it explains 13 parts of the screen, one per tap on NEXT. A mouse pointer glides to each thing. SKIP ends it at any time.
+`StarterPlayerScripts > Tutorial` runs until `TutorialDone`. A new player starts with only the prompts. One more button appears after each build (`Kit.Reached(data, name)`, builds in `UIKit`), with a one-line tip, a ring and a mouse pointer. It ends after 7 builds, or with SKIP, which shows everything.
 
 ## App Income (passive, works while AFK)
 Each app shipped at least once earns 1/500 of its tier's MaxPayout per second (draft): Common 1/s, Rare 4/s. The server pays it every 5 seconds through `DataChanged`, only while the player is in the game.

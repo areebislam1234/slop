@@ -115,7 +115,9 @@ local function refresh()
 			if id == "Party" then
 				task.spawn(rainConfetti)
 			end
-			Kit.News(string.format("%s %s! %s for everyone!", rush.Icon, rush.Name, rush.Text))
+			Kit.News(if id == "Sparkle"
+				then "✨ 5x MORE SHINY APPS! A Shiny app pays 3x coins forever."
+				else string.format("%s %s! %s for everyone!", rush.Icon, rush.Name, rush.Text))
 		elseif lastDay and not toldLastDay then
 			toldLastDay = true
 			Kit.News(string.format("%s Last day of %s!", theme.Icon, theme.Name))

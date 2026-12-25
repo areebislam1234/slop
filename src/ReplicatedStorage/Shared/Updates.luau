@@ -16,7 +16,7 @@ local Updates: { Update } = {
 		Code = "WINTERBYTE",
 		Reward = { Builds = 5, BoostBuilds = 5 },
 		Lines = {
-			{ Icon = "🕹️", Title = "8 new-style mini-games", Sub = "Steer, hold, drag, swipe, search and remember. Rarer apps are harder!" },
+			{ Icon = "🕹️", Title = "19 new mini-games", Sub = "Mazes, pop-ups, sneaky snacks and more. Rarer apps are harder!" },
 			{ Icon = "🐝", Title = "8 new pets", Sub = "A bee, an octopus, a ghost, a fox and a penguin are free to earn!" },
 			{ Icon = "🍪", Title = "Play with your desk", Sub = "Hold E, R, T, Y, U, F or G. A golden key pays!" },
 			{ Icon = "🎯", Title = "Expert ranks", Sub = "30 ranks, from Intern to Legend. Turn on expert games in UPGRADES, then PATH." },
@@ -29,7 +29,7 @@ local Updates: { Update } = {
 			{ Icon = "🤝", Title = "Server goal", Sub = "Everyone's builds fill one bar. When it's full, everyone who helped gets a gift." },
 			{ Icon = "🌈", Title = "Fuse machine", Sub = "3 spare Shiny copies of an app make 1 Rainbow. It always works." },
 			{ Icon = "🔁", Title = "Trading", Sub = "Swap spare Shiny and Rainbow apps with players here, or give one away." },
-			{ Icon = "🎉", Title = "Live parties", Sub = "Sometimes the makers start one: 2x coins, 2x speed and 5x Shiny luck, all free." },
+			{ Icon = "🎉", Title = "Live parties", Sub = "Sometimes the makers start one: 2x coins, 2x speed and 5x more Shiny apps, all free." },
 		},
 	},
 }

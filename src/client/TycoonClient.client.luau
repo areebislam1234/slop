@@ -164,8 +164,9 @@ task.spawn(function()
 		local view = camera.ViewportSize
 		-- Small screens and TVs lean in closer so the text stays readable. A TV still keeps a safe edge around the monitor.
 		local fill = if view.Y < 500 then 0.84 elseif GuiService:IsTenFootInterface() then 0.8 else 0.68
+		local wide = if view.Y < 500 then 0.8 else 0.92 -- a phone keeps room for the buttons beside the monitor
 		local slope = math.tan(math.rad(60 / 2))
-		local distance = math.max(screen.Size.Y / fill / 2 / slope, screen.Size.X / 0.92 / 2 / (slope * view.X / view.Y))
+		local distance = math.max(screen.Size.Y / fill / 2 / slope, screen.Size.X / wide / 2 / (slope * view.X / view.Y))
 		camera.CameraType = Enum.CameraType.Scriptable
 		camera.FieldOfView = 60
 		-- Eyes slightly above the screen's middle, looking a little below it, so the desk is in view.
@@ -198,9 +199,9 @@ local goalPanel = hud:WaitForChild("GoalPanel") :: Frame
 local welcomeWindow = hud:WaitForChild("WelcomeBackWindow") :: Frame
 local buildShown = hud:WaitForChild("BuildShown") :: BindableEvent -- starts the bug-squash game (BugSquash)
 
-local sideLeft = hud:FindFirstChild("SideLeft") :: Frame?
-local shopButton = if sideLeft then sideLeft:FindFirstChild("ShopButton") :: TextButton? else nil
-local passesButton = if sideLeft then sideLeft:FindFirstChild("PassesButton") :: TextButton? else nil
+local dock = hud:WaitForChild("Dock")
+local shopButton = dock:WaitForChild("ShopButton") :: TextButton
+local passesButton = dock:WaitForChild("PassesButton") :: TextButton
 
 -- Every window in the HUD, by its name without "Window". Each has its own script that fills it in.
 local windows: { [string]: Frame } = {}
@@ -220,7 +221,6 @@ local coinBurstEvent: BindableEvent? = if hudJuiceScript
 	else nil
 
 local openPickerButton = hud:WaitForChild("OpenPickerButton") :: TextButton
-local firstBuildPointer = hud:FindFirstChild("FirstBuildPointer") :: Frame?
 local autoNextBar = openPickerButton:FindFirstChild("AutoNextBar") :: Frame?
 local autoNextFill = if autoNextBar then autoNextBar:FindFirstChild("Fill") :: Frame? else nil
 
@@ -423,14 +423,12 @@ local dealtOffer: any = nil -- the offer the player has seen land
 local dailyIds: { [string]: boolean } = {}
 local reviewOpen = false
 local reviewCount = 0
-local firstBuildDone = false
 local openWindow: string? = nil -- "Shop" shows ShopWindow, and so on for every window
 local claimOffline: () -> ()
 
 local activeDisplayBuildId: number? = nil
 local progressTween: Tween? = nil
 local heartbeatConn: RBXScriptConnection? = nil
-local guideFollowConn: RBXScriptConnection? = nil
 
 local toastRestPosition = reviewToastFrame.Position
 local toastEnterPosition = UDim2.new(
@@ -563,49 +561,6 @@ local function syncPanelVisibility()
 		HudMoves.Deal(cardsGrid, cardButtons[goldenCard])
 	end
 	openPickerButton.Visible = not modalOpen and reviewOpen
-	if firstBuildPointer then
-		if guideFollowConn then
-			guideFollowConn:Disconnect()
-			guideFollowConn = nil
-		end
-		local shouldGuide = showPicker and not firstBuildDone and next(playerData.AppsShipped) == nil and activeCount == 0
-		local targetBtn: TextButton? = nil
-		if shouldGuide then
-			local bestOrder = math.huge
-			for cardId, btn in pairs(cardButtons) do
-				if btn.Visible and isCardUnlocked(cardId) and btn.LayoutOrder < bestOrder then
-					bestOrder = btn.LayoutOrder
-					targetBtn = btn
-				end
-			end
-		end
-		if targetBtn then
-			local function placePointer()
-				local p = targetBtn.AbsolutePosition - hud.AbsolutePosition
-				local s = targetBtn.AbsoluteSize
-				if s.X <= 0 or s.Y <= 0 then return false end
-				firstBuildPointer.Position = UDim2.fromOffset(p.X + s.X * 0.80, p.Y + s.Y * 0.90)
-				return true
-			end
-			firstBuildPointer.Visible = placePointer()
-			-- Track target every frame while visible so pop-in UIScale tweens never offset the pointer.
-			guideFollowConn = RunService.Heartbeat:Connect(function()
-				if not firstBuildPointer or not cardPickerFrame.Visible or firstBuildDone or not targetBtn.Parent then
-					if guideFollowConn then
-						guideFollowConn:Disconnect()
-						guideFollowConn = nil
-					end
-					if firstBuildPointer then firstBuildPointer.Visible = false end
-					return
-				end
-				if placePointer() and not firstBuildPointer.Visible then
-					firstBuildPointer.Visible = true
-				end
-			end)
-		else
-			firstBuildPointer.Visible = false
-		end
-	end
 	reviewToastFrame.Visible = not modalOpen and reviewOpen
 	buildProgressFrame.Visible = not modalOpen and not reviewOpen and not showPicker and activeCount > 0
 end
@@ -1136,12 +1091,6 @@ local function handleCardTap(cardId: string, button: TextButton)
 	end
 	if result.Ok and typeof(result.Build) == "table" then
 		local build = result.Build :: BuildInfo
-		firstBuildDone = true
-		if guideFollowConn then
-			guideFollowConn:Disconnect()
-			guideFollowConn = nil
-		end
-		if firstBuildPointer then firstBuildPointer.Visible = false end
 		HudMoves.Pick(button, wasGolden)
 		activeBuilds[build.BuildId] = build
 		refreshTopBar()
@@ -1228,21 +1177,17 @@ openPickerButton.Activated:Connect(function()
 	dismissReviewToast()
 end)
 
-if shopButton then
-	shopButton.Activated:Connect(function()
-		playSfx(buttonClickSfx)
-		setOpenWindow("Shop")
-	end)
-end
+shopButton.Activated:Connect(function()
+	playSfx(buttonClickSfx)
+	setOpenWindow("Shop")
+end)
 
-if passesButton then
-	passesButton.Activated:Connect(function()
-		playSfx(buttonClickSfx)
-		setOpenWindow("Passes")
-	end)
-end
+passesButton.Activated:Connect(function()
+	playSfx(buttonClickSfx)
+	setOpenWindow("Passes")
+end);
 
-(hud:WaitForChild("SideRight"):WaitForChild("PetsButton") :: TextButton).Activated:Connect(function()
+(hud:WaitForChild("SideLeft"):WaitForChild("PetsButton") :: TextButton).Activated:Connect(function()
 	playSfx(buttonClickSfx)
 	setOpenWindow("Pets")
 end);
@@ -1257,7 +1202,7 @@ end);
 	setOpenWindow("Upgrades")
 end)
 
-local streakOpenButton = hud:WaitForChild("SideRight"):WaitForChild("StreakPanel"):WaitForChild("OpenButton") :: TextButton
+local streakOpenButton = hud:WaitForChild("SideLeft"):WaitForChild("StreakPanel"):WaitForChild("OpenButton") :: TextButton
 streakOpenButton.Activated:Connect(function()
 	playSfx(buttonClickSfx)
 	setOpenWindow("Streak")

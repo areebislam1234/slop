@@ -117,6 +117,12 @@ function UIKit.OnData(callback: (any) -> ())
 	end)
 end
 
+-- A new player gets the buttons one after the other, after this many builds, so the first minutes stay simple. SKIP shows them all.
+local FIRST_BUILDS = { Upgrades = 2, Gifts = 3, Pets = 4, Quests = 5, Reviews = 6, Rebirth = 6, Dock = 6 }
+function UIKit.Reached(data: any, name: string): boolean
+	return data.TutorialDone or data.BuildsDone >= FIRST_BUILDS[name]
+end
+
 function UIKit.Data(): any
 	return latest
 end

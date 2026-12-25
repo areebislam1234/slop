@@ -32,8 +32,8 @@ local LAMP_COLORS = { Color3.fromHex("ff6fc4"), Color3.fromHex("35e6ff"), Color3
 -- Model and Parts: what moves, from DeskProps (all its parts without Parts) and from the desk's own Decor.
 type Thing = { Badge: Vector3, At: Vector3, Radius: number, Model: string?, Parts: { [string]: boolean }?, Decor: { [string]: boolean }? }
 local THINGS: { [string]: Thing } = {
-	Rocket = { Badge = Vector3.new(-4.45, -0.42, -0.4), At = Vector3.new(-4.45, -1.05, -0.4), Radius = 0.45, Model = "Books", Parts = { Rocket = true, RocketNose = true, RocketWindow = true, Fin = true, Fire = true } },
-	Coffee = { Badge = Vector3.new(-2.5, -0.98, 0.43), At = Vector3.new(-2.55, -1.6, 0.43), Radius = 0.5, Model = "Mug", Decor = { Mug = true } },
+	Rocket = { Badge = Vector3.new(-4.45, -1.6, -0.4), At = Vector3.new(-4.45, -1.05, -0.4), Radius = 0.45, Model = "Books", Parts = { Rocket = true, RocketNose = true, RocketWindow = true, Fin = true, Fire = true } },
+	Coffee = { Badge = Vector3.new(-3.1, -1.3, 0.43), At = Vector3.new(-2.55, -1.7, 0.43), Radius = 0.4, Model = "Mug", Decor = { Mug = true } },
 	Cookie = { Badge = Vector3.new(-1.72, -1.62, 0.62), At = Vector3.new(-1.72, -1.9, 0.62), Radius = 0.3, Model = "Extras", Parts = { Cookie = true, Chip = true } },
 	Duck = { Badge = Vector3.new(2.45, -1.12, 0.5), At = Vector3.new(2.75, -1.95, 0.43), Radius = 0.45, Model = "Duck", Decor = { DuckBody = true, DuckHead = true, DuckBeak = true } },
 	Plant = { Badge = Vector3.new(4.1, -1.72, 0.2), At = Vector3.new(3.5, -1.3, -0.22), Radius = 0.45, Model = "Plant", Parts = { LeafBlade = true, Petal = true, Stem = true, FlowerMiddle = true } },

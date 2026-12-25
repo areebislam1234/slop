@@ -35,7 +35,7 @@ for g, group in GROUPS do
 		button.Size = UDim2.new(0, 120, 1, 0)
 		button.LayoutOrder = i
 		button:SetAttribute("Window", item[1])
-		local dot = sideRight.StreakPanel.ReadyDot:Clone() :: Frame
+		local dot = hud.SideLeft.StreakPanel.ReadyDot:Clone() :: Frame
 		dot.Visible = false
 		dot.Parent = button
 		table.insert(tabs, { Button = button, Window = item[1], Group = g, Dot = dot })

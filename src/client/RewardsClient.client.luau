@@ -345,7 +345,7 @@ local function refresh(data: any)
 	hud:SetAttribute("ReadyQuests", questReady)
 	hud:SetAttribute("ReadySeason", seasonReady)
 	hud:SetAttribute("RewardsReady", giftReady or canSpin or nightReady)
-	questsPanel.Visible = data.BuildsDone >= 2 -- a new player learns to build first
+	questsPanel.Visible = Kit.Reached(data, "Quests")
 	questsPanel.ReadyDot.Visible = questReady or seasonReady
 	questsPanel.Bar.Amount.Text = dailyDone .. " / " .. #dailyRows
 	questsPanel.Bar.Fill.Size = UDim2.fromScale(dailyDone / math.max(1, #dailyRows), 1)

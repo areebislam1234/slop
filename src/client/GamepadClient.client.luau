@@ -1,7 +1,7 @@
 --!strict
 -- Playing with a controller, on a console or plugged into a computer. Roblox moves the highlight between buttons and
 -- presses them; this script makes sure something sensible is always highlighted, and adds the shortcuts:
--- B closes a window, L1/R1 switch tabs (or jump to the side buttons when no window is open).
+-- B closes a window, L1/R1 switch tabs (or jump to the side buttons when no window is open; L1 twice for SHOP, PASSES and TEAM).
 -- During the bug game nothing is highlighted, so the buttons are free to hit bugs. See BugSquash.
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
@@ -19,10 +19,10 @@ local hud = playerGui:WaitForChild("TycoonHUD") :: any
 local bugPanel = hud:WaitForChild("BugPanel") :: GuiObject
 local nextButton = hud:WaitForChild("OpenPickerButton") :: GuiObject
 local picker = hud:WaitForChild("CardPickerFrame") :: GuiObject
-local coach = hud:WaitForChild("Coach") :: Frame
 local tabStrip = hud:WaitForChild("TabStrip") :: Frame
 local sideLeft = hud:WaitForChild("SideLeft") :: Frame
 local sideRight = hud:WaitForChild("SideRight") :: Frame
+local dock = hud:WaitForChild("Dock") :: ScreenGui -- SHOP, PASSES and TEAM, left of the monitor
 
 local REVIEW_WAIT = 1 -- seconds before NEXT is highlighted, so hitting bugs until the end doesn't skip the review
 local ICON_SIZE = 50
@@ -98,10 +98,6 @@ local function screenNow(): (string, Instance?)
 	elseif nextButton.Visible then
 		return "Review", if os.clock() - reviewSince > REVIEW_WAIT then nextButton else nil
 	elseif picker.Visible then
-		local tour = coach:FindFirstChild("Next") :: GuiObject?
-		if tour and isShown(tour) then
-			return "Tour", tour
-		end
 		return "Picker", picker:FindFirstChild("CardsGrid")
 	end
 	return "Waiting", nil
@@ -213,10 +209,11 @@ UserInputService.InputBegan:Connect(function(input)
 	end
 	local free = GuiService.SelectedObject == nil -- the D-pad does nothing by itself then, except in the mini-games
 	if key == Enum.KeyCode.ButtonL1 or (free and screen ~= "Bugs" and key == Enum.KeyCode.DPadLeft) then
-		GuiService.SelectedObject = pickIn(sideLeft)
+		local chosen = GuiService.SelectedObject
+		GuiService.SelectedObject = pickIn(if dock.Enabled and chosen and chosen:IsDescendantOf(sideLeft) then dock else sideLeft)
 	elseif key == Enum.KeyCode.ButtonR1 or (free and screen ~= "Bugs" and key == Enum.KeyCode.DPadRight) then
 		GuiService.SelectedObject = pickIn(sideRight)
-	elseif key == Enum.KeyCode.ButtonB and screen == "Bugs" and not free then
+	elseif key == Enum.KeyCode.ButtonB and not free and (screen == "Bugs" or (GuiService.SelectedObject :: Instance):IsDescendantOf(dock)) then
 		task.defer(function() -- after BugSquash has seen this press
 			GuiService.SelectedObject = nil
 		end)

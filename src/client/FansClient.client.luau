@@ -311,7 +311,7 @@ Kit.OnData(function(data)
 	for _ in data.ReviewsSeen do
 		seen += 1
 	end
-	reviewsPanel.Visible = data.BuildsDone >= 2
+	reviewsPanel.Visible = Kit.Reached(data, "Reviews")
 	reviewsPanel.CountLabel.Text = seen .. "/" .. #allReviews
 	local ready = false
 	for _, goal in Goals.Lists.Reviews do

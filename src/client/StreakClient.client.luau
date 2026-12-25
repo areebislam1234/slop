@@ -12,6 +12,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Cards = require(Shared:WaitForChild("Cards"))
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local Streak = require(Shared:WaitForChild("Streak"))
+local Kit = require(Shared:WaitForChild("UIKit"))
 local UITheme = require(Shared:WaitForChild("UITheme"))
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local claimStreak = Remotes:WaitForChild("ClaimDailyStreak") :: RemoteFunction
@@ -26,7 +27,7 @@ local tomorrowLabel = bottomRow:WaitForChild("TomorrowLabel") :: TextLabel
 local claimButton = bottomRow:WaitForChild("ClaimButton") :: TextButton
 local claimLabel = claimButton:WaitForChild("Label") :: TextLabel
 local claimGradient = claimButton:WaitForChild("UIGradient") :: UIGradient
-local panel = hud:WaitForChild("SideRight"):WaitForChild("StreakPanel") :: Frame
+local panel = hud:WaitForChild("SideLeft"):WaitForChild("StreakPanel") :: Frame
 local coinsLayer = hud:WaitForChild("CoinsLayer") :: Frame
 local payCoins = hud:WaitForChild("PayCoins") :: BindableEvent
 local sfx = SoundService:WaitForChild("SFX")
@@ -156,7 +157,7 @@ local function refresh()
 	(panel:WaitForChild("TitleLabel") :: TextLabel).Text = "DAY " .. (if ready then nextDay else done);
 	local more = hud:GetAttribute("RewardsReady") == true; -- set by RewardsClient: a gift, spin or overnight build is waiting
 	(panel:WaitForChild("RewardLabel") :: TextLabel).Text = if ready then "CLAIM!" elseif more then "GIFTS!" else waitText
-	panel.Visible = next(data.AppsShipped) ~= nil -- a new player ships an app first
+	panel.Visible = Kit.Reached(data, "Gifts")
 	local dot = panel:WaitForChild("ReadyDot") :: Frame
 	dot.Visible = ready or more
 end

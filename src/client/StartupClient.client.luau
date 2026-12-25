@@ -22,7 +22,7 @@ local Remotes = ReplicatedStorage:WaitForChild("Remotes") :: any
 
 local player = Players.LocalPlayer
 local hud = player:WaitForChild("PlayerGui"):WaitForChild("TycoonHUD") :: any
-local teamButton = hud:WaitForChild("SideLeft"):WaitForChild("TeamButton") :: TextButton
+local teamButton = hud:WaitForChild("Dock"):WaitForChild("TeamButton") :: TextButton
 local readyDot = teamButton:WaitForChild("ReadyDot") :: Frame
 local window = hud:WaitForChild("CoOpWindow") :: Frame
 -- Page one is the team, page two (List) is the invites and the other players here.
@@ -285,7 +285,9 @@ RunService.RenderStepped:Connect(function()
 	end
 	local view = camera.ViewportSize
 	local gap = camera:WorldToViewportPoint(screen.CFrame * Vector3.new(-screen.Size.X / 2, 0, 0)).X
-	local width = math.min(math.max(gap * 0.4, view.X * 0.05), view.Y * 0.11)
+	local left = hud:GetAttribute("DockRight") or 0 -- SHOP, PASSES and TEAM stand there (SideButtons)
+	local room = gap - left
+	local width = math.min(math.max(room * 0.4, view.X * 0.05), view.Y * 0.11)
 	local scale = width * 2 * PET_DEPTH * math.tan(math.rad(camera.FieldOfView / 2)) / view.Y / PET_MODEL_WIDTH
 	local now, serverNow = os.clock(), workspace:GetServerTimeNow()
 	for i, mate in mates do
@@ -293,9 +295,9 @@ RunService.RenderStepped:Connect(function()
 			mate.Model:ScaleTo(scale)
 		end
 		local bob = if GuiService.ReducedMotionEnabled then 0 else math.sin(now * 2 + i * 2) * 0.1 * scale
-		local spot = camera:ViewportPointToRay(math.max(gap * 0.45, width * 0.8), view.Y * (0.17 * i - 0.05), PET_DEPTH).Origin
+		local spot = camera:ViewportPointToRay(left + math.max(room * 0.45, width * 0.8), view.Y * (0.17 * i - 0.05), PET_DEPTH).Origin
 		mate.Model:PivotTo(CFrame.lookAt(spot + Vector3.new(0, bob, 0), camera.CFrame.Position) * CFrame.Angles(0, -0.35, 0))
-		mate.Tag.Size = UDim2.fromOffset(math.min(width * 2.1, gap * 0.92), width * 0.55)
+		mate.Tag.Size = UDim2.fromOffset(math.min(width * 2.1, room * 0.92), width * 0.55)
 		mate.Tag.SizeOffset = Vector2.new(0, -1.35)
 
 		local info = mate.Info

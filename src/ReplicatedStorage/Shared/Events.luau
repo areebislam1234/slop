@@ -35,11 +35,11 @@ Events.ServerGoalReward = { Builds = 3, BoostBuilds = 3 } :: Rewards.Reward
 Events.Rushes = {
 	{ Id = "Viral", Icon = "🔥", Name = "VIRAL RUSH", Text = "2x COINS" },
 	{ Id = "Turbo", Icon = "🚀", Name = "TURBO RUSH", Text = "2x SPEED" },
-	{ Id = "Sparkle", Icon = "✨", Name = "SPARKLE RUSH", Text = "5x SHINY LUCK" },
+	{ Id = "Sparkle", Icon = "✨", Name = "SPARKLE RUSH", Text = "5x MORE SHINY APPS" },
 } :: { Rush }
 
 -- All three at once, on every server. Only the game's owners can start it (Services.Party).
-Events.Party = { Id = "Party", Icon = "🎉", Name = "LIVE PARTY", Text = "2x COINS, 2x SPEED, 5x SHINY LUCK" } :: Rush
+Events.Party = { Id = "Party", Icon = "🎉", Name = "LIVE PARTY", Text = "2x COINS, 2x SPEED, 5x MORE SHINY APPS" } :: Rush
 
 -- Does this rush give that bonus? A party gives them all.
 function Events.Gives(rushId: string?, bonus: "Viral" | "Turbo" | "Sparkle"): boolean

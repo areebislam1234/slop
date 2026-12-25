@@ -98,7 +98,7 @@ local function stack(side: Instance)
 	place()
 end
 
-for _, side in { hud:WaitForChild("SideLeft"), hud:WaitForChild("SideRight") } do
+for _, side in { hud:WaitForChild("SideLeft"), hud:WaitForChild("SideRight"), hud:WaitForChild("Dock") } do
 	stack(side)
 	for _, btn in side:GetChildren() do
 		if btn:IsA("GuiButton") then
@@ -114,8 +114,7 @@ if rebirthOpen and rebirthOpen:IsA("GuiButton") then
 	Kit.Springy(rebirthOpen, nil, rebirthPanel :: GuiObject)
 end
 
-for _, panelName in { "StreakPanel", "QuestsPanel", "ReviewWallPanel" } do
-	local panel = hud:WaitForChild("SideRight"):WaitForChild(panelName) :: Frame
+for _, panel in { hud.SideLeft:WaitForChild("StreakPanel"), hud.SideRight:WaitForChild("QuestsPanel"), hud.SideRight:WaitForChild("ReviewWallPanel") } do
 	Kit.Springy(panel:WaitForChild("OpenButton") :: GuiButton, panel:WaitForChild("TitleLabel") :: GuiObject, panel)
 end
 
@@ -349,32 +348,6 @@ for _, desc in hud:GetDescendants() do
 			end
 		end)
 	end
-end
-
--- Bouncing guide on the player's very first build (respects ReducedMotionEnabled).
-local guide = hud:FindFirstChild("FirstBuildPointer") :: GuiObject?
-if guide then
-	local guideConn: RBXScriptConnection? = nil
-	local function syncGuide()
-		if guideConn then guideConn:Disconnect(); guideConn = nil end
-		local sc = getScale(guide)
-		if not guide.Visible or GuiService.ReducedMotionEnabled then
-			sc.Scale = 1
-			guide.Rotation = 0
-			return
-		end
-		local t0 = os.clock()
-		guideConn = RunService.Heartbeat:Connect(function()
-			if not guide.Visible then
-				if guideConn then guideConn:Disconnect(); guideConn = nil end
-				return
-			end
-			sc.Scale = 1 + math.sin((os.clock() - t0) * 6) * 0.08
-			guide.Rotation = math.sin((os.clock() - t0) * 3) * 4
-		end)
-	end
-	guide:GetPropertyChangedSignal("Visible"):Connect(syncGuide)
-	syncGuide()
 end
 
 -- Light runs around the edge of every window that is open.
