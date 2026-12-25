@@ -33,7 +33,7 @@ local DOUBLE_TAP_SECONDS = 0.6 -- a tap this soon after another is an accident, 
 local rng = Random.new()
 local data: any = nil
 local confirming = false
-local lastTap = 0
+local firstTap = 0
 local confirmToken = 0
 local busy = false
 
@@ -124,7 +124,7 @@ rebirthButton.Activated:Connect(function()
 	if not confirming then
 		playSfx(clickSfx)
 		confirming = true
-		lastTap = os.clock()
+		firstTap = os.clock()
 		confirmToken += 1
 		local myToken = confirmToken
 		refresh()
@@ -136,9 +136,8 @@ rebirthButton.Activated:Connect(function()
 		end)
 		return
 	end
-	if os.clock() - lastTap < DOUBLE_TAP_SECONDS then
-		lastTap = os.clock() -- so tapping wildly never confirms
-		return
+	if os.clock() - firstTap < DOUBLE_TAP_SECONDS then
+		return -- counted from the first tap, so someone who taps fast still gets there
 	end
 	confirmToken += 1
 	confirming = false

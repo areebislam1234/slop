@@ -19,6 +19,7 @@ local hud = playerGui:WaitForChild("TycoonHUD") :: any
 local bugPanel = hud:WaitForChild("BugPanel") :: GuiObject
 local nextButton = hud:WaitForChild("OpenPickerButton") :: GuiObject
 local picker = hud:WaitForChild("CardPickerFrame") :: GuiObject
+local makerPanel = hud:WaitForChild("MakerPanel") :: GuiObject
 local tabStrip = hud:WaitForChild("TabStrip") :: Frame
 local sideLeft = hud:WaitForChild("SideLeft") :: Frame
 local sideRight = hud:WaitForChild("SideRight") :: Frame
@@ -97,6 +98,8 @@ local function screenNow(): (string, Instance?)
 		return "Bugs", nil
 	elseif nextButton.Visible then
 		return "Review", if os.clock() - reviewSince > REVIEW_WAIT then nextButton else nil
+	elseif makerPanel.Visible then
+		return "Maker", makerPanel:FindFirstChild("BuildButton", true)
 	elseif picker.Visible then
 		return "Picker", picker:FindFirstChild("CardsGrid")
 	end

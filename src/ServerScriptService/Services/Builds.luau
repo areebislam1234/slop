@@ -13,6 +13,7 @@ local Unlocks = require(Services.Unlocks)
 local Extras = require(Services.Extras)
 local ServerGoal = require(Services.ServerGoal)
 local Startups = require(Services.Startups)
+local AppDesign = require(ReplicatedStorage.Shared.AppDesign)
 local BugGame = require(ReplicatedStorage.Shared.BugGame)
 local MiniGames = require(ReplicatedStorage.Shared.MiniGames)
 local BuildStats = require(ReplicatedStorage.Shared.BuildStats)
@@ -44,6 +45,7 @@ export type Build = {
 	ServerParty: boolean, -- a server party was on when the build started
 	Expert: boolean, -- plays the harder mini-game, for a bigger bonus
 	Paid: number?, -- set once it has paid
+	Design: AppDesign.Design?, -- what the player made in the maker
 	Game: MiniGames.Plan, -- the mini-game, from the start of the build to its end
 }
 export type RequestResult = {
@@ -104,7 +106,8 @@ local function finish(player: Player, build: Build)
 	if build.ServerParty then
 		bonus *= Events.ServerPartyMult
 	end
-	bonus *= Startup.CoinMult(build.Teammates)
+	local designBonus = AppDesign.Bonus(build.Design, build.IdeaId or build.CardId)
+	bonus *= (1 + designBonus) * Startup.CoinMult(build.Teammates)
 	if build.Combo then
 		bonus *= Startup.ComboMult
 	end
@@ -138,6 +141,8 @@ local function finish(player: Player, build: Build)
 		Tier = build.Tier,
 		Payout = payout,
 		SkillBonus = skillBonus,
+		DesignBonus = designBonus,
+		Design = build.Design,
 		Expert = build.Expert,
 		Review = review,
 		Extra = extra,
@@ -145,8 +150,8 @@ local function finish(player: Player, build: Build)
 	ServerGoal.Built(player)
 end
 
--- cardId and swarm come from the client, so they can be anything.
-function Builds.Request(player: Player, cardId: unknown, swarm: unknown): RequestResult
+-- cardId, swarm and design come from the client, so they can be anything.
+function Builds.Request(player: Player, cardId: unknown, swarm: unknown, design: unknown): RequestResult
 	local data = PlayerData.Get(player)
 	local active = activeByPlayer[player]
 	if not data or not active then
@@ -224,8 +229,12 @@ function Builds.Request(player: Player, cardId: unknown, swarm: unknown): Reques
 		Rush = if running then rush.Id else nil,
 		ServerParty = serverParty,
 		Expert = data.Expert,
+		Design = AppDesign.Clean(design),
 		Game = MiniGames.Plan(gameId, tierOrder, seconds, rng, data.Expert),
 	}
+	if build.Design then
+		data.AppDesigns[card.Id] = build.Design
+	end
 	gameByBuild[build] = MiniGames.New(build.Game, tierOrder, build.Expert)
 	table.insert(active, build)
 	task.delay(seconds, finish, player, build)

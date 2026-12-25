@@ -28,7 +28,7 @@ function UpgradeShop.Buy(player: Player, upgradeId: unknown): Result
 			if not PlayerData.BuyUpgrade(player, upgrade.Key, Upgrades.Cost(upgrade.Id, level)) then
 				return { Ok = false, Reason = "NotEnoughVibeCoin" }
 			end
-			Desks.ShowTier(player, data.Upgrades.DeskTier)
+			Desks.ShowTier(player, data.Upgrades.DeskTier, data.DeskPaint.Desk)
 			return { Ok = true }
 		end
 	end

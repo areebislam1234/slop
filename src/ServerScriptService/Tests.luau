@@ -18,6 +18,8 @@ local Invites = require(Services.Invites)
 local Trades = require(Services.Trades)
 local Party = require(Services.Party)
 local ServerGoal = require(Services.ServerGoal)
+local AppDesign = require(ReplicatedStorage.Shared.AppDesign)
+local DeskItems = require(ReplicatedStorage.Shared.DeskItems)
 local AppIncome = require(ReplicatedStorage.Shared.AppIncome)
 local BugGame = require(ReplicatedStorage.Shared.BugGame)
 local MiniGames = require(ReplicatedStorage.Shared.MiniGames)
@@ -1160,6 +1162,65 @@ tests["Paths: open after 15 builds, change once a day, and are about equally goo
 	assert(Extras.ChoosePath(data, "Craft", NOW + 86400).Ok)
 	ship(data, 3)
 	assert(data.TotalCounts.PathCraft == 1)
+end
+
+tests["Desk shop: buying, placing and putting away"] = function()
+	local data = Profile.New()
+	data.VibeCoin = 9_000
+	assert(Extras.UseDeskItem(data, "PadGone").Reason == "UnknownItem" and Extras.UseDeskItem(data, {}).Reason == "UnknownItem")
+	assert(Extras.UseDeskItem(data, "PadLava").Reason == "NotEnoughVibeCoin" and data.VibeCoin == 9_000)
+	assert(Extras.UseDeskItem(data, "PadBlossom").Ok and data.VibeCoin == 6_000 and data.DeskPaint.Pad == "PadBlossom")
+	assert(Extras.UseDeskItem(data, "PadClassic").Ok and data.DeskPaint.Pad == "PadClassic")
+	assert(Extras.UseDeskItem(data, "PadBlossom").Ok and data.VibeCoin == 6_000)
+	assert(Extras.UseDeskItem(data, "PcMidnight").Ok and data.VibeCoin == 1_000 and data.DeskSpots.PcMidnight)
+	local function move(id: any, x: any, z: any, turn: any, away: any): any
+		return Extras.MoveDeskItem(data, { Id = id, X = x, Z = z, Turn = turn, Away = away })
+	end
+	assert(move("PcMidnight", 0, 50, 11).Ok)
+	local spot = data.DeskSpots.PcMidnight
+	assert(math.abs(spot.X) >= 2.9 and spot.Z <= 1.25 and spot.Turn == 3)
+	assert(move("PcGold", 3, 0, 0).Reason == "UnknownItem" and move("PadBlossom", 3, 0, 0).Reason == "UnknownItem")
+	for _, bad in { 0 / 0, math.huge, "3", {} } :: { any } do
+		assert(move("PcMidnight", bad, 0, 0).Reason == "BadSpot" and move("PcMidnight", 3, 0, bad).Reason == "BadSpot")
+	end
+	assert(move("PcMidnight", 3.4, 0.2, 1, true).Ok and not DeskItems.SpotOf(data.DeskSpots, DeskItems.Find("PcMidnight") :: any))
+	assert(Extras.UseDeskItem(data, "PcMidnight").Ok and data.VibeCoin == 1_000 and data.DeskSpots.PcMidnight.X == 3.4)
+	assert(move("Duck", 3, 0, 0, true).Ok and data.DeskSpots.Duck.Away)
+	assert(Profile.Rebirth(data, 0, 0, {}) and data.DeskOwned.PcMidnight and data.DeskPaint.Pad == "PadBlossom")
+	local seen = {}
+	for _, item in DeskItems.List do
+		assert(not seen[item.Id], item.Id)
+		seen[item.Id] = true
+		if item.Home then
+			local x, z = DeskItems.Clamp(item, item.Home.X, item.Home.Z)
+			assert(math.abs(x - item.Home.X) < 0.4 and math.abs(z - item.Home.Z) < 0.1, item.Id)
+		end
+	end
+end
+
+tests["App maker: only real choices, and the right features pay more"] = function()
+	local rng = Random.new(5)
+	for _ = 1, 50 do
+		local design = AppDesign.Random(rng)
+		design.Features = { "Music", "Map" }
+		local clean = AppDesign.Clean(design)
+		assert(clean and clean ~= design and same(clean, design))
+	end
+	local good = AppDesign.Random(rng)
+	for key, bad in { Symbol = "Rude", Badge = 5, Shape = {}, Color = "", Theme = false, Features = { "Music", "Music" } } :: { [string]: any } do
+		local broken = table.clone(good) :: any
+		broken[key] = bad
+		assert(not AppDesign.Clean(broken), key)
+	end
+	assert(not AppDesign.Clean(nil) and not AppDesign.Clean("x") and not AppDesign.Clean({}))
+	for _, idea in Ideas.List do
+		local wants = AppDesign.Wants(idea.Id)
+		assert(wants[1] ~= wants[2] and wants[1] and wants[2])
+		assert(AppDesign.Bonus(good, idea.Id) == 0 and AppDesign.Bonus(nil, idea.Id) == 0)
+		good.Features = { wants[2].Id, wants[1].Id }
+		assert(math.abs(AppDesign.Bonus(good, idea.Id) - 0.2) < 1e-6)
+		good.Features = {}
+	end
 end
 
 tests["Focus Mode is off at first and only takes on or off"] = function()

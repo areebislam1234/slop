@@ -37,6 +37,7 @@ type PlayerData = {
 	UnlockedCards: { [string]: boolean },
 	Rebirths: number,
 	AppsShipped: { [string]: boolean },
+	AppDesigns: { [string]: any },
 	ShinyApps: { [string]: number },
 	RainbowApps: { [string]: number },
 	EquippedPet: string,
@@ -89,6 +90,9 @@ type FooterStyle = {
 -- All HUD colors come from Shared.UITheme; see design/ui-style.md.
 local UITheme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UITheme"))
 local Kit = require(ReplicatedStorage.Shared:WaitForChild("UIKit"))
+local AppArt = require(ReplicatedStorage.Shared:WaitForChild("AppArt"))
+local AppDesign = require(ReplicatedStorage.Shared:WaitForChild("AppDesign"))
+local Maker = require(script.Parent:WaitForChild("Maker"))
 local HudMoves = require(ReplicatedStorage.Shared:WaitForChild("HudMoves"))
 local Rebirths = require(ReplicatedStorage.Shared:WaitForChild("Rebirths"))
 local AppIncome = require(ReplicatedStorage.Shared:WaitForChild("AppIncome"))
@@ -150,7 +154,8 @@ task.spawn(function()
 	local desks = workspace:WaitForChild("Office"):WaitForChild("Desks")
 	local camera = workspace.CurrentCamera
 
-	local function sitDown()
+	local decorating = false -- in the DESK window: a step back, so the whole desk is in view
+	local function sitDown(glide: boolean?)
 		local myDesk = desks:WaitForChild("Desk01") -- used if every desk is taken
 		local sitAt = hud:GetAttribute("VisitUserId") or LOCAL_PLAYER.UserId -- OfficesClient sets it during a visit
 		for _, desk in ipairs(desks:GetChildren()) do
@@ -164,26 +169,46 @@ task.spawn(function()
 		local view = camera.ViewportSize
 		-- Small screens and TVs lean in closer so the text stays readable. A TV still keeps a safe edge around the monitor.
 		local fill = if view.Y < 500 then 0.84 elseif GuiService:IsTenFootInterface() then 0.8 else 0.68
-		local wide = if view.Y < 500 then 0.8 else 0.92 -- a phone keeps room for the buttons beside the monitor
+		if decorating then
+			fill *= if view.Y < 500 then 0.92 else 0.8
+		end
+		local wide = if decorating then (if view.Y < 500 then 0.68 else 0.62) elseif view.Y < 500 then 0.8 elseif view.X > view.Y and view.X < view.Y * 1.5 then 0.84 else 0.92 -- phones and tablets keep room for the buttons and the pet beside the monitor
 		local slope = math.tan(math.rad(60 / 2))
 		local distance = math.max(screen.Size.Y / fill / 2 / slope, screen.Size.X / wide / 2 / (slope * view.X / view.Y))
 		camera.CameraType = Enum.CameraType.Scriptable
 		camera.FieldOfView = 60
 		-- Eyes slightly above the screen's middle, looking a little below it, so the desk is in view.
 		local lowerBy = screen.Size.Y * (1 / fill - 1) * 0.2
-		camera.CFrame = screen.CFrame * CFrame.lookAt(Vector3.new(0, 0.15, distance), Vector3.new(0, -lowerBy, 0))
+		local eyes = if decorating then CFrame.lookAt(Vector3.new(0, 1, distance), Vector3.new(0, -0.45, 0)) else CFrame.lookAt(Vector3.new(0, 0.15, distance), Vector3.new(0, -lowerBy, 0))
+		if glide == true and not GuiService.ReducedMotionEnabled then
+			TweenService:Create(camera, TweenInfo.new(0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { CFrame = screen.CFrame * eyes }):Play()
+		else
+			camera.CFrame = screen.CFrame * eyes
+		end
 	end
 
 	sitDown()
-	hud:GetAttributeChangedSignal("VisitUserId"):Connect(sitDown)
-	camera:GetPropertyChangedSignal("ViewportSize"):Connect(sitDown)
+	hud:GetAttributeChangedSignal("VisitUserId"):Connect(function()
+		sitDown()
+	end)
+	hud:GetAttributeChangedSignal("WindowOpen"):Connect(function()
+		if decorating ~= (hud:GetAttribute("WindowOpen") == "Desk") then
+			decorating = not decorating
+			sitDown(true)
+		end
+	end)
+	camera:GetPropertyChangedSignal("ViewportSize"):Connect(function()
+		sitDown()
+	end)
 	camera:GetPropertyChangedSignal("CameraType"):Connect(function()
 		if camera.CameraType ~= Enum.CameraType.Scriptable then
 			sitDown()
 		end
 	end)
 	for _, desk in ipairs(desks:GetChildren()) do
-		desk:GetAttributeChangedSignal("OwnerUserId"):Connect(sitDown)
+		desk:GetAttributeChangedSignal("OwnerUserId"):Connect(function()
+			sitDown()
+		end)
 	end
 end)
 
@@ -201,6 +226,7 @@ local buildShown = hud:WaitForChild("BuildShown") :: BindableEvent -- starts the
 
 local dock = hud:WaitForChild("Dock")
 local shopButton = dock:WaitForChild("ShopButton") :: TextButton
+local deskButton = dock:WaitForChild("DeskButton") :: TextButton
 local passesButton = dock:WaitForChild("PassesButton") :: TextButton
 
 -- Every window in the HUD, by its name without "Window". Each has its own script that fills it in.
@@ -388,6 +414,7 @@ local playerData: PlayerData = {
 	UnlockedCards = {},
 	Rebirths = 0,
 	AppsShipped = {},
+	AppDesigns = {},
 	ShinyApps = {},
 	RainbowApps = {},
 	EquippedPet = "",
@@ -418,6 +445,7 @@ local baseLockedStyles: { [string]: FooterStyle } = {}
 local inFlightByCard: { [string]: boolean } = {}
 local offer: { string } = {} -- card ids the server dealt, in display order
 local offerIdeas: { [string]: string } = {} -- by card: which of its prompts to show
+local making: string? = nil -- the card in the maker
 local goldenCard = "" -- the one in the offer that pays double
 local dealtOffer: any = nil -- the offer the player has seen land
 local dailyIds: { [string]: boolean } = {}
@@ -552,6 +580,11 @@ local function syncPanelVisibility()
 	local modalOpen = openWindow ~= nil
 	local activeCount = countActiveBuilds()
 	local showPicker = not modalOpen and not reviewOpen and #offer > 0 and activeCount < math.max(1, playerData.AppSlots)
+	if making and not table.find(offer, making) then
+		making = nil -- the prompts changed
+	end
+	Maker.Panel.Visible = showPicker and making ~= nil
+	showPicker = showPicker and making == nil
 	if showPicker and not cardPickerFrame.Visible then
 		showOfferedCards()
 	end
@@ -562,7 +595,7 @@ local function syncPanelVisibility()
 	end
 	openPickerButton.Visible = not modalOpen and reviewOpen
 	reviewToastFrame.Visible = not modalOpen and reviewOpen
-	buildProgressFrame.Visible = not modalOpen and not reviewOpen and not showPicker and activeCount > 0
+	buildProgressFrame.Visible = not modalOpen and not reviewOpen and not showPicker and not Maker.Panel.Visible and activeCount > 0
 end
 
 local function streakReady(): boolean
@@ -852,6 +885,54 @@ local function stopProgressVisuals()
 	end
 end
 
+-- The app comes together beside the bar while it builds: first its shape, then the picture, the features and the finishing touch.
+local making1 = Instance.new("Frame") -- left of the bar: the logo
+making1.BackgroundTransparency = 1
+making1.AnchorPoint = Vector2.new(1, 0.5)
+making1.Position = UDim2.new(0, -26, 0.5, 0)
+making1.Size = UDim2.fromOffset(88, 88)
+making1.Parent = buildProgressFrame
+local making2 = making1:Clone() -- right of it: the features
+making2.AnchorPoint = Vector2.new(0, 0.5)
+making2.Position = UDim2.new(1, 24, 0.5, 0)
+making2.Size = UDim2.fromOffset(50, 104)
+making2.Parent = buildProgressFrame
+local function showMaking(build: any, elapsed: number, total: number)
+	making1:ClearAllChildren()
+	making2:ClearAllChildren()
+	if not build.Design then
+		return
+	end
+	local idea = Ideas.Get(build.IdeaId)
+	local steps: { GuiObject } = {}
+	for _, piece in AppArt.Logo(making1, build.Design, if idea then idea.Icon else cardIcons[build.CardId], 3):GetChildren() do
+		if piece:IsA("GuiObject") then
+			table.insert(steps, piece)
+		end
+	end
+	for i, id in build.Design.Features do
+		local icon = Kit.Text(making2, AppDesign.Find(AppDesign.Features, id).Icon, 48)
+		icon.Size = UDim2.new(1, 0, 0, 48)
+		icon.Position = UDim2.fromOffset(0, (i - 1) * 54)
+		table.insert(steps, math.min(2 + i, #steps + 1), icon)
+	end
+	for i, piece in steps do
+		local wait = (i - 1) / #steps * total * 0.9 - elapsed
+		if wait > 0 then
+			piece.Visible = false
+			task.delay(wait, function()
+				piece.Visible = true
+				if not GuiService.ReducedMotionEnabled then
+					local pop = Instance.new("UIScale")
+					pop.Scale = 0.2
+					pop.Parent = piece
+					TweenService:Create(pop, TweenInfo.new(0.4, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+				end
+			end)
+		end
+	end
+end
+
 local function startBuildProgress(build: BuildInfo)
 	stopProgressVisuals()
 	activeDisplayBuildId = build.BuildId
@@ -862,6 +943,7 @@ local function startBuildProgress(build: BuildInfo)
 	local elapsed = math.clamp(now - build.StartTime, 0, totalDuration)
 	local progress = elapsed / totalDuration
 	local remaining = math.max(0, build.EndTime - now)
+	showMaking(build, elapsed, totalDuration)
 
 	activeAppLabel.Text = (if build.Boosted then "⚡ " else "") .. (if build.SwarmCost > 0 then "Swarming: " else "Building: ") .. getCardDisplayName(build.CardId, build.IdeaId)
 	timerLabel.Text = string.format("%.1fs / %.1fs", elapsed, totalDuration)
@@ -909,6 +991,23 @@ local function showNextActiveBuildOrHide()
 	end
 end
 
+-- The logo the player made hangs on the corner of the review.
+local logoSpot = Instance.new("Frame")
+logoSpot.BackgroundTransparency = 1
+logoSpot.AnchorPoint = Vector2.new(0.5, 0.5)
+logoSpot.Position = UDim2.fromScale(-0.055, 0.02)
+logoSpot.Size = UDim2.fromOffset(112, 112)
+logoSpot.Rotation = -8
+logoSpot.ZIndex = 8
+logoSpot.Parent = reviewToastFrame
+local function showLogo(payload: any)
+	logoSpot:ClearAllChildren()
+	if payload.Design then
+		local idea = Ideas.Get(payload.IdeaId)
+		AppArt.Logo(logoSpot, payload.Design, if idea then idea.Icon else cardIcons[payload.CardId], 8)
+	end
+end
+
 local function showReviewToast(payload: BuildCompletedPayload)
 	local payout = tonumber(payload.Payout) or 0
 	local review = payload.Review or {}
@@ -917,6 +1016,7 @@ local function showReviewToast(payload: BuildCompletedPayload)
 	local text = review.Text or "Thanks for shipping this app!"
 
 	appNameLabel.Text = getCardDisplayName(payload.CardId, payload.IdeaId)
+	showLogo(payload)
 	authorLabel.Text = "- " .. author
 	reviewTextLabel.Text = string.format('"%s"', text)
 
@@ -1000,6 +1100,8 @@ local function applyServerData(rawData: any, snapCoins: boolean?)
 		AppSlots = (tonumber(rawData.AppSlots) or 1) + (if rawData.Passes.Slot then 1 else 0),
 		UnlockedCards = if typeof(rawData.UnlockedCards) == "table" then rawData.UnlockedCards else {},
 		Rebirths = tonumber(rawData.Rebirths) or 0,
+		AppDesigns = rawData.AppDesigns or {},
+		BuildsDone = tonumber(rawData.BuildsDone) or 0,
 		AppsShipped = if typeof(rawData.AppsShipped) == "table" then rawData.AppsShipped else {},
 		EquippedPet = tostring(rawData.EquippedPet),
 		RebirthTokens = tonumber(rawData.RebirthTokens) or 0,
@@ -1042,6 +1144,28 @@ local function applyServerData(rawData: any, snapCoins: boolean?)
 	syncPanelVisibility()
 end
 
+local requestBuild: (cardId: string, button: TextButton, design: any?) -> ()
+
+-- Designing comes before building. The prompts wait behind it.
+local function openMaker(cardId: string, button: TextButton)
+	local ideaId = offerIdeas[cardId]
+	local idea = Ideas.Get(ideaId)
+	making = cardId
+	Maker.Open({
+		Key = ideaId or cardId,
+		Icon = if idea then idea.Icon else cardIcons[cardId],
+		Name = getCardDisplayName(cardId, ideaId),
+		Prompt = if idea then idea.Prompt else cardMetaById[cardId].prompt,
+		Saved = playerData.AppDesigns[cardId],
+	}, function(design)
+		requestBuild(cardId, button, design)
+	end, function()
+		making = nil
+		syncPanelVisibility()
+	end)
+	syncPanelVisibility()
+end
+
 local function handleCardTap(cardId: string, button: TextButton)
 	playSfx(buttonClickSfx)
 
@@ -1075,13 +1199,21 @@ local function handleCardTap(cardId: string, button: TextButton)
 		return
 	end
 
-	if not requestBuildRemote then
+	if (playerData.BuildsDone or 0) == 0 then
+		requestBuild(cardId, button) -- the very first app is one tap away
+	else
+		openMaker(cardId, button)
+	end
+end
+
+function requestBuild(cardId: string, button: TextButton, design: any?)
+	if not requestBuildRemote or inFlightByCard[cardId] then
 		return
 	end
 	inFlightByCard[cardId] = true
 	local wasGolden = cardId == goldenCard
 	local ok, result = pcall(function()
-		return requestBuildRemote:InvokeServer(cardId, hud:GetAttribute("SwarmOn") == true)
+		return requestBuildRemote:InvokeServer(cardId, hud:GetAttribute("SwarmOn") == true, design)
 	end)
 	inFlightByCard[cardId] = nil
 
@@ -1089,6 +1221,7 @@ local function handleCardTap(cardId: string, button: TextButton)
 		warn("[TycoonClient] RequestBuild call failed:", result)
 		return
 	end
+	making = nil
 	if result.Ok and typeof(result.Build) == "table" then
 		local build = result.Build :: BuildInfo
 		HudMoves.Pick(button, wasGolden)
@@ -1100,8 +1233,10 @@ local function handleCardTap(cardId: string, button: TextButton)
 	elseif result.Reason == "NoFreeSlot" or result.Reason == "NotEnoughVibeCoin" or result.Reason == "CardLocked" or result.Reason == "NotOffered" then
 		Kit.Refuse(result.Reason)
 		flashCardStroke(button, FLASH_WARN_COLOR)
+		syncPanelVisibility()
 	else
 		warn("[TycoonClient] RequestBuild rejected:", result.Reason)
+		syncPanelVisibility()
 	end
 end
 
@@ -1175,6 +1310,11 @@ hud:GetAttributeChangedSignal("ServerParty"):Connect(refreshCardStates)
 openPickerButton.Activated:Connect(function()
 	playSfx(buttonClickSfx)
 	dismissReviewToast()
+end)
+
+deskButton.Activated:Connect(function()
+	playSfx(buttonClickSfx)
+	setOpenWindow("Desk")
 end)
 
 shopButton.Activated:Connect(function()

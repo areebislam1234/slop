@@ -83,6 +83,7 @@ end
 
 local function dress(desk: Instance)
 	local monitor = desk:WaitForChild("Monitor") :: BasePart
+	local stand = desk:WaitForChild("MonitorStand") :: BasePart
 	local plainColor = monitor.Color
 	local effects: Folder? = nil
 
@@ -93,11 +94,13 @@ local function dress(desk: Instance)
 		end
 		local seen = desk:GetAttribute("OwnerUserId") == (hud:GetAttribute("VisitUserId") or Players.LocalPlayer.UserId)
 		local rebirths = if seen then desk:GetAttribute("Rebirths") or 0 else 0
+		local paint = if seen then hud:GetAttribute("MonitorPaint") else nil -- from the desk shop, set by DeskStage
+		stand.Color = paint or plainColor
 		if rebirths == 0 then
-			monitor.Color = plainColor
+			monitor.Color = paint or plainColor
 			return
 		end
-		local color = Rebirths.MonitorSkin(rebirths).Color
+		local color = paint or Rebirths.MonitorSkin(rebirths).Color
 		monitor.Color = color:Lerp(Color3.new(0, 0, 0), 0.45) -- the setting the gems sit in
 
 		local folder = Instance.new("Folder")
@@ -141,6 +144,7 @@ local function dress(desk: Instance)
 	end
 
 	desk:GetAttributeChangedSignal("Rebirths"):Connect(refresh)
+	hud:GetAttributeChangedSignal("MonitorPaint"):Connect(refresh)
 	hud:GetAttributeChangedSignal("VisitUserId"):Connect(refresh)
 	refresh()
 end

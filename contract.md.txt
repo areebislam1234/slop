@@ -7,7 +7,7 @@ The server decides everything. The client only sends a card Id and shows what co
 
 | Name | Class | Direction | Sends | Gets back |
 |---|---|---|---|---|
-| RequestBuild | RemoteFunction | client to server | `cardId: string, swarm: boolean?` | `RequestResult` |
+| RequestBuild | RemoteFunction | client to server | `cardId: string, swarm: boolean?, design: Design?` (what the player made in the app maker, see App maker) | `RequestResult` |
 | UnlockCard | RemoteFunction | client to server | `cardId: string` | `UnlockResult` |
 | RequestRebirth | RemoteFunction | client to server | nothing | `{ Ok, Reason? }` |
 | SpendRebirthToken | RemoteFunction | client to server | `perkId: string` | `{ Ok, Reason? }` |
@@ -27,6 +27,8 @@ The server decides everything. The client only sends a card Id and shows what co
 | OfficeAction | RemoteFunction | client to server | `action: string, userId: number?`: `List`; `Star` (the owner's UserId) | `List`: `{ Ok, Offices: { Office } }`. `Star`: `Result` (`OwnOffice`, `AlreadyStarred`, `NotHere`). Also `NotReady`, `TooFast`, `UnknownAction` |
 | StartParty | RemoteFunction | client to server | nothing. Owners only | `{ Ok, Reason?, AllServers? }` (`TooFast`, `NotHost`, `AlreadyOn`) |
 | UseCode | RemoteFunction | client to server | `code: string` | `Result` |
+| UseDeskItem | RemoteFunction | client to server | `id: string` from `Shared.DeskItems`. Buys it if it isn't owned, then paints with it or puts it on the desk | `Result` |
+| MoveDeskItem | RemoteFunction | client to server | `{ Id, X, Z, Turn, Away: boolean? }`. The server keeps it on the desk. `Away = true` puts it in storage | `Result` |
 | UseDesk | RemoteFunction | client to server | `id: string` from `Shared.Desk` (`Pet`, `Rocket`, `Coffee`, `Cookie`, `Plant`, `Duck`, `Lamp`). It replaced `FindSecret` | `Result` |
 | Track | RemoteEvent | client to server | `action: string`, `value: string`: `"Window"` with the open window's name (`""` when closed), or `"Want"` with a key from `Shared.Products` when a Robux price is pressed. Only for statistics: it never gives anything. Use `UIKit.Track` | none |
 | ChoosePath | RemoteFunction | client to server | `pathId: string` (`Fast`, `Craft`, `Viral`) | `Result` (`UnknownPath`, `TooEarly`, `AlreadyChosen`, `TooSoon`) |
@@ -130,6 +132,10 @@ StartTime and EndTime use `workspace:GetServerTimeNow()`. Compare them with that
 | Fans | Replies, fix-its, customer stories, star boost and mastery numbers |
 | Looks | City and mug looks |
 | PetView | Client only. `Show(tile, petId)` puts a small living pet in an icon (Passes window). `Fill(viewportFrame, petId)` does the same in a frame that is already there (Pets window). It only moves while it can be seen. A new pet gets its own moves in `MOVES` |
+| AppDesign | The lists of the app maker: `Symbols`, `Badges`, `Shapes`, `Colors`, `Themes`, `Features`. `Find`, `Wants(ideaId or cardId)`, `Bonus(design, key)`, `Clean(value)` (server check), `Random(rng)` |
+| AppArt | Client only. `Logo(parent, design, icon, z)` and `Phone(parent, z)` draw an app |
+| DeskItems | The desk shop: `Kinds`, `List`, `Start`, `Find`, `Owns`, `SpotOf`, `Clamp`, `FreeSpot`, `Turns` |
+| DeskModels | Client only. `Build(id)` makes the 3D thing, `Show(parent, id)` its picture |
 | Desk | The 7 things on the desk with a key: `List` (`Id`, `Key`, `Word`, `Emoji`, `Reward`), `Find(id)`, `ReadyIn(giftTimes, item, now)`, `WaitSeconds` (10 min). The timer is `Data.GiftTimes["Desk" .. Id]`. The tricks are in `StarterPlayerScripts > DeskKeys`. Only one key shows at a time: the thing the mouse is near, or else a hint at one that pays. Hold the key half a second to fill its bar; letting go early does nothing. Phones hold a finger on the thing, controllers hold Y. Keep W, A, S, D, Space and numbers free for the mini-games |
 | Products | Everything sold for Robux, and the badge ids. A product has `Coins` (VibeCoin pack), `BoostSeconds`, `PartySeconds` (server party) or `KeepTickets`. A pass can bring a pet (`PetId`). `Chips` are the short tags that say what you get; the price is only on the button |
 | UIKit | Client only. Rows, buttons and sections for windows, `OnData`, `Ask`, `Celebrate`, `News`. Feedback: `Refuse(reason, price?)` for anything that didn't work, `Win(text, gui?)` for anything gained, `Burst(gui?)` for stars. Show, don't tell: use `Chips(row, { "+⏱️ -25%" })` instead of a sentence (`+` green, `-` red, `*` gold, at most three). Every new action must use one of them. `Springy(button, piece?, whole?)` gives a button its squish and spring: every new button must use it (`Kit.Button` already does). For controllers: `OnController`, `ButtonIcon`, `Rumble` |
@@ -188,6 +194,10 @@ StartTime and EndTime use `workspace:GetServerTimeNow()`. Compare them with that
 | InvitesPaid | 0 | Friends this player was already paid for, up to `Invite.MaxFriends` |
 | ShinyApps, RainbowApps | {} | `{ [cardId]: copies }`. Kept through rebirths |
 | SlowBuilds, LowPayBuilds | 0 | Builds left with a fix-it cost |
+| AppDesigns | {} | `{ [cardId]: Design }`, the last design of each app |
+| DeskOwned | {} | `{ [itemId]: true }`, bought in the desk shop. Kept through rebirths |
+| DeskPaint | `DeskItems.Start` | `{ [kind]: itemId }`, the color that is on |
+| DeskSpots | {} | `{ [itemId]: { X, Z, Turn, Away? } }`. A missing one stands at its first place |
 | GiftTimes | {} | `{ [giftId]: os.time() }` when its timer started |
 | WheelDay, DailyPromptDay | 0 | Day number of the last spin and the last Prompt of the Day |
 | OvernightStart | 0 | `os.time()`, or 0 when nothing is building |
@@ -248,7 +258,7 @@ Roblox does not copy StarterGui without a character, so `Main` copies everything
 | TycoonHUD > VibeCoinBadge | Top right. The count and goal bars climb as each flying coin lands. |
 | TycoonHUD > CoinsLayer | Holds the flying coins (made by HudJuice) |
 | TycoonHUD > SideLeft | UpgradesButton, PetsButton, StreakPanel (GIFTS) |
-| TycoonHUD > Dock | A ScreenGui: ShopButton, PassesButton, TeamButton. `SideButtons` puts them beside the monitor, or in a row below it when there is no room. |
+| TycoonHUD > Dock | A ScreenGui: ShopButton, DeskButton, PassesButton, TeamButton. `SideButtons` puts them beside the monitor, or in a row below it when there is no room. |
 | TycoonHUD > ShopWindow, PassesWindow, LooksWindow | VibeCoin packs, boosts and codes; passes; looks (`ShopClient`), and the Focus Mode switch (`FocusClient`) |
 | TycoonHUD > ClaimWindow, WheelWindow, OvernightWindow, QuestsWindow, SeasonWindow | Free rewards (`RewardsClient`) |
 | TycoonHUD > ReviewsWindow, AppsWindow, LeadersWindow, ReplyWindow, FixWindow | Reviews, apps and drop chances, top 10, answers (`FansClient`) |
@@ -442,6 +452,19 @@ Bought with VibeCoin, one level at a time. All numbers are drafts.
 - Each offer: one of the player's two best cards, the next card to unlock, one more from their five best (or any they never built), and one from any app they own.
 - Once an app has shipped, its seat shows a random prompt from `Shared.Ideas` (never the same one twice in a row). Building it counts as building that app: same tier, pay, App Income and mastery. `Build` and `BuildResult` carry `IdeaId`; the client still only sends the card Id.
 
+## App maker
+- `StarterPlayerScripts > Maker` (a ModuleScript that makes `TycoonHUD > MakerPanel`). Picking a card opens it: LOGO, STYLE, FEATURES, LOOK, a dice, BUILD IT! The very first build skips it.
+- `Design`: `{ Symbol, Badge, Shape, Color, Theme, Features }`, all Ids from `Shared.AppDesign`. No typed text, so nothing can be rude. The server drops a design it doesn't know, and the build goes on without it.
+- A customer says what they wish for. Each wished feature (up to 2) pays 10% more. The server works it out.
+- `BuildResult` has `Design` and `DesignBonus`. The build in `RequestBuild` and `GetState` has `Design`.
+- The logo comes together beside the progress bar, and shows on the review and in MY APPS.
+
+## Desk shop
+- `DeskShop` (the DESK window, `TycoonHUD > DeskWindow`) and `DeskStage` (puts things on the desk). Ten kinds: PCs, screens, keyboards, mice, pads, desks, plants, lights, toys, snacks. VibeCoin only.
+- In the DESK window the camera steps back: tap or drag a thing, turn it, or put it away. What is put away stays owned.
+- `DeskStage` sets `MonitorPaint` on `TycoonHUD` for `MonitorSkins`. Visitors see the desk (see Office visits).
+- To add a thing: one line in `Shared.DeskItems` and one recipe in `Shared.DeskModels`. Never rename an Id, it is saved.
+
 ## Tutorial
 `StarterPlayerScripts > Tutorial` runs until `TutorialDone`. A new player starts with only the prompts. One more button appears after each build (`Kit.Reached(data, name)`, builds in `UIKit`), with a one-line tip, a ring and a mouse pointer. It ends after 7 builds, or with SKIP, which shows everything.
 
@@ -466,9 +489,9 @@ After that, the server first checks `ZeroChance` (Common 10%, all others 0%). Ot
 
 ## Office visits
 - `Services > Extras` (`Office`, `GiveStar`), `OfficesClient`. A visit only moves the view: you sit at that player's desk and see their city, monitor, mug, pet and title. Your own builds and coins go on as usual. Closing the window goes home.
-- `Office`: `{ UserId, Name, StartupName, City, Mug, PetId, Title, Rebirths, Rank, Apps, Shiny, Rainbow, Stars, Starred }`. Never coins or purchases.
+- `Office`: `{ UserId, Name, StartupName, City, Mug, PetId, Title, Rebirths, Rank, Apps, Shiny, Rainbow, Stars, Starred, DeskPaint, DeskSpots, DeskOwned }`. Never coins or purchases.
 - One star per office per day, never your own. It pays both players 1 average build: the visitor for 5 stars a day, the owner for 10 a day. More stars still count.
-- `OfficesClient` sets these attributes on `TycoonHUD` during a visit, and they are nil at home: `VisitCity`, `VisitMug`, `VisitTitle`, `VisitUserId`, `VisitPet`. Any script that shows something on or around the desk must use them first.
+- `OfficesClient` sets these attributes on `TycoonHUD` during a visit, and they are nil at home: `VisitCity`, `VisitMug`, `VisitTitle`, `VisitUserId`, `VisitPet`, `VisitDesk` (JSON of the three desk fields). Any script that shows something on or around the desk must use them first.
 
 ## Friend invites
 - `Services > Invites`. Roblox tells the server who sent the invite (`GetJoinData().ReferredByPlayerId`), so the client can't fake it.

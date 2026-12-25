@@ -2,6 +2,7 @@
 -- The VISIT window: the offices of the other players here. During a visit you sit at their desk and see their city, monitor, mug, pet
 -- and title, until the window closes. Only the view moves; the server is asked for the list and for giving a star.
 local GuiService = game:GetService("GuiService")
+local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -32,6 +33,9 @@ type Office = {
 	Shiny: number,
 	Rainbow: number,
 	Stars: number,
+	DeskOwned: any, -- the three keys of the save, see Shared.DeskItems
+	DeskPaint: any,
+	DeskSpots: any,
 	Starred: boolean,
 }
 local offices: { Office } = {}
@@ -57,6 +61,7 @@ local function sitAt(office: Office?)
 	end
 	hud:SetAttribute("VisitCity", office and office.City)
 	hud:SetAttribute("VisitMug", office and office.Mug)
+	hud:SetAttribute("VisitDesk", office and HttpService:JSONEncode({ DeskOwned = office.DeskOwned, DeskPaint = office.DeskPaint, DeskSpots = office.DeskSpots })) -- for DeskStage
 	hud:SetAttribute("VisitTitle", office and office.Title)
 	hud:SetAttribute("VisitUserId", office and office.UserId)
 	hud:SetAttribute("VisitPet", office and office.PetId)

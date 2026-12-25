@@ -359,6 +359,10 @@ RunService.RenderStepped:Connect(function()
 		applyEyeExpression(pet)
 	end
 
+	if hud:GetAttribute("WindowOpen") == "Desk" then
+		pet:PivotTo(CFrame.new(0, -500, 0)) -- out of the way while decorating
+		return
+	end
 	local x = math.min(edge.X + gap * 0.55, view.X - width * 0.7)
 	-- Float right below the speech bubble (PetTalk), which ends 26% down the monitor.
 	local bubbleBottom = camera:WorldToViewportPoint(screen.CFrame * Vector3.new(0, 0.24 * screen.Size.Y, 0)).Y

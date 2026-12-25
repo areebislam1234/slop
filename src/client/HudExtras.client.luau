@@ -21,7 +21,7 @@ local NEWS_SECONDS = 4
 local GROUPS = {
 	{ { "Streak", "DAILY" }, { "Claim", "GIFTS" }, { "Wheel", "SPIN" }, { "Overnight", "NIGHT" }, { "Quests", "QUESTS" }, { "Season", "SEASON" } },
 	{ { "Reviews", "REVIEWS" }, { "Apps", "APPS" }, { "Trade", "TRADE" }, { "Fuse", "FUSE" }, { "Titles", "TITLES" }, { "Leaders", "TOP 10" } },
-	{ { "Shop", "SHOP" }, { "Passes", "PASSES" }, { "Looks", "LOOKS" }, { "WhatsNew", "NEWS" } },
+	{ { "Shop", "SHOP" }, { "Desk", "DESK" }, { "Passes", "PASSES" }, { "Looks", "LOOKS" }, { "WhatsNew", "NEWS" } },
 	{ { "Upgrades", "UPGRADES" }, { "Path", "PATH" }, { "Stats", "STATS" } },
 	{ { "Rebirth", "REBIRTH" }, { "Keep", "KEEP" } },
 	{ { "CoOp", "TEAM" }, { "Offices", "VISIT" } },

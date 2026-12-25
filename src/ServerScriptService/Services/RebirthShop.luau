@@ -26,7 +26,7 @@ function RebirthShop.Rebirth(player: Player): Result
 		return { Ok = false, Reason = "NotEnoughVibeCoin" }
 	end
 	Desks.ShowRebirths(player, data.Rebirths)
-	Desks.ShowTier(player, data.Upgrades.DeskTier)
+	Desks.ShowTier(player, data.Upgrades.DeskTier, data.DeskPaint.Desk)
 	Offers.Deal(player)
 	return { Ok = true }
 end

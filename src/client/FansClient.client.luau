@@ -12,6 +12,7 @@ local Fans = require(Shared:WaitForChild("Fans"))
 local Goals = require(Shared:WaitForChild("Goals"))
 local Ideas = require(Shared:WaitForChild("Ideas"))
 local Kit = require(Shared:WaitForChild("UIKit"))
+local AppArt = require(Shared:WaitForChild("AppArt"))
 local Reviews = require(Shared:WaitForChild("Reviews"))
 local Rewards = require(Shared:WaitForChild("Rewards"))
 local UITheme = require(Shared:WaitForChild("UITheme"))
@@ -265,6 +266,11 @@ local function fillApps()
 			Tint = tint,
 			Bar = true,
 		})
+		local design = data.AppDesigns[card.Id]
+		if design and (owned or builds > 0) then -- the logo the player made
+			row.Icon.Visible = false
+			AppArt.Logo(row.Icon.Parent :: GuiObject, design, card.Icon, 3)
+		end
 		Kit.SetBar(row, builds, nextStar)
 	end
 end

@@ -14,6 +14,7 @@ local Events = require(Shared.Events)
 local Fans = require(Shared.Fans)
 local GameConfig = require(Shared.GameConfig)
 local Goals = require(Shared.Goals)
+local DeskItems = require(ReplicatedStorage.Shared.DeskItems)
 local Looks = require(Shared.Looks)
 local Paths = require(Shared.Paths)
 local Ranks = require(Shared.Ranks)
@@ -386,6 +387,53 @@ function Extras.UseLook(data: Data, lookId: unknown): Result
 	return { Ok = true }
 end
 
+-- The desk shop. Buys the item if it isn't owned yet, then puts it on, or on the desk.
+function Extras.UseDeskItem(data: Data, id: unknown): Result
+	local item = DeskItems.Find(id)
+	if not item then
+		return no("UnknownItem")
+	end
+	if not DeskItems.Owns(data.DeskOwned, item) then
+		if data.VibeCoin < item.Cost then
+			return no("NotEnoughVibeCoin")
+		end
+		data.VibeCoin -= item.Cost
+		data.DeskOwned[item.Id] = true
+	end
+	if item.Colors then
+		data.DeskPaint[item.Kind] = item.Id
+	elseif not DeskItems.SpotOf(data.DeskSpots, item) then
+		local old = data.DeskSpots[item.Id]
+		if old then
+			old.Away = nil -- back to where it was
+		else
+			data.DeskSpots[item.Id] = DeskItems.FreeSpot(data.DeskSpots, item)
+		end
+	end
+	return { Ok = true }
+end
+
+-- Moves, turns or puts away a thing. move comes from the client, so it can be anything.
+function Extras.MoveDeskItem(data: Data, move: unknown): Result
+	if typeof(move) ~= "table" then
+		return no("UnknownItem")
+	end
+	local sent = move :: any
+	local item = DeskItems.Find(sent.Id)
+	if not item or item.Colors or not DeskItems.Owns(data.DeskOwned, item) then
+		return no("UnknownItem")
+	end
+	for _, key in { "X", "Z", "Turn" } do
+		local value = sent[key]
+		if typeof(value) ~= "number" or value ~= value or math.abs(value) > 100 then
+			return no("BadSpot")
+		end
+	end
+	local x, z = DeskItems.Clamp(item, sent.X, sent.Z)
+	data.DeskSpots[item.Id] = { X = x, Z = z, Turn = math.floor(sent.Turn) % DeskItems.Turns, Away = if sent.Away == true then true else nil }
+	return { Ok = true }
+end
+
 local function total(copies: { [string]: number }): number
 	local sum = 0
 	for _, count in copies do
@@ -411,6 +459,9 @@ function Extras.Office(data: Data): { [string]: any }
 		Shiny = total(data.ShinyApps),
 		Rainbow = total(data.RainbowApps),
 		Stars = data.OfficeStars,
+		DeskPaint = data.DeskPaint,
+		DeskSpots = data.DeskSpots,
+		DeskOwned = data.DeskOwned,
 	}
 end
 

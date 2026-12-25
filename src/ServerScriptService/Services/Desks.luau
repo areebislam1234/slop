@@ -1,6 +1,8 @@
 --!strict
 -- Gives each player a desk by setting OwnerUserId on it (0 = free).
 -- If every desk is taken the player gets none, but can still build from the HUD.
+local DeskItems = require(game:GetService("ReplicatedStorage").Shared.DeskItems)
+
 local Desks = {}
 
 -- What each desk tier looks like: tabletop, legs and mouse pad. Tier 1 is how the desks are built in Studio.
@@ -68,10 +70,20 @@ function Desks.ShowRebirths(player: Player, rebirths: number)
 	end
 end
 
-function Desks.ShowTier(player: Player, tier: number)
+-- paintId: a desk from the desk shop (Shared.DeskItems), which covers the tier's own look.
+function Desks.ShowTier(player: Player, tier: number, paintId: string?)
 	for _, desk in desks do
 		if desk:GetAttribute("OwnerUserId") == player.UserId then
 			dress(desk, tier)
+			local paint = DeskItems.Find(paintId)
+			if paint and paint.Material then
+				local colors = paint.Colors :: { Color3 }
+				for i, partName in { "DeskTop", "LegLeft", "LegRight" } do
+					local part = desk:FindFirstChild(partName) :: BasePart
+					part.Color = if i == 1 then colors[1] else colors[2]
+					part.Material = paint.Material
+				end
+			end
 		end
 	end
 end

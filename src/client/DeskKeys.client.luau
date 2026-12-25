@@ -15,6 +15,7 @@ local Desk = require(Shared:WaitForChild("Desk"))
 local Kit = require(Shared:WaitForChild("UIKit"))
 local Rewards = require(Shared:WaitForChild("Rewards"))
 local UITheme = require(Shared:WaitForChild("UITheme"))
+local DeskStage = require(script.Parent:WaitForChild("DeskStage"))
 local useDesk = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("UseDesk") :: RemoteFunction
 
 local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
@@ -73,7 +74,7 @@ local function animate(id: string, seconds: number, pose: (number) -> (CFrame, n
 	local thing = THINGS[id]
 	local list = pieces(thing)
 	local home = (hud.Adornee :: BasePart).CFrame
-	local middle = CFrame.new(thing.At)
+	local middle = CFrame.new(DeskStage.Moved(id) * thing.At)
 	local function place(move: CFrame, size: number)
 		local now = (hud.Adornee :: BasePart).CFrame -- the pretty parts may have moved to another desk
 		for _, piece in list do
@@ -200,6 +201,11 @@ end
 local held: { [string]: InputObject } = {}
 local showKeys = false
 
+-- False if the player put it away.
+local function isThere(id: string): boolean
+	return THINGS[id] == nil or DeskStage.Spot(id) ~= nil
+end
+
 -- Only one key shows at a time, so the desk stays tidy: the thing the mouse is near, or else a hint at one that pays.
 local function pickKey(): string?
 	local view = workspace.CurrentCamera.ViewportSize
@@ -208,7 +214,7 @@ local function pickKey(): string?
 		local best, bestFar = nil :: string?, view.Y * NEAR
 		for id, spot in spots do
 			local far = math.min((spot - mouse).Magnitude, (middles[id] - mouse).Magnitude)
-			if far < bestFar then
+			if far < bestFar and isThere(id) then
 				best, bestFar = id, far
 			end
 		end
@@ -218,7 +224,7 @@ local function pickKey(): string?
 	end
 	local paying = {}
 	for _, item in Desk.List do
-		if badges[item.Id].Pays then
+		if badges[item.Id].Pays and isThere(item.Id) then
 			table.insert(paying, item.Id)
 		end
 	end
@@ -300,14 +306,16 @@ RunService.RenderStepped:Connect(function()
 		middles[id] = Vector2.new(center.X, center.Y)
 		local point = camera:WorldToViewportPoint(at)
 		local edge = badgeSize()
-		local x = math.clamp(point.X, edge, camera.ViewportSize.X - edge)
+		local dock = hud:GetAttribute("DockRight") or 0 -- never behind SHOP, DESK, PASSES and TEAM
+		local x = math.clamp(point.X, if dock > 0 then dock + edge * 0.8 else edge, camera.ViewportSize.X - edge)
 		local y = math.clamp(point.Y, edge, camera.ViewportSize.Y - edge * 1.2) -- the word stays on the screen too
 		spots[id] = Vector2.new(x, y)
 		local bob = if badges[id].Lip.BackgroundColor3 == UITheme.Gold and not GuiService.ReducedMotionEnabled then math.sin(os.clock() * 3 + x) * edge * 0.05 else 0
 		badges[id].Holder.Position = UDim2.fromOffset(x, y + bob)
 	end
 	for id, thing in THINGS do
-		look(id, screen.CFrame * thing.Badge, screen.CFrame * thing.At)
+		local moved = screen.CFrame * DeskStage.Moved(id) -- the player can move it around
+		look(id, moved * thing.Badge, moved * thing.At)
 	end
 	local pet = workspace:FindFirstChild("DeskPet") :: Model?
 	if pet then -- on its belly
@@ -362,7 +370,7 @@ local function refresh()
 		return
 	end
 	local touch = UserInputService.PreferredInput == Enum.PreferredInput.Touch
-	showKeys = data.BuildsDone >= BUILDS_FIRST and not data.Focus and not hud.BugPanel.Visible and not Kit.OnController()
+	showKeys = data.BuildsDone >= BUILDS_FIRST and not data.Focus and not hud.BugPanel.Visible and hud:GetAttribute("WindowOpen") ~= "Desk" and not Kit.OnController()
 	local size = badgeSize()
 	for _, item in Desk.List do
 		local badge, pays = badges[item.Id], ready(item)
@@ -402,7 +410,7 @@ end
 
 -- The key is down: the bar fills, and the trick starts when it is full. Letting go too early empties it.
 local function hold(item: Desk.Item, input: InputObject): boolean
-	if busy[item.Id] or held[item.Id] or not hud.Adornee then
+	if busy[item.Id] or held[item.Id] or not hud.Adornee or not isThere(item.Id) or hud:GetAttribute("WindowOpen") == "Desk" then
 		return false
 	end
 	held[item.Id] = input
@@ -457,7 +465,7 @@ UserInputService.InputBegan:Connect(function(input, handled)
 		local pet = workspace:FindFirstChild("DeskPet") :: Model?
 		for _, item in Desk.List do -- the pet is first: it floats in front
 			local thing = THINGS[item.Id]
-			local at = if thing then (hud.Adornee :: BasePart).CFrame * thing.At elseif pet then pet:GetPivot().Position else nil
+			local at = if thing then (hud.Adornee :: BasePart).CFrame * DeskStage.Moved(item.Id) * thing.At elseif pet then pet:GetPivot().Position else nil
 			local radius = if thing then thing.Radius elseif pet then pet:GetScale() * 1.2 else 0
 			if at and (ray.Origin + ray.Direction * (at - ray.Origin):Dot(ray.Direction) - at).Magnitude < radius then
 				hold(item, input)
@@ -480,6 +488,7 @@ end)
 
 Kit.OnData(refresh)
 hud.BugPanel:GetPropertyChangedSignal("Visible"):Connect(refresh)
+hud:GetAttributeChangedSignal("WindowOpen"):Connect(refresh)
 UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(refresh)
 while true do
 	task.wait(1) -- the timers, or a new window size

@@ -108,7 +108,7 @@ local function addPlayer(player: Player)
 		Funnel.Check(player)
 		Builds.AddPlayer(player)
 		Desks.ShowRebirths(player, data.Rebirths)
-		Desks.ShowTier(player, data.Upgrades.DeskTier)
+		Desks.ShowTier(player, data.Upgrades.DeskTier, data.DeskPaint.Desk)
 		Offers.Deal(player)
 		Startups.AddPlayer(player)
 		if data.StartupName ~= "" then
@@ -181,11 +181,11 @@ task.spawn(function()
 	end
 end)
 
-Remotes.RequestBuild.OnServerInvoke = function(player: Player, cardId: unknown, swarm: unknown)
+Remotes.RequestBuild.OnServerInvoke = function(player: Player, cardId: unknown, swarm: unknown, design: unknown)
 	if not RateLimiter.Allow(player, "RequestBuild") then
 		return { Ok = false, Reason = "TooFast" }
 	end
-	local result = Builds.Request(player, cardId, swarm)
+	local result = Builds.Request(player, cardId, swarm, design)
 	if result.Ok then
 		Funnel.Picked(player)
 	end
@@ -423,6 +423,8 @@ local actions: { [string]: (PlayerData.Data, unknown) -> Extras.Result } = {
 	FuseApps = Extras.Fuse,
 	KeepApp = Extras.Keep,
 	UseLook = Extras.UseLook,
+	UseDeskItem = Extras.UseDeskItem,
+	MoveDeskItem = Extras.MoveDeskItem,
 	UseTitle = Extras.UseTitle,
 	ChoosePath = function(data, pathId)
 		return Extras.ChoosePath(data, pathId, os.time())
@@ -452,6 +454,10 @@ for name, action in actions do
 		end)
 		if result.Reward and result.Reward.Drop and result.Reward.Drop.CardId then
 			Offers.Deal(player) -- the new app can show up right away
+		end
+		if result.Ok and name == "UseDeskItem" then
+			local data = PlayerData.Get(player) :: PlayerData.Data
+			Desks.ShowTier(player, data.Upgrades.DeskTier, data.DeskPaint.Desk)
 		end
 		if result.Ok and name == "ClaimGoal" then
 			awardBadge(player, value :: string)

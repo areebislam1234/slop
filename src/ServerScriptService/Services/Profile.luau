@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local AppIncome = require(ReplicatedStorage.Shared.AppIncome)
 local GameConfig = require(ReplicatedStorage.Shared.GameConfig)
+local DeskItems = require(ReplicatedStorage.Shared.DeskItems)
 local Looks = require(ReplicatedStorage.Shared.Looks)
 local Pets = require(ReplicatedStorage.Shared.Pets)
 local Streak = require(ReplicatedStorage.Shared.Streak)
@@ -19,6 +20,7 @@ export type Data = {
 	RebirthTokens: number,
 	TokenPerks: { [string]: number }, -- level of each perk in Shared.Rebirths
 	BuildsDone: number, -- finished builds ever; never reset by a rebirth
+	AppDesigns: { [string]: any }, -- the last AppDesign.Design the player made for each app
 	AppsShipped: { [string]: boolean }, -- cards finished at least once; each one earns App Income
 	OwnedPets: { [string]: boolean },
 	EquippedPet: string, -- one pet at a time
@@ -68,6 +70,9 @@ export type Data = {
 	SeasonClaimed: { [string]: boolean },
 	Looks: { [string]: boolean },
 	EquippedLooks: { [string]: string }, -- one per kind
+	DeskOwned: { [string]: boolean }, -- bought in the desk shop; see Shared.DeskItems
+	DeskPaint: { [string]: string }, -- the paint that is on, one per kind
+	DeskSpots: { [string]: DeskItems.Spot }, -- where each thing stands
 	Path: string, -- the Id of the startup path in Shared.Paths, or ""
 	PathDay: number, -- Daily.Today() of the last switch
 	Expert: boolean, -- wants the harder mini-games
@@ -107,6 +112,7 @@ function Profile.New(): Data
 		TokenPerks = { StartingCoin = 0, StartingSpeed = 0, ExtraSlot = 0 },
 		BuildsDone = 0,
 		AppsShipped = {},
+		AppDesigns = {},
 		OwnedPets = { [Pets.Starter] = true },
 		EquippedPet = Pets.Starter,
 		SwarmPending = 0,
@@ -157,6 +163,9 @@ function Profile.New(): Data
 		SeasonClaimed = {},
 		Looks = {},
 		EquippedLooks = table.clone(Looks.Start) :: { [string]: string },
+		DeskOwned = {},
+		DeskPaint = table.clone(DeskItems.Start),
+		DeskSpots = {},
 		Path = "",
 		PathDay = 0,
 		Expert = false,
