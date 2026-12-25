@@ -196,7 +196,7 @@ local LISTS: { [string]: { { string } } } = {
 		{ "📼", "Old Playlist Finder", "Find the songs I loved at fifteen", "I knew every word. My coworkers know that too.", "Some of these should have stayed lost." },
 		{ "📝", "Note To Future Coder", "Explain my old code to me in a year", "Past me left a joke and a map. I could cry.", "The note just says SORRY. Past me knew." },
 		{ "🗃️", "To-Do List Archaeology", "Dig up the oldest thing on my to-do list", "Buy milk, from nine years ago. I finally did it!", "Under the oldest list was another list. It goes very deep." },
-		{ "☕", "Very Specific Café", "Open a café for one very specific person", "Left-handed, loves trains, hates foam. I felt seen.", "I'm right-handed. They were polite about it." },
+		{ "🥤", "Very Careful Juice Bar", "Open a covid-conscious lesbian juice bar", "Best smoothies in town, and the air is cleaner than a hospital.", "Every window is open. My smoothie left without me." },
 	},
 	Mythical05 = {
 		{ "🐌", "Snail Grand Prix", "Host the world's slowest car race", "Edge of my seat for nine hours. Gary won by an eyeball!", "Everyone stopped for lettuce on lap one." },
