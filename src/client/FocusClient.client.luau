@@ -13,7 +13,7 @@ local hud = Players.LocalPlayer:WaitForChild("PlayerGui"):WaitForChild("TycoonHU
 local FADE = TweenInfo.new(0.8, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 local ON = { Brightness = -0.04, Contrast = 0.1, Saturation = -0.35, TintColor = Color3.fromRGB(214, 222, 245) }
 local OFF = { Brightness = 0, Contrast = 0, Saturation = 0, TintColor = Color3.new(1, 1, 1) }
-local dayLight, dayAmbient = Lighting.Brightness, Lighting.OutdoorAmbient
+local dayLight, dayAmbient, dayOutdoor = Lighting.Brightness, Lighting.Ambient, Lighting.OutdoorAmbient
 local ROOM_LIGHT = 0.3 -- how much of the room's light stays on
 
 local colors = Instance.new("ColorCorrectionEffect")
@@ -47,6 +47,7 @@ Kit.OnData(function(data)
 	TweenService:Create(colors, fade, if shown then ON else OFF):Play()
 	TweenService:Create(Lighting, fade, {
 		Brightness = dayLight * (if shown then ROOM_LIGHT else 1),
-		OutdoorAmbient = dayAmbient:Lerp(Color3.new(), if shown then 1 - ROOM_LIGHT else 0),
+		Ambient = dayAmbient:Lerp(Color3.new(), if shown then 1 - ROOM_LIGHT else 0),
+		OutdoorAmbient = dayOutdoor:Lerp(Color3.new(), if shown then 1 - ROOM_LIGHT else 0),
 	}):Play()
 end)

@@ -228,6 +228,7 @@ StartTime and EndTime use `workspace:GetServerTimeNow()`. Compare them with that
 - There is no character: `Players.CharacterAutoLoads` is off. The camera sits at the player's own desk, facing `DeskXX > Screen`, and the HUD is drawn on that screen.
 - `DeskXX > Decor` (lamp, mug, plant, duck, notes) is only for looks. The pretty version is `ReplicatedStorage > DeskProps` (Studio only): `DeskDecor` puts one copy on the desk the player looks at and hides the plain parts there. The mug copies the color of `Decor > Mug`. `BuildPrompt` was removed.
 - The view out of the window is `ReplicatedStorage > CityView` (a model built around the monitor's screen, kept in Studio only). `StarterPlayerScripts > CityView` puts a copy behind the player's own desk, hides that desk's `Decor > BackWall`, and runs the clouds, cars, blimp, lights and fireworks. Rarer apps get bigger fireworks. All of it is still when reduced motion is on.
+- Lighting (set in Studio only): `ClockTime` 15.7, `Brightness` 2, `Ambient` and `OutdoorAmbient` 105, 135, 165 (lighter blues burn out the white things on the desk), an `Atmosphere` with `Density` 0.2, and a `ColorCorrection` with `Contrast` 0.05 and `Saturation` 0.1. `FocusClient` dims the brightness and both ambients.
 - Server size is a setting on Roblox, not in the code. Startups need more than 1. 12 at most: one per desk.
 - If all 12 desks are taken, extra players get no desk but can still build.
 
