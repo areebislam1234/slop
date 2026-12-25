@@ -31,6 +31,7 @@ local LISTS: { [string]: { { string } } } = {
 		{ "💧", "Water Reminder", "Remind me to drink water, but nicely", "I am now hydrated and slightly smug about it.", "It got passive-aggressive around four in the afternoon." },
 		{ "📎", "Meeting Escaper", "Get me out of a meeting politely", "It said my toast needed me. Nobody asked a single question.", "It scheduled a meeting to talk about the meeting I left." },
 		{ "☕", "Coffee Status Page", "Show if the office coffee is up or down", "Coffee is at 99.9 percent uptime. Morale has never been higher.", "Coffee went down on Monday. We don't talk about Monday." },
+		{ "🐜", "Ant Size", "What if you were as small as an ant?", "A crumb is a sofa now. I'm never leaving.", "I met a real ant. He lifts more than me." },
 	},
 	Starter02 = {
 		{ "🎧", "Earbud Finder", "Find the left earbud. Always the left one", "Found it in a jacket from last winter. Respect.", "It found three left earbuds. None of them are mine." },
@@ -44,6 +45,7 @@ local LISTS: { [string]: { { string } } } = {
 		{ "🔐", "Password Memory Palace", "Remember the password I just made up", "It remembered! It also sighed at me, which is fair.", "My new password can't be my old password. Or any password." },
 		{ "🗂️", "Final Final Version 7", "Find which file is really the final one", "It was report_final_v7_REAL. I would never have guessed.", "It found the final one, then made a copy called final_2." },
 		{ "🙋", "Hello Again", "Introduce me again every ten seconds", "Everybody at the party knows my name. Everybody.", "Hi, it's me again. Hi, it's me again." },
+		{ "🍲", "Soup Floor", "What if every floor was warm soup?", "I swam to school. My socks taste like carrots.", "Our cat has moved to the ceiling." },
 	},
 	Starter03 = {
 		{ "🅿️", "Parking Memory", "Remember where I parked the car", "Walked straight to it like I had a plan.", "It says level B. The garage has six level Bs." },
@@ -57,6 +59,7 @@ local LISTS: { [string]: { { string } } } = {
 		{ "🗓️", "Free Slot Finder", "Find one free hour in everyone's week", "Found it! Thursday, eleven years from now. I'll be there.", "The free hour was filled by a chat about free hours." },
 		{ "📶", "Wifi Corner Map", "Map the one corner where the wifi works", "It is behind the plant. The whole team lives there now.", "The map needs wifi to load. Think about that." },
 		{ "🍔", "Tiniest Bite Ever", "Take the tiniest bite of a giant burger", "One sesame seed. I called it delicious on camera.", "Day nine. I have almost reached the lettuce." },
+		{ "🍋", "Lemonade Rain", "What if it rained lemonade for a week?", "Everybody brought a cup. Nobody brought an umbrella.", "The whole town is sticky. Send napkins." },
 	},
 	Starter04 = {
 		{ "🧊", "Nonchalant Mode", "Help me act nonchalant at my own party", "I nodded at the cake. Everyone was impressed.", "I saw the cake and ran. Mode over." },
@@ -70,6 +73,7 @@ local LISTS: { [string]: { { string } } } = {
 		{ "⏳", "Five More Minutes", "Tell me how long five minutes really is", "Turns out my five minutes is forty. Finally, some honesty.", "It said it would be ready in five minutes. That was Tuesday." },
 		{ "📚", "Deadline Whisperer", "Move my deadline without anyone noticing", "It asked nicely and got two more days. Pure wizardry.", "It moved my deadline. In the wrong direction." },
 		{ "🍇", "47 Grapes", "Edit 47 grapes into my hamster's cheeks", "I counted twice. It is 47. Science has no answer.", "I count 46. The whole group chat is fighting." },
+		{ "🐹", "Hamster Principal", "What if a hamster ran your whole school?", "Recess is six hours and there are wheels.", "I got detention for not storing enough seeds." },
 	},
 	Uncommon01 = {
 		{ "🥕", "Fridge To Dinner", "Make dinner from what's in my fridge", "Turned one carrot and some rice into a real meal.", "It called ketchup a vegetable. Bold." },
@@ -82,6 +86,7 @@ local LISTS: { [string]: { { string } } } = {
 		{ "🌮", "Taco Tilt Meter", "Warn me before my taco tips over", "Saved four tacos in one lunch. Hero software.", "It yelled TILT so loudly that I dropped the taco." },
 		{ "🥗", "Fridge Note Lawyer", "Write a firm but kind office fridge note", "My yogurt has been safe for a week. Justice is delicious.", "Someone replied to my note with a longer note. It has chapters." },
 		{ "📧", "Email Tone Fixer", "Make my grumpy email sound friendly", "It turned AS I SAID BEFORE into a lovely little poem.", "Every email now ends with nine smiley faces. My boss is worried." },
+		{ "🥪", "Lunch Texts Back", "What if your lunch could text you back?", "My sandwich said good luck today. I cried.", "The soup left me on read." },
 	},
 	Uncommon02 = {
 		{ "🐕", "Dog Dream Movies", "Show me what my dog is dreaming", "It was a movie about a ball. Then a sequel about the ball.", "The dog wants to direct the next one. He is very picky." },
@@ -96,6 +101,7 @@ local LISTS: { [string]: { { string } } } = {
 		{ "🔇", "You're On Mute", "Tell people that they are on mute", "It has saved me four hundred times. This week.", "It told me I was on mute. I was just being quiet." },
 		{ "🍓", "Fruit Drama", "Make a very dramatic TV show about fruit", "The mango walked out and the grapes gasped. All of them.", "My favorite pear left in episode two." },
 		{ "🤖", "Robot Meets Robot", "Send my robot to a robot's job interview", "They said great question to each other for six hours.", "My robot got the job. I did not." },
+		{ "💇", "Hair Speedrun", "What if your hair grew a meter a day?", "By Friday I was a carpet. A great carpet.", "My barber moved in with us." },
 	},
 	Starter05 = {
 		{ "🦄", "Unicorn Parking", "Find a parking spot for my unicorn", "Shady, near the grass, and no horn scratches. Five carrots!", "My unicorn got a ticket for glitter in a no-glitter zone." },
@@ -109,6 +115,7 @@ local LISTS: { [string]: { { string } } } = {
 		{ "🦄", "Unicorn Startup Finder", "Spot the next billion-coin startup", "It pointed at a mirror. Best pep talk I ever got.", "It picked a lemonade stand with no lemons and a great logo." },
 		{ "☁️", "Where Is The Cloud", "Show me where my cloud files really are", "It's a big room of humming boxes. I waved at mine.", "I looked up all day. My photos were not up there." },
 		{ "🤖", "Interview Escape", "Confuse the robot in my job interview", "I answered everything with soup. I start Monday.", "It confused me back. I think I hired it." },
+		{ "🐦", "Birds With Jobs", "What if birds had nine-to-five jobs?", "A pigeon fixed my taxes. Very professional.", "The owl only takes meetings at midnight." },
 	},
 	Starter06 = {
 		{ "🏴‍☠️", "Bathtub Pirates", "Sail my bathtub across the seven seas", "We found treasure! It was the soap.", "My rubber duck took over the ship. I row now." },
@@ -121,6 +128,7 @@ local LISTS: { [string]: { { string } } } = {
 		{ "🔦", "Flashlight Theater", "Put on a shadow show with flashlights", "My rabbit shadow got a standing ovation!", "Every animal I make looks like a potato." },
 		{ "🏢", "Open Office Bunker", "Design a quiet spot in a noisy office", "Four cardboard walls and a sign. I got a whole year of work done.", "Everyone came to ask how I got such a quiet spot." },
 		{ "🧱", "Legacy Code Museum", "Give tours of code nobody dares touch", "The guide whispered so we wouldn't wake it. Stunning exhibit.", "I leaned on one line and the gift shop disappeared." },
+		{ "🙃", "Upside Down House", "What if your house was upside down?", "I sleep next to a lamp now. Cozy, honestly.", "I miss the fridge. It is very far up." },
 	},
 	Epic01 = {
 		{ "🎸", "Garage Band Finder", "Find a drummer who shows up on time", "She was early. We are not sure how to act.", "Found eleven bass players. Nobody needed one." },
@@ -135,6 +143,7 @@ local LISTS: { [string]: { { string } } } = {
 		{ "🎤", "Pitch Night Volcano", "Pitch my idea in ten seconds or it erupts", "I said it's like toast, but online. The crowd went wild!", "It erupted at the word SYNERGY. Honestly, good volcano." },
 		{ "🐦", "Not For Sale", "Buy the robot bird that is not for sale", "They said no four times. The bird said maybe.", "I offered a million. The shop now has a guard." },
 		{ "🌟", "Same Guy Again", "Put the same actor in every single movie", "He plays the hero, the villain and the boat.", "He was also the popcorn. I had questions." },
+		{ "🦖", "Dino Roommate", "What if a T. rex was your roommate?", "He can't reach the light switch, so I help. Friends.", "He ate the couch, then asked where to sit." },
 	},
 	Epic02 = {
 		{ "🛸", "UFO Landing Pad", "Build a UFO landing pad on my roof", "Three visitors so far, and one left a thank-you jelly.", "They parked across my chimney." },
@@ -147,6 +156,7 @@ local LISTS: { [string]: { { string } } } = {
 		{ "🎡", "Hamster Theme Park", "Plan a theme park for hamsters", "The big wheel is just their normal wheel. They love it!", "One hamster rode it four hundred times and wants a job." },
 		{ "🛗", "Elevator Pitch Elevator", "An elevator that only moves if I pitch well", "Floor nine! I have never been so convincing.", "Stuck between floors. It wants to see a business plan." },
 		{ "📈", "Up And To The Right", "Make every chart go up and to the right", "Even my nap chart is growing. The investors clapped.", "I turned the chart around and learned the truth." },
+		{ "🌳", "Sky High Trees", "What if trees grew taller than planes fly?", "The pilot waved at a squirrel. The squirrel waved back.", "One leaf fell. It covered my school." },
 	},
 	Mythical01 = {
 		{ "🧜", "Mermaid Karaoke", "Host karaoke night under the sea", "The crab did backup vocals. Goosebumps on my scales!", "All I heard was blub. Beautiful blub, but blub." },
@@ -159,6 +169,7 @@ local LISTS: { [string]: { { string } } } = {
 		{ "🧙", "Wizard Hat Laundry", "Wash wizard hats without losing magic", "Clean, pointy and only slightly on fire.", "I mixed the colors. All the spells are pink now." },
 		{ "🐉", "Boss Fight Calendar", "Turn my monthly review into a boss fight", "I beat it with three bar charts and a smile.", "The boss had a second phase. It was called next steps." },
 		{ "🧙", "It Works On My Machine", "Make it work on everyone's machine too", "It mailed everyone my machine. Problem solved!", "Works on my machine. I am the only customer." },
+		{ "🐉", "Pocket Dragons", "What if dragons came in pocket size?", "Mine toasts one marshmallow at a time. Perfect.", "I put him in the wash. He was not happy." },
 	},
 	Mythical02 = {
 		{ "🗺️", "Get Lost On Purpose", "Plan a trip with no plan at all", "Best weekend of the year. I have no idea where.", "I got lost. That was the feature." },
@@ -171,6 +182,7 @@ local LISTS: { [string]: { { string } } } = {
 		{ "🎻", "Wind Orchestra", "Teach the wind to play the violin", "The storm symphony gave me chills. Also actual chills.", "It played through my window, and then took my window." },
 		{ "🛫", "Launch Day Control Tower", "Land my app launch without any panic", "Smooth landing! Only one tiny fire, and it was decorative.", "We launched on a Friday. The tower begged us not to." },
 		{ "🧳", "Work From Anywhere", "Find me a desk on a beach with good wifi", "My keyboard has sand in it, and I regret nothing.", "A seagull joined my call and had better ideas than me." },
+		{ "🐌", "Fastest Snail", "What if a snail moved at light speed?", "He circled the planet before I said go.", "He delivered my letter last week. I wrote it today." },
 	},
 	Mythical03 = {
 		{ "🐧", "Penguin Disco", "Throw a disco for a hundred penguins", "They all slid in on their bellies. Best entrance ever.", "They ate the snacks, the ice and my left mitten." },
@@ -184,6 +196,7 @@ local LISTS: { [string]: { { string } } } = {
 		{ "🌃", "Night Mode For Real Life", "Turn on dark mode for the whole outside", "The sun is now a tasteful dark gray. My eyes thank you.", "Someone switched it back to light mode at noon. Monster." },
 		{ "🎛️", "Vibe Check Machine", "Check the vibe of my code before I ship", "It said the vibe is immaculate and the tests are missing.", "Vibe: suspicious. It would not say anything else." },
 		{ "🎶", "Hometown Anthem", "Write a smooth song about my tiny town", "We have one bench and now it has a saxophone solo.", "The mayor plays it at every red light. We have one." },
+		{ "🔊", "Sun Volume", "What if you could hear the sun?", "It sounds like the biggest drum there is.", "It is loud. It has been loud this whole time." },
 	},
 	Mythical04 = {
 		{ "🐿️", "Acorn Bank", "Open a savings bank for squirrels", "My squirrel is very responsible. He has a tiny briefcase.", "They buried the whole bank in the park." },
@@ -197,6 +210,7 @@ local LISTS: { [string]: { { string } } } = {
 		{ "📝", "Note To Future Coder", "Explain my old code to me in a year", "Past me left a joke and a map. I could cry.", "The note just says SORRY. Past me knew." },
 		{ "🗃️", "To-Do List Archaeology", "Dig up the oldest thing on my to-do list", "Buy milk, from nine years ago. I finally did it!", "Under the oldest list was another list. It goes very deep." },
 		{ "🥤", "Very Careful Juice Bar", "Open a covid-conscious lesbian juice bar", "Best smoothies in town, and the air is cleaner than a hospital.", "Every window is open. My smoothie left without me." },
+		{ "⏸️", "One Second Pause", "What if time stopped for one second?", "I used mine to fix my hair. Nobody knows.", "I blinked and missed it." },
 	},
 	Mythical05 = {
 		{ "🐌", "Snail Grand Prix", "Host the world's slowest car race", "Edge of my seat for nine hours. Gary won by an eyeball!", "Everyone stopped for lettuce on lap one." },
@@ -209,6 +223,7 @@ local LISTS: { [string]: { { string } } } = {
 		{ "🏁", "Desk Grand Prix", "Race toy cars across the whole office", "Accounting won. Nobody saw that coming.", "Turn four is somebody's keyboard." },
 		{ "🔄", "Pivot Pinball", "Bounce my startup to a brand new idea", "We went from socks to satellites in one afternoon!", "We pivoted so often that we are back at socks." },
 		{ "🛰️", "Feature Creep Tracker", "Watch one small feature grow all by itself", "It started as a button. It has its own moon now.", "I asked for a clock. It does weather, taxes and jazz." },
+		{ "🔮", "Heaviest Marble", "What if a marble weighed as much as Earth?", "I dropped it once. The floor remembers.", "My pocket has its own moon now." },
 	},
 	Mythical06 = {
 		{ "🛏️", "Bed Submarine", "Turn my bed into a submarine", "I saw a whale at bedtime. It said good night first!", "There is a crab under my pillow and he pays no rent." },
@@ -221,6 +236,7 @@ local LISTS: { [string]: { { string } } } = {
 		{ "🛎️", "Butler For A Day", "Give me a butler with dry humor", "He called my outfit brave. I changed.", "He has started sighing before I speak." },
 		{ "🧘", "Inbox Zero Garden", "A calm garden that grows as my inbox empties", "Inbox zero! One flower bloomed, and I sat very still.", "Someone replied to all. The garden is gone." },
 		{ "🛋️", "Weekend Defender", "Guard my weekend from work messages", "It told my phone I was a cloud. Best Saturday in years.", "It guards so well that I missed my own birthday party." },
+		{ "☁️", "Cloud Walk", "What if you could stand on a cloud?", "Soft, quiet, and the view is unreal.", "Mine started raining. I was the rain." },
 	},
 	Legendary01 = {
 		{ "🧀", "Moon Cheese Mine", "Dig for rare cheese on the moon", "Struck a vein of pure cheddar! The crackers are on their way.", "It is ALL cheese. I have eaten my tunnel." },
@@ -233,6 +249,7 @@ local LISTS: { [string]: { { string } } } = {
 		{ "🎳", "Crater Bowling", "Go bowling with friendly asteroids", "STRIKE! Ten comets down in one roll.", "My ball comes back in seventy-six years." },
 		{ "💸", "Moon Investor Brunch", "Serve pancakes to very serious investors", "They invested in the syrup. We are a syrup company now.", "They loved the pancakes and asked how those will scale." },
 		{ "🌑", "Zero Gravity Budget", "Keep my budget from floating away", "I caught it by the snack section. That is where it always goes.", "The budget is fine. It is just in a higher orbit now." },
+		{ "🧀", "Cheese Moon", "What if the moon was made of cheese?", "The astronauts came back with crackers.", "There is a bite missing. All mice deny it." },
 	},
 	Legendary02 = {
 		{ "🐋", "Whale Choir Tour", "Take a whale choir on a world tour", "Sold out in five oceans. The low notes moved my boat.", "Their tour bus is a very sad puddle." },
@@ -245,6 +262,7 @@ local LISTS: { [string]: { { string } } } = {
 		{ "🌊", "Tide Remote Control", "Get a remote control for the waves", "Paused a wave and drew a smiley face on it. Best day ever.", "I sat on the remote. Sorry about the beach." },
 		{ "🌊", "Deep Dive Meeting", "Hold a deep dive meeting in the actual deep", "Everyone kept it short, because of the air. Best meeting ever.", "Let's circle back, said the shark. We did not circle back." },
 		{ "🧊", "Tip Of The Iceberg", "Show how big a quick little fix really is", "It showed me the rest of the iceberg. I took a long walk.", "Just a tiny fix, I said. I am a penguin's coworker now." },
+		{ "🛁", "Ocean Plug", "What if someone pulled the ocean's plug?", "Found nine ships and my lost beach ball.", "The whales would like a word." },
 	},
 	Exotic01 = {
 		{ "🌪️", "Tornado Tidy-Up", "Train a tornado to clean my house", "Three seconds, and everything is sorted by color!", "Very clean. Also, where is my house?" },
@@ -257,6 +275,7 @@ local LISTS: { [string]: { { string } } } = {
 		{ "🌳", "Walking Forest Guide", "Lead a parade of walking trees", "The oak waved its branches, and a squirrel held on tight!", "A birch stepped on my foot and told me to leaf." },
 		{ "🌩️", "Server Weather Report", "Forecast when the servers will have a storm", "Light showers of errors, clearing by lunch. Spot on!", "It said sunny. I am standing in a warning-light hurricane." },
 		{ "🚦", "Decision Traffic Light", "Help a big team pick one single color", "We chose blue in under a year. A new company record.", "The light is green, but we formed a group to discuss green." },
+		{ "🎈", "Gravity Break", "What if gravity took a one minute break?", "Best minute ever. My cereal is still up there.", "Second sixty-one was a bit rude." },
 	},
 	Exotic02 = {
 		{ "🕺", "Robot Dance Trend", "Teach robots the dance everyone is doing", "Forty robots, one dance, zero missed beats.", "They learned it. They will not stop." },
@@ -269,6 +288,7 @@ local LISTS: { [string]: { { string } } } = {
 		{ "🎮", "Giant Claw City", "Move real houses with a claw machine", "I put my school next to the ice cream shop. You're welcome.", "The claw dropped my house. It always drops it!" },
 		{ "🦾", "Robot Intern Training", "Teach a robot intern how to use the printer", "It fixed the printer! Nobody has ever fixed the printer.", "The robot and the printer are friends now. They laugh at us." },
 		{ "📛", "Name Badge Factory", "Give everyone in the office a fancy title", "I am now Senior Vice Wizard of Snacks. Mom is so proud.", "We have nine chiefs and one person who does the work." },
+		{ "🤖", "Bored Robots", "What if robots got bored of their jobs?", "My vacuum paints now. It's pretty good.", "My toaster quit to find itself." },
 	},
 	Astronomical01 = {
 		{ "🍩", "Black Hole Donuts", "Bake donuts with real black holes inside", "The hole ate the box, the table and my worries.", "I was told not to look into the donut. I looked." },
@@ -281,6 +301,7 @@ local LISTS: { [string]: { { string } } } = {
 		{ "🏀", "Asteroid Dunk Contest", "Dunk asteroids through Saturn's rings", "I floated for eleven minutes. Best dunk in the galaxy!", "The ball is a moon now. People live on it." },
 		{ "📦", "Out For Delivery Forever", "Track a package that is always almost here", "It visited eleven planets and sent a photo from each.", "It says delivered. To whom? TO WHOM?" },
 		{ "🍽️", "Free Lunch Detector", "Find out if a free lunch really exists", "Found one! It came with a very long presentation.", "There is leftover pizza, and a survey. There's always a survey." },
+		{ "🍕", "Planet Crust", "What if Earth was shaped like a pizza?", "I live on the crust. Quiet neighborhood.", "Somebody ate Tuesday's time zone." },
 	},
 	Astronomical02 = {
 		{ "🎨", "Paint by Planets", "Mix new colors out of whole planets", "Mars plus Neptune is called Sleepy Violet. I love it!", "I dropped the brush. The Milky Way has a mustache." },
@@ -293,6 +314,7 @@ local LISTS: { [string]: { { string } } } = {
 		{ "🛌", "Nebula Mattress Store", "Sell beds stuffed with fresh nebula", "I slept so well that I woke up in a different galaxy.", "My pillow became a star, and now it is too bright to nap." },
 		{ "🔭", "Big Picture Telescope", "Help me see the big picture at work", "I saw it! It is mostly emails, but in a lovely spiral.", "I zoomed out too far and now I work in another galaxy." },
 		{ "🖼️", "Make The Logo Bigger", "Make the logo big enough to please everyone", "It covers four planets. The client says we are getting close.", "Can it be bigger AND smaller? They asked. I took a nap." },
+		{ "💡", "Sun Switch", "What if someone switched off the sun?", "Eight minutes of normal, then the best stars ever.", "Who touched it? Nobody move." },
 	},
 	Celestial01 = {
 		{ "🎹", "Milky Way Piano", "Play the Milky Way like a piano", "Every key is a sun! I played a lullaby and Mars yawned.", "The low notes are nine light-years away. Tough on the arms." },
@@ -305,6 +327,7 @@ local LISTS: { [string]: { { string } } } = {
 		{ "🔔", "Bell of Good Mornings", "Ring one bell to wake every world", "Ten thousand planets said good morning. In harmony!", "One planet hit snooze and it is still night there." },
 		{ "🎼", "Hold Music Symphony", "Turn hold music into a real masterpiece", "I hung up by accident and called back for the finale.", "Your call is important to us, sang the choir. For six hours." },
 		{ "🔔", "Notification Orchestra", "Tune all my notifications into one song", "My inbox is in C major. I finally look forward to Mondays.", "The drum solo was my whole family chat waking up." },
+		{ "🌠", "Caught A Star", "What if you caught a real falling star?", "Turns out it was tiny. And very polite.", "It granted my wish and burned my glove." },
 	},
 	Celestial02 = {
 		{ "🐻", "Constellation Editor", "Draw better lines between the stars", "Finally one that looks like what it's called.", "I drew a chair. Sailors are furious." },
@@ -317,6 +340,7 @@ local LISTS: { [string]: { { string } } } = {
 		{ "🗺️", "Treasure Map of Heaven", "Hide treasure among the stars", "X marks the spot, and the spot was a star shaped like an X!", "The map is life-size. I can't fold it." },
 		{ "🎢", "Startup Rollercoaster", "A ride that feels like running a startup", "Up, down, sideways, free snacks. Painfully realistic.", "Halfway through, they were still building the track." },
 		{ "🧗", "Ladder Of Success", "Build a career ladder that isn't wobbly", "Made it to the top! It's a nice view of the next ladder.", "Step three is a trust fall. Nobody warned me." },
+		{ "🌍", "Earth Brakes", "What if Earth stopped spinning for a second?", "My hat is in another country. Ten out of ten.", "Please wear a seat belt on your planet." },
 	},
 	Improbable01 = {
 		{ "🥚", "Which Came First", "Ask the first chicken about the first egg", "She told me the answer. I promised not to tell.", "The egg gave a different story. This goes deep." },
@@ -329,6 +353,7 @@ local LISTS: { [string]: { { string } } } = {
 		{ "👤", "Invisible Meeting", "Hold a meeting nobody has to attend", "Best attended meeting we never had.", "Someone still asked for the notes." },
 		{ "🐞", "It's Not A Bug", "Turn every bug into a planned feature", "My app runs backwards now, and I charge extra for it.", "It called a kitchen fire a warm new welcome screen." },
 		{ "🧬", "Estimate Multiplier", "Turn my guess into how long it really takes", "I said two days. It laughed gently and wrote two months.", "It estimated itself. It should be done next century." },
+		{ "🧼", "Zero Friction", "What if the world had no friction?", "I pushed off one wall on Monday. Still going.", "I can't open this jar. Nobody can." },
 	},
 	Improbable02 = {
 		{ "⏳", "Extra Hour Machine", "Add one secret hour to every day", "I spent it eating pancakes with my dog. Ideal hour!", "I used the extra hour to look for the extra hour." },
@@ -341,6 +366,7 @@ local LISTS: { [string]: { { string } } } = {
 		{ "🐇", "Late Rabbit Helper", "Help a late rabbit get there early", "He was early for the first time ever, and wept into his watch!", "He got there before he left. Now there are two of him." },
 		{ "🔁", "Monday Skipper", "Skip Monday and start the week at Tuesday", "Glorious! Now Tuesday feels a little like Monday, though.", "The skipped Mondays all arrived at once. It was a long day." },
 		{ "↩️", "Undo Send For Real Life", "Take back what I said to the waiter", "He said enjoy your meal. I never said you too. Bliss.", "I undid the wrong thing, and now I have never met my dentist." },
+		{ "🛋️", "Saturday Forever", "What if every single day was Saturday?", "Day four hundred. Still in pajamas.", "The mail has not come in a year." },
 	},
 	Transcendental01 = {
 		{ "🔵", "Bubble Universe", "Blow a bubble with a universe inside", "They have tiny cities and they named a star after me!", "My cat popped it. We don't talk about it." },
@@ -353,6 +379,7 @@ local LISTS: { [string]: { { string } } } = {
 		{ "🌀", "Wormhole Mailbox", "Mail a letter through a wormhole", "It arrived before I wrote it. Very fast service!", "I got a letter back from me. I misspelled my own name." },
 		{ "🌐", "Universe Terms And Conditions", "Read the fine print of the whole universe", "Page nine billion says to be kind. Worth the read.", "I scrolled down and pressed agree. What did I agree to?" },
 		{ "🧠", "Shower Thought Vault", "Save the genius ideas I have in the shower", "It saved one! Why is it called a building if it's built?", "My best idea ever, and it wrote down: shampoo." },
+		{ "🔍", "Cosmic Zoom Out", "What if the whole universe was one pixel?", "I zoomed out and saw somebody's desktop. Nice wallpaper.", "It was a dead pixel. We should talk." },
 	},
 	Transcendental02 = {
 		{ "🎇", "Big Bang Replay", "Throw a party like the Big Bang", "Loud, bright, and everything came out of nowhere. Superb!", "It is still expanding, and we are out of chairs." },
@@ -365,6 +392,7 @@ local LISTS: { [string]: { { string } } } = {
 		{ "🌈", "Endless Rainbow Road", "Build a rainbow road with no end", "I have been skipping for a week and I feel fantastic!", "I asked how far to the end. The rainbow laughed." },
 		{ "🏁", "Actually Finished Button", "Make a project be done, truly done", "I pressed it and heard birds. Is this what done feels like?", "It says done. A tiny voice added: version two starts now." },
 		{ "🥂", "Work-Life Balance Beam", "Balance a whole career and a nice long nap", "Ten out of ten landing. The judges were also napping.", "I leaned toward the nap. I regret nothing." },
+		{ "🔢", "Count To Infinity", "What if you counted all the way to infinity?", "I'm on nine. I feel good about this.", "I lost count and had to start over." },
 	},
 }
 
