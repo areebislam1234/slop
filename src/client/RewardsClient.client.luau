@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local AdminAbuse = require(Shared:WaitForChild("AdminAbuse"))
 local Daily = require(Shared:WaitForChild("Daily"))
 local Events = require(Shared:WaitForChild("Events"))
 local Goals = require(Shared:WaitForChild("Goals"))
@@ -127,16 +128,8 @@ local questsDay = -1
 local eventRows: { Refresh }, holidayRows: { Refresh } = {}, {}
 local goalRow: Kit.Row? = nil -- the server goal
 local holidayTitle: TextLabel? = nil
-local partyRow: Kit.Row? = nil -- only the game's owners have it
-local partySure = 0 -- until then a second press starts it
+local adminRow: Kit.Row -- the next admin abuse; owners open their panel here
 local eventTitle: TextLabel, dailyTitle: TextLabel, weeklyTitle: TextLabel
-
-local function refreshParty()
-	if partyRow then
-		local left = Events.PartyEnd() - now()
-		Kit.SetButton(partyRow, if left > 0 then Kit.Clock(left) elseif partySure > now() then "SURE?" else "START", if left > 0 then "Off" elseif partySure > now() then "Stop" else "Go")
-	end
-end
 
 local function buildQuests(data: any)
 	Kit.Clear(questList)
@@ -155,34 +148,19 @@ local function buildQuests(data: any)
 	if not allStarted then
 		add(startRows, 0, "FIRST STEPS", Goals.Lists.Start)
 	end
-	if Players.LocalPlayer:GetAttribute("PartyHost") then
-		partyRow = Kit.Row(questList, -100, {
-			Icon = "🎉",
-			Title = "Start a live party",
-			Sub = "Every server: " .. Events.Party.Text:lower() .. ". Only owners see this.",
-			Tint = UITheme.Button("Reward"),
-			Button = function()
-				if busy or Events.PartyEnd() > now() then
-					Kit.Play("LockedBump")
-				elseif partySure < now() then
-					partySure = now() + 4
-					Kit.Play("ButtonClick")
-					refreshParty()
-				else
-					busy = true
-					partySure = 0
-					local result = Kit.Ask("StartParty")
-					busy = false
-					if result then
-						hud.OpenWindow:Fire("")
-						if not result.AllServers then
-							Kit.News("🎉 Party on this server only")
-						end
-					end
-				end
-			end,
-		})
-	end
+	adminRow = Kit.Row(questList, -100, {
+		Icon = "😈",
+		Title = "Admin abuse",
+		Sub = "",
+		Tint = UITheme.Button("Reward"),
+		Button = if Players.LocalPlayer:GetAttribute("PartyHost")
+			then function()
+				Kit.Play("ButtonClick")
+				hud.OpenWindow:Fire("Admin")
+			end
+			else nil,
+	})
+	Kit.SetButton(adminRow, "PANEL", "Go")
 	goalRow = Kit.Row(questList, -80, {
 		Icon = "🤝",
 		Title = "Server goal",
@@ -307,7 +285,8 @@ local function refresh(data: any)
 		questsDay = data.CountDay
 		buildQuests(data)
 	end
-	refreshParty()
+	local showOn, showLeft = AdminAbuse.Show(now())
+	adminRow.Sub.Text = if showOn then "It's on. Good luck. " .. Kit.Clock(showLeft) .. " left" else "Every other Friday. Next: " .. Kit.Clock(showLeft)
 	if goalRow then
 		goalRow.Sub.Text = "Build together! Helpers get " .. Rewards.Text(data, Events.ServerGoalReward)
 		Kit.SetBar(goalRow, ReplicatedStorage:GetAttribute("ServerGoalHave") or 0, ReplicatedStorage:GetAttribute("ServerGoalNeed") or Events.ServerGoalEach)

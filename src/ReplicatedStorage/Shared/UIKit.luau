@@ -174,6 +174,7 @@ local WHY: { [string]: string } = {
 	KeepGoing = "Keep going! This one is free when you get there.",
 	NotEarned = "Finish this one first, then you can wear it!",
 	NoSpare = "Someone has no spare left for that trade.",
+	AlreadyOn = "That one is still running.",
 	SoldOut = "Coming soon! You can't buy it yet.",
 }
 

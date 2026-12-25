@@ -16,6 +16,7 @@ local Updates: { Update } = {
 		Code = "WINTERBYTE",
 		Reward = { Builds = 5, BoostBuilds = 5 },
 		Lines = {
+			{ Icon = "😈", Title = "Admin abuse", Sub = "Every other Friday, 5:30 PM New York time. Coins rain. So do ducks." },
 			{ Icon = "🔭", Title = "Look outside", Sub = "Tap EXPLORE. 20 things to find out there, and 3 secrets." },
 			{ Icon = "🕹️", Title = "19 new mini-games", Sub = "Mazes, pop-ups, sneaky snacks and more. Rarer apps are harder!" },
 			{ Icon = "🐝", Title = "8 new pets", Sub = "A bee, an octopus, a ghost, a fox and a penguin are free to earn!" },

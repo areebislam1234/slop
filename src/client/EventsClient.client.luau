@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local AdminAbuse = require(Shared:WaitForChild("AdminAbuse"))
 local Events = require(Shared:WaitForChild("Events"))
 local Kit = require(Shared:WaitForChild("UIKit"))
 local UITheme = require(Shared:WaitForChild("UITheme"))
@@ -65,6 +66,8 @@ local function quietTurns(now: number, rush: Events.Rush, left: number): { Turn 
 		{ Text = string.format("%s %s in %s", rush.Icon, rush.Name, Kit.Clock(left)) },
 		{ Text = string.format(if lastDay then "%s LAST DAY! %s" else "%s EVENT: %s", theme.Icon, Kit.Clock(weekLeft)), Hot = lastDay },
 	}
+	local _, showIn = AdminAbuse.Show(now)
+	table.insert(turns, { Text = "😈 ADMIN ABUSE in " .. Kit.Clock(showIn), Hot = showIn <= Events.LastDaySeconds })
 	local holiday, _, holidayLeft = Events.HolidayNow(now)
 	if holiday then
 		local last = holidayLeft <= Events.LastDaySeconds
@@ -92,7 +95,11 @@ local function refresh()
 	hud:SetAttribute("ServerParty", partyLeft > 0) -- the same
 	pill.Visible = data.TutorialDone and (hud:GetAttribute("WindowOpen") or "") == ""
 
-	if partyLeft > 0 and (not running or now // SWAP_SECONDS % 2 == 1) then
+	local show, showLeft = AdminAbuse.Show(now)
+	if show then
+		label.Text = "😈 ADMIN ABUSE  " .. Kit.Clock(showLeft)
+		Kit.Paint(pill, UITheme.Button("Reward"))
+	elseif partyLeft > 0 and (not running or now // SWAP_SECONDS % 2 == 1) then
 		label.Text = string.format("🎈 SERVER PARTY  %s", Kit.Clock(partyLeft))
 		Kit.Paint(pill, UITheme.Button("Reward"))
 	elseif running then

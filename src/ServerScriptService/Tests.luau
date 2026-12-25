@@ -17,6 +17,7 @@ local Startups = require(Services.Startups)
 local Invites = require(Services.Invites)
 local Trades = require(Services.Trades)
 local Party = require(Services.Party)
+local Pranks = require(Services.Pranks)
 local ServerGoal = require(Services.ServerGoal)
 local AppDesign = require(ReplicatedStorage.Shared.AppDesign)
 local DeskItems = require(ReplicatedStorage.Shared.DeskItems)
@@ -997,6 +998,36 @@ tests["Party: only owners, and other servers can't make it longer"] = function()
 		assert(Party.EndFrom(bad, 100) == 0, tostring(bad))
 	end
 	assert(Party.EndFrom(150, 100) == 150 and Party.EndFrom(math.huge, 100) == 100 + Events.PartySeconds)
+end
+
+tests["Admin abuse: a show every other Friday, and only owners start pranks"] = function()
+	local AdminAbuse = require(ReplicatedStorage.Shared.AdminAbuse)
+	local first = AdminAbuse.FirstShow
+	assert(DateTime.fromUnixTimestamp(first):FormatUniversalTime("dddd", "en-us") == "Friday")
+	local on, left, slot = AdminAbuse.Show(first - 60)
+	assert(not on and left == 60 and slot == 0)
+	on, left, slot = AdminAbuse.Show(first)
+	assert(on and left == AdminAbuse.ShowSeconds and slot == 1)
+	on, left, slot = AdminAbuse.Show(first + AdminAbuse.PrankEvery)
+	assert(on and slot == 2)
+	on, left, slot = AdminAbuse.Show(first + AdminAbuse.ShowSeconds)
+	assert(not on and left == 14 * 86400 - AdminAbuse.ShowSeconds and slot == 0)
+	-- 5:30 PM in New York all year: 22:30 UTC in winter, 21:30 in summer. The clocks change on March 14 and November 7.
+	for _, day in { { 2027, 3, 5, 22 }, { 2027, 3, 19, 21 }, { 2027, 10, 29, 21 }, { 2027, 11, 12, 22 }, { 2028, 1, 7, 22 } } do
+		local at = DateTime.fromUniversalTime(day[1], day[2], day[3], day[4], 30).UnixTimestamp
+		on, left = AdminAbuse.Show(at)
+		assert(on and left == AdminAbuse.ShowSeconds, day[2] .. "/" .. day[3])
+		on, left = AdminAbuse.Show(at - 1)
+		assert(not on and left == 1, day[2] .. "/" .. day[3])
+	end
+	for _, prank in AdminAbuse.Pranks do
+		assert(AdminAbuse.Find(prank.Id) == prank and prank.Wait > 0, prank.Id)
+		assert(not prank.Reward or not (prank.Reward :: any).Drop, prank.Id)
+	end
+	assert(Pranks.Start({ UserId = 1 } :: any, "Ducks").Reason == "NotHost")
+	for _, bad in { "ducks", 5, {}, false } :: { any } do
+		assert(Pranks.Start({ UserId = game.CreatorId } :: any, bad).Reason == "UnknownPrank")
+	end
 end
 
 tests["Server party: the buyer's time runs only while they are here, and parties take turns"] = function()

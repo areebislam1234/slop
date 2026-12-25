@@ -17,6 +17,7 @@ local Offers = require(Services.Offers)
 local Party = require(Services.Party)
 local PetShop = require(Services.PetShop)
 local PlayerData = require(Services.PlayerData)
+local Pranks = require(Services.Pranks)
 local Purchases = require(Services.Purchases)
 local RateLimiter = require(Services.RateLimiter)
 local RebirthShop = require(Services.RebirthShop)
@@ -485,7 +486,15 @@ Remotes.StartParty.OnServerInvoke = function(player: Player)
 	return Party.Start(player)
 end
 
+Remotes.StartPrank.OnServerInvoke = function(player: Player, prankId: unknown)
+	if not RateLimiter.Allow(player, "StartPrank") then
+		return { Ok = false, Reason = "TooFast" }
+	end
+	return Pranks.Start(player, prankId)
+end
+
 task.spawn(Party.Listen)
+task.spawn(Pranks.Listen)
 Purchases.OnBought = Funnel.Bought
 Purchases.Start()
 

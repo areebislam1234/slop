@@ -70,6 +70,7 @@ local wideEyeUntil = 0
 local blinking = false
 local eyeScaleX = 1
 local eyeScaleY = 1
+local petSize = 1 -- grows for the GIANT PETS prank (AdminClient)
 
 type PartRef = {
 	part: BasePart,
@@ -326,7 +327,7 @@ task.spawn(function()
 end)
 
 -- Float in the gap to the right of the monitor, sized to fit it on any screen.
-RunService.RenderStepped:Connect(function()
+RunService.RenderStepped:Connect(function(dt)
 	local pet, screen, camera = deskPet, hud.Adornee :: BasePart?, workspace.CurrentCamera
 	if not pet or not screen then
 		return
@@ -335,8 +336,9 @@ RunService.RenderStepped:Connect(function()
 	local edge = camera:WorldToViewportPoint(screen.CFrame * Vector3.new(screen.Size.X / 2, 0, 0))
 	local gap = view.X - edge.X
 	local width = math.max(gap * 0.55, view.X * 0.07)
+	petSize += ((hud:GetAttribute("PetSize") or 1) - petSize) * math.min(1, dt * 5)
 	local studsPerPixel = 2 * PET_DEPTH * math.tan(math.rad(camera.FieldOfView / 2)) / view.Y
-	local scale = width * studsPerPixel / PET_MODEL_WIDTH
+	local scale = width * petSize * studsPerPixel / PET_MODEL_WIDTH
 	local rescaled = math.abs(pet:GetScale() - scale) > 0.001
 	if rescaled then
 		pet:ScaleTo(scale)
@@ -363,7 +365,7 @@ RunService.RenderStepped:Connect(function()
 		pet:PivotTo(CFrame.new(0, -500, 0)) -- out of the way while decorating
 		return
 	end
-	local x = math.min(edge.X + gap * 0.55, view.X - width * 0.7)
+	local x = math.min(edge.X + gap * 0.55, view.X - width * petSize * 0.7)
 	-- Float right below the speech bubble (PetTalk), which ends 26% down the monitor.
 	local bubbleBottom = camera:WorldToViewportPoint(screen.CFrame * Vector3.new(0, 0.24 * screen.Size.Y, 0)).Y
 	local position = camera:ViewportPointToRay(x, bubbleBottom + width * 1.5, PET_DEPTH).Origin
