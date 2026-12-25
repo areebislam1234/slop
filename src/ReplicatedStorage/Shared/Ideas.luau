@@ -105,7 +105,7 @@ local LISTS: { [string]: { { string } } } = {
 	},
 	Starter05 = {
 		{ "🦄", "Unicorn Parking", "Find a parking spot for my unicorn", "Shady, near the grass, and no horn scratches. Five carrots!", "My unicorn got a ticket for glitter in a no-glitter zone." },
-		{ "📼", "Jupiter Black Box", "Find out what happened on Jupiter in 2011", "Forty minutes of screaming about keys. I believe it.", "I was four in 2011. Why is my voice on this tape?" },
+		{ "📼", "Jupiter Black Box", "Find out what happened on Jupiter in 2011", "Forty minutes of static and one burp. I believe it.", "I was four in 2011. Why is my voice on this tape?" },
 		{ "🦉", "Night Owl Library", "Borrow bedtime books from an owl", "The owl whispers all the voices. Even the dragon.", "She charged me one mouse for a late book." },
 		{ "👻", "Ghosted Again", "Follow up when nobody answers me", "They replied in an hour and even apologized.", "It followed up with my mother. Twice." },
 		{ "🐧", "Penguin Post Office", "Send letters by sliding penguin", "My letter arrived cold, flat and right on time.", "My penguin stopped for fish. My birthday was last week." },
