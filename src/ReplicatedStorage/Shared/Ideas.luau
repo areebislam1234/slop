@@ -69,6 +69,7 @@ local LISTS: { [string]: { { string } } } = {
 		{ "🧮", "Number Ninja", "Fight math problems like a ninja", "Seven times eight never saw me coming.", "The fractions fought back. I need a smaller belt." },
 		{ "⏳", "Five More Minutes", "Tell me how long five minutes really is", "Turns out my five minutes is forty. Finally, some honesty.", "It said it would be ready in five minutes. That was Tuesday." },
 		{ "📚", "Deadline Whisperer", "Move my deadline without anyone noticing", "It asked nicely and got two more days. Pure wizardry.", "It moved my deadline. In the wrong direction." },
+		{ "🍇", "47 Grapes", "Edit 47 grapes into my hamster's cheeks", "I counted twice. It is 47. Science has no answer.", "I count 46. The whole group chat is fighting." },
 	},
 	Uncommon01 = {
 		{ "🥕", "Fridge To Dinner", "Make dinner from what's in my fridge", "Turned one carrot and some rice into a real meal.", "It called ketchup a vegetable. Bold." },
@@ -94,6 +95,7 @@ local LISTS: { [string]: { { string } } } = {
 		{ "📹", "Camera-On Rescue", "Fix my hair before my camera turns on", "I looked awake for the first time since spring.", "Great hair. Shame about the pajamas and the open curtain." },
 		{ "🔇", "You're On Mute", "Tell people that they are on mute", "It has saved me four hundred times. This week.", "It told me I was on mute. I was just being quiet." },
 		{ "🍓", "Fruit Drama", "Make a very dramatic TV show about fruit", "The mango walked out and the grapes gasped. All of them.", "My favorite pear left in episode two." },
+		{ "🤖", "Robot Meets Robot", "Send my robot to a robot's job interview", "They said great question to each other for six hours.", "My robot got the job. I did not." },
 	},
 	Starter05 = {
 		{ "🦄", "Unicorn Parking", "Find a parking spot for my unicorn", "Shady, near the grass, and no horn scratches. Five carrots!", "My unicorn got a ticket for glitter in a no-glitter zone." },
@@ -132,6 +134,7 @@ local LISTS: { [string]: { { string } } } = {
 		{ "🦆", "Rubber Duck Debugger", "Explain my bug to a very patient duck", "Halfway through I found it myself. The duck just nodded.", "The duck asked a question I still can't answer." },
 		{ "🎤", "Pitch Night Volcano", "Pitch my idea in ten seconds or it erupts", "I said it's like toast, but online. The crowd went wild!", "It erupted at the word SYNERGY. Honestly, good volcano." },
 		{ "🐦", "Not For Sale", "Buy the robot bird that is not for sale", "They said no four times. The bird said maybe.", "I offered a million. The shop now has a guard." },
+		{ "🌟", "Same Guy Again", "Put the same actor in every single movie", "He plays the hero, the villain and the boat.", "He was also the popcorn. I had questions." },
 	},
 	Epic02 = {
 		{ "🛸", "UFO Landing Pad", "Build a UFO landing pad on my roof", "Three visitors so far, and one left a thank-you jelly.", "They parked across my chimney." },
@@ -193,6 +196,7 @@ local LISTS: { [string]: { { string } } } = {
 		{ "📼", "Old Playlist Finder", "Find the songs I loved at fifteen", "I knew every word. My coworkers know that too.", "Some of these should have stayed lost." },
 		{ "📝", "Note To Future Coder", "Explain my old code to me in a year", "Past me left a joke and a map. I could cry.", "The note just says SORRY. Past me knew." },
 		{ "🗃️", "To-Do List Archaeology", "Dig up the oldest thing on my to-do list", "Buy milk, from nine years ago. I finally did it!", "Under the oldest list was another list. It goes very deep." },
+		{ "☕", "Very Specific Café", "Open a café for one very specific person", "Left-handed, loves trains, hates foam. I felt seen.", "I'm right-handed. They were polite about it." },
 	},
 	Mythical05 = {
 		{ "🐌", "Snail Grand Prix", "Host the world's slowest car race", "Edge of my seat for nine hours. Gary won by an eyeball!", "Everyone stopped for lettuce on lap one." },
