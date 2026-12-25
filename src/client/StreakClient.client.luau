@@ -156,7 +156,7 @@ local function refresh()
 
 	(panel:WaitForChild("TitleLabel") :: TextLabel).Text = "DAY " .. (if ready then nextDay else done);
 	local more = hud:GetAttribute("RewardsReady") == true; -- set by RewardsClient: a gift, spin or overnight build is waiting
-	(panel:WaitForChild("RewardLabel") :: TextLabel).Text = if ready then "CLAIM!" elseif more then "GIFTS!" else waitText
+	(panel:WaitForChild("RewardLabel") :: TextLabel).Text = if ready then "CLAIM" elseif more then "GIFTS" else waitText
 	panel.Visible = Kit.Reached(data, "Gifts")
 	local dot = panel:WaitForChild("ReadyDot") :: Frame
 	dot.Visible = ready or more

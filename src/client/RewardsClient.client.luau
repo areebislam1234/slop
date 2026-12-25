@@ -285,13 +285,13 @@ local function refresh(data: any)
 		local wait = Daily.GiftReadyIn(data.GiftTimes, gift, now())
 		giftReady = giftReady or wait <= 0
 		card.RewardLabel.Text = Rewards.Text(data, gift.Reward)
-		card.ActionButton.Label.Text = if wait <= 0 then "OPEN!" else Kit.Clock(wait)
+		card.ActionButton.Label.Text = if wait <= 0 then "OPEN" else Kit.Clock(wait)
 		card.ActionButton.UIGradient.Color = UITheme.Button(if wait <= 0 then "Go" else "Off")
 	end
 
 	local canSpin = Daily.Today(now()) > data.WheelDay
 	info.StatusLabel.Text = if canSpin then "Your free spin is ready!" else "Next spin in " .. Kit.Clock(86400 - now() % 86400)
-	spinButton:FindFirstChild("Label").Text = if canSpin then "SPIN!" else "SEE YOU TOMORROW"
+	spinButton:FindFirstChild("Label").Text = if canSpin then "SPIN" else "SEE YOU TOMORROW"
 	spinButton:FindFirstChildOfClass("UIGradient").Color = UITheme.Button(if canSpin then "Go" else "Off")
 
 	local building = data.OvernightStart > 0
@@ -300,7 +300,7 @@ local function refresh(data: any)
 	night.Sub.Text = "Pays " .. Rewards.Text(data, Daily.OvernightReward)
 	Kit.SetBar(night, if building then Daily.OvernightSeconds - math.max(0, left) else 0, Daily.OvernightSeconds);
 	(night.Amount :: TextLabel).Text = if nightReady then "Done!" elseif building then Kit.Clock(left) .. " left" else "Not started"
-	Kit.SetButton(night, if nightReady then "SHIP IT!" elseif building then "BUILDING" else "START", if building and not nightReady then "Off" else "Go")
+	Kit.SetButton(night, if nightReady then "SHIP IT" elseif building then "BUILDING" else "START", if building and not nightReady then "Off" else "Go")
 
 	buildSeason(data)
 	if questsDay ~= data.CountDay then

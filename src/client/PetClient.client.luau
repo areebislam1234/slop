@@ -359,7 +359,7 @@ RunService.RenderStepped:Connect(function()
 		applyEyeExpression(pet)
 	end
 
-	if hud:GetAttribute("WindowOpen") == "Desk" then
+	if hud:GetAttribute("WindowOpen") == "Desk" or hud:GetAttribute("WindowOpen") == "Explore" then
 		pet:PivotTo(CFrame.new(0, -500, 0)) -- out of the way while decorating
 		return
 	end

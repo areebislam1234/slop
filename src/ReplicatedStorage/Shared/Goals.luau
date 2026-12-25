@@ -167,6 +167,8 @@ local titles = {
 	title("TI_Billion", "👑", "VibeCoin Billionaire", "CoinsEarned", 1_000_000_000, "Earn 1B VibeCoin in total", 50),
 	title("TI_Friend", "💖", "Great Friend", "InvitesPaid", 3, "Bring 3 new friends", 20),
 	title("TI_Stars", "🌠", "Office Star", "OfficeStars", 10, "Get 10 stars from office visitors", 20),
+	title("TI_Explorer", "🔭", "Explorer", "Discover", 9, "Discover 9 things outside your window", 10),
+	title("TI_Museum", "🗺️", "Master Explorer", "Discover", 20, "Discover everything outside every window", 40),
 	title("TI_Fresh", "🌱", "Fresh Starter", "Rebirths", 1, "Rebirth for the first time", 10),
 	title("TI_Sky", "🏙️", "Sky Boss", "Rebirths", 5, "Reach Rebirth 5", 30),
 	title("TI_Moon", "🚀", "Moon Coder", "Rebirths", 10, "Reach Rebirth 10", 60),

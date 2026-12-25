@@ -154,6 +154,7 @@ task.spawn(function()
 	local desks = workspace:WaitForChild("Office"):WaitForChild("Desks")
 	local camera = workspace.CurrentCamera
 
+	local exploring = false -- LOOK OUTSIDE (ExploreClient): at the window, past the monitor
 	local decorating = false -- in the DESK window: a step back, so the whole desk is in view
 	local function sitDown(glide: boolean?)
 		local myDesk = desks:WaitForChild("Desk01") -- used if every desk is taken
@@ -176,10 +177,13 @@ task.spawn(function()
 		local slope = math.tan(math.rad(60 / 2))
 		local distance = math.max(screen.Size.Y / fill / 2 / slope, screen.Size.X / wide / 2 / (slope * view.X / view.Y))
 		camera.CameraType = Enum.CameraType.Scriptable
-		camera.FieldOfView = 60
+		camera.FieldOfView = if exploring then math.deg(math.atan(math.clamp(1.12 * view.Y / view.X, slope, 1))) * 2 else 60 -- wide enough for the sun
 		-- Eyes slightly above the screen's middle, looking a little below it, so the desk is in view.
 		local lowerBy = screen.Size.Y * (1 / fill - 1) * 0.2
 		local eyes = if decorating then CFrame.lookAt(Vector3.new(0, 1, distance), Vector3.new(0, -0.45, 0)) else CFrame.lookAt(Vector3.new(0, 0.15, distance), Vector3.new(0, -lowerBy, 0))
+		if exploring then
+			eyes = CFrame.lookAt(Vector3.new(0, 4, -2.6), Vector3.new(0, 5.5, -40))
+		end
 		if glide == true and not GuiService.ReducedMotionEnabled then
 			TweenService:Create(camera, TweenInfo.new(0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { CFrame = screen.CFrame * eyes }):Play()
 		else
@@ -192,8 +196,9 @@ task.spawn(function()
 		sitDown()
 	end)
 	hud:GetAttributeChangedSignal("WindowOpen"):Connect(function()
-		if decorating ~= (hud:GetAttribute("WindowOpen") == "Desk") then
-			decorating = not decorating
+		local open = hud:GetAttribute("WindowOpen")
+		if decorating ~= (open == "Desk") or exploring ~= (open == "Explore") then
+			decorating, exploring = open == "Desk", open == "Explore"
 			sitDown(true)
 		end
 	end)

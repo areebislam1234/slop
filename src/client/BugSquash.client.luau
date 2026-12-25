@@ -57,7 +57,7 @@ local GHOST_FAINT = 0.72 -- how see-through a ghost gets on its way; never fully
 local LONE_LANE_HEIGHT = 0.8
 local HIT_TEXT: { [string]: { [string]: string } } = {
 	Squash = { Perfect = "PERFECT!", Good = "GOOD!", Miss = "OOPS!", Friend = "HEY, A FRIEND!" },
-	Catch = { Perfect = "GOT IT!", Good = "GOT IT!", Miss = "DROPPED!", Friend = "EWW, A BUG!" },
+	Catch = { Perfect = "GOT IT!", Good = "GOT IT!", Miss = "DROPPED!", Friend = "THAT'S A BUG!" },
 	Launch = { Perfect = "PERFECT!", Good = "LIFT-OFF!", Miss = "MISSED IT!" },
 	Ride = { Perfect = "ON THE WAVE!", Good = "ON THE WAVE!", Miss = "GET BACK ON!" },
 	Copy = { Perfect = "CODE COPIED!", Good = "KEEP GOING!", Miss = "OOPS!" },
@@ -72,12 +72,12 @@ local HIT_TEXT: { [string]: { [string]: string } } = {
 	Tune = { Perfect = "PERFECT!", Good = "GOT A SIGNAL!", Miss = "NO SIGNAL!" },
 	Slice = { Perfect = "SLICED!", Friend = "BOOM! A BOMB!" },
 	Jump = { Good = "NICE JUMP!", Miss = "OUCH!", Friend = "WATCH THE BIRDS!" },
-	Boss = { Good = "YUM!", Friend = "CAUGHT!" },
+	Boss = { Good = "SNACK!", Friend = "CAUGHT!" },
 	Cups = { Perfect = "FOUND IT!", Miss = "EMPTY!" },
 	Maze = { Perfect = "CONNECTED!", Miss = "LOST!" },
 	Match = { Perfect = "ALL FOUND!", Good = "A PAIR!", Miss = "NOT THE SAME!" },
 }
-local PRAISE_TIER = Tiers.Rare.Order -- from here on a full bonus is hard to get, so it gets a cheer
+local PRAISE_TIER = Tiers.Rare.Order -- from here on a full bonus is hard to get, so it gets a bigger sound
 local HIT_COLOR = { Perfect = UITheme.Gold, Good = UITheme.Good, Miss = UITheme.Muted, Friend = UITheme.Bad }
 -- Controller buttons for 1, 2 and 3 lanes. Lane 1 is the top one.
 local LANE_BUTTONS = {
@@ -150,7 +150,7 @@ local function celebrateFull(current: Build)
 	hitLabel.Text = "FULL BONUS!"
 	hitLabel.TextColor3 = UITheme.Gold
 	if Tiers[current.Tier].Order >= PRAISE_TIER then
-		playCopy(sfx:WaitForChild("Cheer") :: Sound, 1)
+		playCopy(sfx:WaitForChild("RareReveal") :: Sound, 1)
 	else
 		playCopy(sfx:WaitForChild("Perfect") :: Sound, 0.8)
 	end

@@ -327,7 +327,7 @@ end)
 dice.AnchorPoint = Vector2.new(0, 1)
 dice.Position = UDim2.fromScale(0, 1)
 dice.Size = UDim2.fromOffset(92, 78)
-local build = Kit.Button(side, "BUILD IT!", "Go", function()
+local build = Kit.Button(side, "BUILD IT", "Go", function()
 	onBuild(design)
 end)
 build.Name = "BuildButton"

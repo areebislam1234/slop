@@ -233,7 +233,7 @@ local function fill(state: any)
 		})
 		row.Frame.Size = UDim2.new(1, 0, 0, OFFER_HEIGHT)
 		row.Sub.Size = UDim2.new(row.Sub.Size.X, UDim.new(0, OFFER_HEIGHT - 54))
-		Kit.SetButton(row, if gift then "TAKE IT!" else "SWAP!", if unfair then "Reward" else "Go")
+		Kit.SetButton(row, if gift then "TAKE IT" else "SWAP", if unfair then "Reward" else "Go")
 		table.insert(clocks, { Label = row.Title, Text = offer.Name .. (if gift then " has a gift for you" else " wants to trade"), EndsAt = offer.EndsAt })
 	end
 	if waiting then

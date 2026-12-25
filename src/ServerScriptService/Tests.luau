@@ -20,6 +20,7 @@ local Party = require(Services.Party)
 local ServerGoal = require(Services.ServerGoal)
 local AppDesign = require(ReplicatedStorage.Shared.AppDesign)
 local DeskItems = require(ReplicatedStorage.Shared.DeskItems)
+local Discoveries = require(ReplicatedStorage.Shared.Discoveries)
 local AppIncome = require(ReplicatedStorage.Shared.AppIncome)
 local BugGame = require(ReplicatedStorage.Shared.BugGame)
 local MiniGames = require(ReplicatedStorage.Shared.MiniGames)
@@ -443,7 +444,7 @@ tests["Titles: only earned ones can be worn, and each pays once"] = function()
 	for _, item in Goals.Lists.Title do
 		-- What it counts must be a real number in the save, or something the server counts.
 		local counted = item.Event == "Pets" or item.Event == "Rainbows" or typeof((data :: any)[item.Event]) == "number"
-			or table.find({ "PerfectBugs", "FiveStar", "Reply", "Fix", "Golden", "DailyPrompt", "ExpertGreat", "PathFast", "PathCraft", "PathViral" }, item.Event) ~= nil
+			or table.find({ "PerfectBugs", "FiveStar", "Reply", "Fix", "Golden", "DailyPrompt", "Discover", "ExpertGreat", "PathFast", "PathCraft", "PathViral" }, item.Event) ~= nil
 		assert(counted and not Goals.IsReady(Profile.New(), item), item.Id)
 	end
 	for _, pet in Pets.List do
@@ -1162,6 +1163,30 @@ tests["Paths: open after 15 builds, change once a day, and are about equally goo
 	assert(Extras.ChoosePath(data, "Craft", NOW + 86400).Ok)
 	ship(data, 3)
 	assert(data.TotalCounts.PathCraft == 1)
+end
+
+tests["Discoveries pay once, only from your own window, and a full view brings its mug"] = function()
+	local rng = Random.new(2)
+	local data = Profile.New()
+	for _, bad in { "Vault", "", 5, {} } :: { any } do
+		assert(Extras.Discover(data, bad, NOW, rng).Reason == "UnknownItem")
+	end
+	assert(Extras.Discover(data, "Rocket", NOW, rng).Reason == "NotReady" and Extras.Discover(data, "Whale", NOW, rng).Reason == "NotReady")
+	data.Rebirths = 10
+	local total = 0
+	for _, view in Discoveries.Views do
+		assert(Looks.Find(view.Mug), view.Id)
+		for i, item in view.Items do
+			local mine = data.VibeCoin
+			local result = Extras.Discover(data, item.Id, NOW, rng)
+			assert(result.Ok and data.VibeCoin > mine and (result.Mug ~= nil) == (i == #view.Items), item.Id)
+			assert(Extras.Discover(data, item.Id, NOW, rng).Reason == "AlreadyClaimed")
+			total += 1
+		end
+		assert(data.Looks[view.Mug])
+	end
+	assert(total == Discoveries.Total and data.TotalCounts.Discover == total)
+	assert(Discoveries.ViewFor("Ocean").Id == "City" and Discoveries.ViewFor("MoonBase").Id == "MoonBase")
 end
 
 tests["Desk shop: buying, placing and putting away"] = function()

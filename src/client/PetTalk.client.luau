@@ -29,7 +29,7 @@ local TALK_PITCH: { [string]: number } = { Byte = 1.9, Zippy = 2.55, Dozer = 1.2
 local LOUDER: { [string]: number } = { Byte = 2 } -- same as in PetClient
 
 -- After a high five. The same for every pet; the voice makes the difference.
-local TOUCHED = { "High five!", "Hehe, that tickles!", "Again! Again!", "Best friends!", "Boop!", "You're the best!", "Wheee!" }
+local TOUCHED = { "High five!", "Hey, that tickles!", "One more?", "Best team ever.", "Boop.", "Good to see you!", "Back to work, boss?" }
 
 local rng = Random.new()
 local speechCount = 0
@@ -159,6 +159,9 @@ end
 
 RunService.RenderStepped:Connect(function()
 	local screen, camera = hud.Adornee :: BasePart?, workspace.CurrentCamera
+	if hud:GetAttribute("WindowOpen") == "Explore" then
+		bubble.Visible = false -- the pet stays at the desk
+	end
 	if not bubble.Visible or not screen then
 		return
 	end

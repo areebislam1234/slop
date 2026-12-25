@@ -49,6 +49,9 @@ local List: { Look } = {
 	{ Id = "Hardhat", Kind = "Mug", Name = "Hard Hat Mug", Icon = "👷", Colors = { hex("ff9f1c") }, From = "🌈 Master Builders" },
 	{ Id = "Encore", Kind = "Mug", Name = "Encore Mug", Icon = "🎤", Colors = { hex("c81d77") }, From = "🌈 Music Night" },
 	{ Id = "Blackhole", Kind = "Mug", Name = "Black Hole Mug", Icon = "🕳️", Colors = { hex("15132b") }, From = "🌈 Space Race" },
+	{ Id = "Explorer", Kind = "Mug", Name = "Explorer Mug", Icon = "🔭", Colors = { hex("ff8a1f") }, From = "🔭 Find all in the city" },
+	{ Id = "Skywhale", Kind = "Mug", Name = "Sky Whale Mug", Icon = "🐋", Colors = { hex("6fa8ff") }, From = "🔭 Find all in the Penthouse" },
+	{ Id = "Alien", Kind = "Mug", Name = "Alien Mug", Icon = "👽", Colors = { hex("58e04a") }, From = "🔭 Find all on the Moon" },
 	{ Id = "Sunshine", Kind = "Mug", Name = "Sunshine Mug", Icon = "🌻", Colors = { hex("ffd23f") }, From = "🎒 Founder Starter" },
 }
 

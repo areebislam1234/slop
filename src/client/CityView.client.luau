@@ -11,18 +11,24 @@ local Events = require(Shared:WaitForChild("Events"))
 local Kit = require(Shared:WaitForChild("UIKit"))
 local Looks = require(Shared:WaitForChild("Looks"))
 local OfficeViews = require(script.Parent:WaitForChild("OfficeViews"))
+local ViewFun = require(script.Parent:WaitForChild("ViewFun"))
 local Tiers = require(Shared:WaitForChild("Tiers"))
 local BuildCompleted = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("BuildCompleted") :: RemoteEvent
 local desks = workspace:WaitForChild("Office"):WaitForChild("Desks")
 
 local TWINKLE_SECONDS = 0.25
 local SIGN_SECONDS = 6
-local SIGN_TEXTS = { "SHIP IT!", "BEEP BOOP!", "HI, BUILDER!", "NO BUGS!", "NICE APP!", "ZOOM ZOOM!" }
+local SIGN_TEXTS = { "SHIP IT!", "HI, BUILDER!", "NO BUGS TODAY", "NICE APP!", "THINK BIG", "COFFEE FIRST" }
 local FIREWORK_COLORS = { Color3.fromHex("22c1ff"), Color3.fromHex("ff4fc8"), Color3.fromHex("ff9a3d"), Color3.fromHex("9b6bff") }
 
 local city = ReplicatedStorage:WaitForChild("CityView"):Clone() :: Model
 local origin = city:WaitForChild("Origin") :: BasePart -- the middle of the monitor's screen; +Z is toward the player
 local rng = Random.new()
+
+local fun = Instance.new("Model") -- what a player can touch in the middle of town
+fun.Name = "Fun"
+fun.Parent = city
+ViewFun.Build("City", fun, origin)
 
 -- Things that cross the view: each drives along X and comes back in on the other side.
 type Mover = { Model: Model, Start: CFrame, Speed: number, Edge: number, Bob: number, Phase: number }
@@ -91,8 +97,10 @@ local function showOffice(lookId: string)
 			end
 		end
 		view.Parent = city
+		ViewFun.Build(lookId, view, origin)
 		office = view
 	end
+	city:SetAttribute("View", lookId) -- for ExploreClient, when everything is there
 end
 
 local function animate()
@@ -102,7 +110,7 @@ local function animate()
 		for _, mover in movers do
 			local x = (mover.Start.X + mover.Speed * clock + mover.Edge) % (mover.Edge * 2) - mover.Edge
 			local y = mover.Start.Y + math.sin(clock * 1.3 + mover.Phase) * mover.Bob
-			mover.Model:PivotTo(origin.CFrame * CFrame.new(x, y, mover.Start.Z) * mover.Start.Rotation)
+			mover.Model:PivotTo(origin.CFrame * CFrame.new(x, y, mover.Start.Z) * mover.Start.Rotation * (ViewFun.Offsets[mover.Model] or CFrame.identity))
 		end
 	end)
 
@@ -221,6 +229,10 @@ for _, desk in desks:GetChildren() do
 end
 moveToMyDesk()
 city.Parent = workspace
+local baseplate = workspace:FindFirstChild("Baseplate")
+if baseplate then
+	(baseplate :: BasePart).Transparency = 1 -- every view has its own ground
+end
 
 -- The equipped looks: the sky's colors and this player's mug.
 local skyGradient = (city :: any).Sky.SurfaceGui.Frame.UIGradient :: UIGradient

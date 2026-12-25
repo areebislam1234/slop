@@ -97,7 +97,7 @@ Kit.OnData(function(data)
 		end
 		Kit.SetBar(row, Goals.Progress(data, goal), goal.Count)
 		row.Sub.Text = goal.Text .. (if owned then "" else ". Reward: " .. Rewards.Text(data, goal.Reward))
-		Kit.SetButton(row, if worn then "TAKE OFF" elseif owned then "WEAR" elseif ready then "CLAIM!" else "NOT YET", if worn or not (owned or ready) then "Off" else "Go")
+		Kit.SetButton(row, if worn then "TAKE OFF" elseif owned then "WEAR" elseif ready then "CLAIM" else "NOT YET", if worn or not (owned or ready) then "Off" else "Go")
 		-- Ready ones first, then the earned ones, then what is still to earn.
 		row.Frame.LayoutOrder = i + (if ready then -900 elseif owned then -500 else 0)
 	end

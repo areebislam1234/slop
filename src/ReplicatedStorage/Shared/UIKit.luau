@@ -148,7 +148,7 @@ end
 
 -- Why the server said no, in words a player can use.
 local WHY: { [string]: string } = {
-	TooFast = "Whoa, too fast! Try that again.",
+	TooFast = "Too fast. Try that again.",
 	NotReady = "Not ready yet. Keep going!",
 	TooSoon = "You can change that again tomorrow!",
 	TooEarly = "Ship 15 apps to open this!",
@@ -596,7 +596,7 @@ function UIKit.GoalRow(list: Instance, order: number, goal: any): (any) -> boole
 		local claimed = Goals.Claimed(data, goal)[goal.Id] == true
 		row.Sub.Text = (if goal.Paid then "🎟️ " else "🎁 ") .. Rewards.Text(data, goal.Reward)
 		UIKit.SetBar(row, Goals.Progress(data, goal), goal.Count)
-		UIKit.SetButton(row, if claimed then "DONE" elseif ready then "CLAIM!" elseif goal.Paid and not data.Passes.Season then "🔒 PASS" else "NOT YET", if ready then "Go" else "Off")
+		UIKit.SetButton(row, if claimed then "DONE" elseif ready then "CLAIM" elseif goal.Paid and not data.Passes.Season then "🔒 PASS" else "NOT YET", if ready then "Go" else "Off")
 		return ready
 	end
 end

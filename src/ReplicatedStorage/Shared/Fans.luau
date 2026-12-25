@@ -18,11 +18,11 @@ local Fans = {
 Fans.Replies = {
 	{ Id = "Reply01", Label = "Thanks!", Text = "Thank you! We showed this to the pixel hamster and it did an extra lap." },
 	{ Id = "Reply02", Label = "Bug Squished", Text = "Good catch! We bonked that bug with a giant foam mallet." },
-	{ Id = "Reply07", Label = "Extra Confetti", Text = "We heard you, and added twice as much imaginary confetti!" },
+	{ Id = "Reply07", Label = "Noted", Text = "We wrote it on the whiteboard, underlined it twice, and then fixed it." },
 	{ Id = "Reply08", Label = "Hamster Update", Text = "Our pixel hamster stretched its tiny paws and promises to stay on the wheel." },
 	{ Id = "Reply09", Label = "Detective Mode", Text = "Our finest sock detectives are on the case with giant magnifying glasses." },
-	{ Id = "Reply10", Label = "More Sparkles", Text = "We are sprinkling extra sticker shine onto version two." },
-	{ Id = "Reply11", Label = "Silly Oops", Text = "Haha, you caught our app being goofy! We tightened two cartoon bolts." },
+	{ Id = "Reply10", Label = "Version Two", Text = "Version two is on the way. It is version one with better lighting." },
+	{ Id = "Reply11", Label = "Fair Point", Text = "You caught us. We tightened two bolts and pretended it was planned." },
 	{ Id = "Reply12", Label = "High Five", Text = "Sending a giant high-five straight through the monitor!" },
 }
 

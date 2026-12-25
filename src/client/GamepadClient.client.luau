@@ -92,7 +92,9 @@ end
 local reviewSince = 0
 local function screenNow(): (string, Instance?)
 	local open = hud:GetAttribute("WindowOpen") or ""
-	if open ~= "" then
+	if open == "Explore" then
+		return open, hud.ExploreLayer:FindFirstChild("Spots")
+	elseif open ~= "" then
 		return open, hud[open .. "Window"].Body
 	elseif bugPanel.Visible then
 		return "Bugs", nil
@@ -168,7 +170,7 @@ RunService.Heartbeat:Connect(function()
 	end
 	local name, root = screenNow()
 	if name ~= screen then
-		screen, lastSpot = name, nil
+		screen, lastSpot = name, if name == "Explore" then hud.ExploreLayer.AbsoluteSize / 2 else nil -- outside, start in the middle
 		GuiService.SelectedObject = nil
 	end
 	placeIcons()

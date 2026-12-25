@@ -434,6 +434,9 @@ local actions: { [string]: (PlayerData.Data, unknown) -> Extras.Result } = {
 	UseCode = function(data, code)
 		return Extras.UseCode(data, code, rng)
 	end,
+	Discover = function(data, id)
+		return Extras.Discover(data, id, os.time(), rng)
+	end,
 	UseDesk = function(data, id)
 		return Extras.UseDesk(data, id, os.time(), rng)
 	end,

@@ -131,7 +131,7 @@ Kit.OnData(function(data)
 		row.Frame.LayoutOrder = i - math.min(spares, Versions.FuseCount) * 100 -- closest to a Rainbow first
 		row.Sub.Text = if rainbows > 0 then string.format("You keep 1 Shiny. Rainbows: %d", rainbows) else "You keep 1 Shiny. No Rainbow yet!"
 		Kit.SetBar(row, spares, Versions.FuseCount)
-		Kit.SetButton(row, if can then "FUSE!" else string.format("NEED %d", Versions.FuseCount - spares), if can then "Go" else "Off")
+		Kit.SetButton(row, if can then "FUSE" else string.format("NEED %d", Versions.FuseCount - spares), if can then "Go" else "Off")
 	end
 	empty.Visible = not any
 	hud:SetAttribute("ReadyFuse", ready)

@@ -9,7 +9,7 @@ type Place = (name: string, shape: "Block" | "Ball" | "Cylinder" | "Wedge", at: 
 
 -- Everything is placed from the middle of the monitor's screen; -Z is out of the window.
 -- The monitor hides the middle, so what matters is about as far to the side as it is away.
-local function placer(origin: CFrame, parent: Instance): Place
+OfficeViews.Placer = function(origin: CFrame, parent: Instance): Place
 	return function(name, shape, at, size, color, material, turn)
 		local part: BasePart
 		if shape == "Wedge" then
@@ -37,6 +37,8 @@ local function placer(origin: CFrame, parent: Instance): Place
 end
 
 local UP = CFrame.Angles(0, 0, math.pi / 2) -- a cylinder standing up
+
+local placer = OfficeViews.Placer
 
 local function mover(view: Model, origin: CFrame, name: string, speed: number, bob: number): (Model, Place)
 	local model = Instance.new("Model")
@@ -136,23 +138,27 @@ local function moonBase(view: Model, origin: CFrame, place: Place)
 		place("Fin", "Wedge", pad + Vector3.new(side * 3.6, 3.8, 0), Vector3.new(0.6, 5, 3), "ff4f6d", nil, CFrame.Angles(0, side * math.pi / 2, 0))
 	end
 
-	local rover, onRover = mover(view, origin, "Rover", 2.2, 0)
-	local at = Vector3.new(20, -5, -40)
-	rover.PrimaryPart = onRover("Body", "Block", at, Vector3.new(4, 1, 2.2), "f4f6ff")
-	onRover("Cabin", "Ball", at + Vector3.new(0.7, 0.9, 0), Vector3.new(2, 1.8, 1.8), "8fe0ff", GLASS)
-	onRover("Glow", "Block", at + Vector3.new(0, -0.4, 1.12), Vector3.new(4, 0.2, 0.1), "ff5ad1", NEON)
-	for side = -1, 1 do
-		onRover("Wheel", "Ball", at + Vector3.new(side * 1.4, -0.7, 1), Vector3.new(1.1, 1.1, 0.7), "2a2d45")
+	-- Two of each, half a round apart, so there is nearly always one to touch.
+	for _, startX in { 20, -52 } do
+		local rover, onRover = mover(view, origin, "Rover", 2.2, 0)
+		local at = Vector3.new(startX, -5, -40)
+		rover.PrimaryPart = onRover("Body", "Block", at, Vector3.new(4, 1, 2.2), "f4f6ff")
+		onRover("Cabin", "Ball", at + Vector3.new(0.7, 0.9, 0), Vector3.new(2, 1.8, 1.8), "8fe0ff", GLASS)
+		onRover("Glow", "Block", at + Vector3.new(0, -0.4, 1.12), Vector3.new(4, 0.2, 0.1), "ff5ad1", NEON)
+		for side = -1, 1 do
+			onRover("Wheel", "Ball", at + Vector3.new(side * 1.4, -0.7, 1), Vector3.new(1.1, 1.1, 0.7), "2a2d45")
+		end
 	end
-
-	local saucer, onSaucer = mover(view, origin, "Saucer", -4, 1.4)
-	local up = Vector3.new(-10, 12, -44)
-	saucer.PrimaryPart = onSaucer("Disc", "Ball", up, Vector3.new(8, 1.8, 8), "8a5bff")
-	onSaucer("Top", "Ball", up + Vector3.new(0, 0.9, 0), Vector3.new(3.6, 3, 3.6), "9ff0ff", GLASS)
-	onSaucer("Pilot", "Ball", up + Vector3.new(0, 1, 0), Vector3.new(1.4, 1.6, 1.4), "58e04a", NEON)
-	for i = 0, 5 do
-		local angle = i * math.pi / 3
-		onSaucer("Light", "Ball", up + Vector3.new(math.cos(angle) * 3.4, -0.3, math.sin(angle) * 3.4), Vector3.new(0.7, 0.7, 0.7), if i % 2 == 0 then "ffd23f" else "ff5ad1", NEON)
+	for _, startX in { -10, 68 } do
+		local saucer, onSaucer = mover(view, origin, "Saucer", -4, 1.4)
+		local up = Vector3.new(startX, 12, -44)
+		saucer.PrimaryPart = onSaucer("Disc", "Ball", up, Vector3.new(8, 1.8, 8), "8a5bff")
+		onSaucer("Top", "Ball", up + Vector3.new(0, 0.9, 0), Vector3.new(3.6, 3, 3.6), "9ff0ff", GLASS)
+		onSaucer("Pilot", "Ball", up + Vector3.new(0, 1, 0), Vector3.new(1.4, 1.6, 1.4), "58e04a", NEON)
+		for i = 0, 5 do
+			local angle = i * math.pi / 3
+			onSaucer("Light", "Ball", up + Vector3.new(math.cos(angle) * 3.4, -0.3, math.sin(angle) * 3.4), Vector3.new(0.7, 0.7, 0.7), if i % 2 == 0 then "ffd23f" else "ff5ad1", NEON)
+		end
 	end
 end
 

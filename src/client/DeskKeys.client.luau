@@ -370,7 +370,7 @@ local function refresh()
 		return
 	end
 	local touch = UserInputService.PreferredInput == Enum.PreferredInput.Touch
-	showKeys = data.BuildsDone >= BUILDS_FIRST and not data.Focus and not hud.BugPanel.Visible and hud:GetAttribute("WindowOpen") ~= "Desk" and not Kit.OnController()
+	showKeys = data.BuildsDone >= BUILDS_FIRST and not data.Focus and not hud.BugPanel.Visible and hud:GetAttribute("WindowOpen") ~= "Desk" and hud:GetAttribute("WindowOpen") ~= "Explore" and not Kit.OnController()
 	local size = badgeSize()
 	for _, item in Desk.List do
 		local badge, pays = badges[item.Id], ready(item)
@@ -410,7 +410,7 @@ end
 
 -- The key is down: the bar fills, and the trick starts when it is full. Letting go too early empties it.
 local function hold(item: Desk.Item, input: InputObject): boolean
-	if busy[item.Id] or held[item.Id] or not hud.Adornee or not isThere(item.Id) or hud:GetAttribute("WindowOpen") == "Desk" then
+	if busy[item.Id] or held[item.Id] or not hud.Adornee or not isThere(item.Id) or hud:GetAttribute("WindowOpen") == "Desk" or hud:GetAttribute("WindowOpen") == "Explore" then
 		return false
 	end
 	held[item.Id] = input

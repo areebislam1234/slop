@@ -70,6 +70,7 @@ export type Data = {
 	SeasonClaimed: { [string]: boolean },
 	Looks: { [string]: boolean },
 	EquippedLooks: { [string]: string }, -- one per kind
+	Discoveries: { [string]: boolean }, -- found outside the window; see Shared.Discoveries
 	DeskOwned: { [string]: boolean }, -- bought in the desk shop; see Shared.DeskItems
 	DeskPaint: { [string]: string }, -- the paint that is on, one per kind
 	DeskSpots: { [string]: DeskItems.Spot }, -- where each thing stands
@@ -163,6 +164,7 @@ function Profile.New(): Data
 		SeasonClaimed = {},
 		Looks = {},
 		EquippedLooks = table.clone(Looks.Start) :: { [string]: string },
+		Discoveries = {},
 		DeskOwned = {},
 		DeskPaint = table.clone(DeskItems.Start),
 		DeskSpots = {},

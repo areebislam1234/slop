@@ -27,6 +27,7 @@ The server decides everything. The client only sends a card Id and shows what co
 | OfficeAction | RemoteFunction | client to server | `action: string, userId: number?`: `List`; `Star` (the owner's UserId) | `List`: `{ Ok, Offices: { Office } }`. `Star`: `Result` (`OwnOffice`, `AlreadyStarred`, `NotHere`). Also `NotReady`, `TooFast`, `UnknownAction` |
 | StartParty | RemoteFunction | client to server | nothing. Owners only | `{ Ok, Reason?, AllServers? }` (`TooFast`, `NotHost`, `AlreadyOn`) |
 | UseCode | RemoteFunction | client to server | `code: string` | `Result` |
+| Discover | RemoteFunction | client to server | `id: string` from `Shared.Discoveries`. Pays 1 average build once per Id. The Penthouse and Moon ones need that office | `Result`, plus `Mug` (a look Id) when a whole view is found (`UnknownItem`, `NotReady`, `AlreadyClaimed`) |
 | UseDeskItem | RemoteFunction | client to server | `id: string` from `Shared.DeskItems`. Buys it if it isn't owned, then paints with it or puts it on the desk | `Result` |
 | MoveDeskItem | RemoteFunction | client to server | `{ Id, X, Z, Turn, Away: boolean? }`. The server keeps it on the desk. `Away = true` puts it in storage | `Result` |
 | UseDesk | RemoteFunction | client to server | `id: string` from `Shared.Desk` (`Pet`, `Rocket`, `Coffee`, `Cookie`, `Plant`, `Duck`, `Lamp`). It replaced `FindSecret` | `Result` |
@@ -195,6 +196,7 @@ StartTime and EndTime use `workspace:GetServerTimeNow()`. Compare them with that
 | ShinyApps, RainbowApps | {} | `{ [cardId]: copies }`. Kept through rebirths |
 | SlowBuilds, LowPayBuilds | 0 | Builds left with a fix-it cost |
 | AppDesigns | {} | `{ [cardId]: Design }`, the last design of each app |
+| Discoveries | {} | `{ [id]: true }`, found outside the window. Kept through rebirths |
 | DeskOwned | {} | `{ [itemId]: true }`, bought in the desk shop. Kept through rebirths |
 | DeskPaint | `DeskItems.Start` | `{ [kind]: itemId }`, the color that is on |
 | DeskSpots | {} | `{ [itemId]: { X, Z, Turn, Away? } }`. A missing one stands at its first place |
@@ -453,7 +455,7 @@ Bought with VibeCoin, one level at a time. All numbers are drafts.
 - Once an app has shipped, its seat shows a random prompt from `Shared.Ideas` (never the same one twice in a row). Building it counts as building that app: same tier, pay, App Income and mastery. `Build` and `BuildResult` carry `IdeaId`; the client still only sends the card Id.
 
 ## App maker
-- `StarterPlayerScripts > Maker` (a ModuleScript that makes `TycoonHUD > MakerPanel`). Picking a card opens it: LOGO, STYLE, FEATURES, LOOK, a dice, BUILD IT! The very first build skips it.
+- `StarterPlayerScripts > Maker` (a ModuleScript that makes `TycoonHUD > MakerPanel`). Picking a card opens it: LOGO, STYLE, FEATURES, LOOK, a dice, BUILD IT. The very first build skips it.
 - `Design`: `{ Symbol, Badge, Shape, Color, Theme, Features }`, all Ids from `Shared.AppDesign`. No typed text, so nothing can be rude. The server drops a design it doesn't know, and the build goes on without it.
 - A customer says what they wish for. Each wished feature (up to 2) pays 10% more. The server works it out.
 - `BuildResult` has `Design` and `DesignBonus`. The build in `RequestBuild` and `GetState` has `Design`.
@@ -464,6 +466,16 @@ Bought with VibeCoin, one level at a time. All numbers are drafts.
 - In the DESK window the camera steps back: tap or drag a thing, turn it, or put it away. What is put away stays owned.
 - `DeskStage` sets `MonitorPaint` on `TycoonHUD` for `MonitorSkins`. Visitors see the desk (see Office visits).
 - To add a thing: one line in `Shared.DeskItems` and one recipe in `Shared.DeskModels`. Never rename an Id, it is saved.
+
+## Look outside (EXPLORE)
+- `Dock > ExploreButton` opens `ExploreWindow` (an empty frame, so open, close and B work as always). `TycoonClient` flies the camera to the window. `ExploreClient` fills `TycoonHUD > ExploreLayer`: buttons over the things (in `Spots`), a row of "?" tiles, clues and one hint ring.
+- Made like a museum trail: everything reacts every time, one hint at a time, clues say where and never how, no timers.
+- `Shared.Discoveries`: 3 views, 20 things, 3 secrets (two things within 9 seconds). A full view gives a mug: `Explorer`, `Skywhale`, `Alien`. Titles: `TI_Explorer` (9), `TI_Museum` (20).
+- `StarterPlayerScripts > ViewFun` builds the things and says what each one does. `CityView` places them, sets `View` on `workspace.CityView`, and hides the Baseplate.
+- To add a thing: one line in `Shared.Discoveries` (secret last) and one `add(...)` in `ViewFun`. Never rename an Id, it is saved.
+
+## Tone (for every text and sound)
+A mix: about half dry and clever for older players, half playful for kids. Pets may be cute. No baby talk (yay, oopsie, wheee), no crowd cheering, and "!" only for real news, not on every button.
 
 ## Tutorial
 `StarterPlayerScripts > Tutorial` runs until `TutorialDone`. A new player starts with only the prompts. One more button appears after each build (`Kit.Reached(data, name)`, builds in `UIKit`), with a one-line tip, a ring and a mouse pointer. It ends after 7 builds, or with SKIP, which shows everything.

@@ -1,5 +1,5 @@
 --!strict
--- SHOP, DESK, PASSES and TEAM stand beside the monitor, so the screen itself stays free for the game. They are in
+-- SHOP, DESK, EXPLORE, PASSES and TEAM stand beside the monitor, so the screen itself stays free for the game. They are in
 -- TycoonHUD > Dock, a ScreenGui. Without a gap beside the monitor (a tablet, an upright phone) they lie in a row below it.
 -- Also shows UPGRADES, PETS and the rebirth bar once a new player has built enough (Kit.Reached).
 local GuiService = game:GetService("GuiService")
@@ -10,7 +10,7 @@ local Kit = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UIKit
 local hud = Players.LocalPlayer:WaitForChild("PlayerGui"):WaitForChild("TycoonHUD") :: any
 local dock = hud:WaitForChild("Dock") :: ScreenGui
 local afk = hud:WaitForChild("AfkOverlay") :: GuiObject
-local buttons = { dock:WaitForChild("ShopButton"), dock:WaitForChild("DeskButton"), dock:WaitForChild("PassesButton"), dock:WaitForChild("TeamButton") } :: { GuiObject }
+local buttons = { dock:WaitForChild("ShopButton"), dock:WaitForChild("DeskButton"), dock:WaitForChild("ExploreButton"), dock:WaitForChild("PassesButton"), dock:WaitForChild("TeamButton") } :: { GuiObject }
 
 local FRAME, RIM = 0.4, 0.05 -- studs from the screen to the outside and the inside of its frame, with gems
 local EDGE = 10 -- pixels to the edge of the view
@@ -31,9 +31,9 @@ local function place()
 	local size = if beside then math.min(math.max(gapTo(FRAME), math.min(gapTo(RIM), SMALL)), view.Y * 0.125) else view.X * 0.12
 	size = math.clamp(size, SMALLEST, BIGGEST)
 	local top = GuiService:GetInsetArea(Enum.ScreenInsets.CoreUISafeInsets).Min.Y + 8 + size / 2 -- below Roblox's own buttons
-	local middle = math.max(view.Y * 0.4, top + size * SPACE * 1.5)
+	local middle = math.max(view.Y * 0.4, top + size * SPACE * (#buttons - 1) / 2)
 	for i, button in buttons do
-		local step = (i - 2.5) * size * SPACE
+		local step = (i - (#buttons + 1) / 2) * size * SPACE
 		button.Size = UDim2.fromOffset(size, size)
 		button.Position = if beside
 			then UDim2.fromOffset(safe.Min.X + EDGE + size / 2, middle + step)
@@ -50,7 +50,7 @@ local function refresh()
 	hud.SideLeft.UpgradesButton.Visible = Kit.Reached(data, "Upgrades")
 	hud.SideLeft.PetsButton.Visible = Kit.Reached(data, "Pets")
 	hud.RebirthPanel.Visible = Kit.Reached(data, "Rebirth")
-	dock.Enabled = Kit.Reached(data, "Dock") and not afk.Visible and hud:GetAttribute("WindowOpen") ~= "Desk"
+	dock.Enabled = Kit.Reached(data, "Dock") and not afk.Visible and hud:GetAttribute("WindowOpen") ~= "Desk" and hud:GetAttribute("WindowOpen") ~= "Explore"
 	place()
 end
 

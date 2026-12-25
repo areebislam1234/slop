@@ -164,7 +164,7 @@ local function fillPeople()
 					ask("Join", invite.HostId)
 				end,
 			})
-			Kit.SetButton(row, "JOIN!", "Go")
+			Kit.SetButton(row, "JOIN", "Go")
 		end
 	end
 

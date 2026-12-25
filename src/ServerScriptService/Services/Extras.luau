@@ -15,6 +15,7 @@ local Fans = require(Shared.Fans)
 local GameConfig = require(Shared.GameConfig)
 local Goals = require(Shared.Goals)
 local DeskItems = require(ReplicatedStorage.Shared.DeskItems)
+local Discoveries = require(ReplicatedStorage.Shared.Discoveries)
 local Looks = require(Shared.Looks)
 local Paths = require(Shared.Paths)
 local Ranks = require(Shared.Ranks)
@@ -28,7 +29,7 @@ local Profile = require(script.Parent.Profile)
 type Data = Profile.Data
 export type Drop = { Tier: string, CardId: string?, Coins: number }
 export type Given = { Coins: number, Text: string, Drop: Drop? }
-export type Result = { Ok: boolean, Reason: string?, Reward: Given?, Slice: number? }
+export type Result = { Ok: boolean, Reason: string?, Reward: Given?, Slice: number?, Mug: string? }
 export type Finished = { CardId: string, IdeaId: string?, Daily: boolean, Golden: boolean, Skill: number, Review: any, SpecialLuck: number?, Expert: number?, GameId: string? }
 export type Extra = { Drop: Drop?, Combo: number, FiveStar: boolean, NewReview: boolean, CanFix: boolean, Mastery: number?, Coins: number, Version: string?, Rank: number? }
 
@@ -574,6 +575,27 @@ function Extras.UseCode(data: Data, text: unknown, rng: Random): Result
 	end
 	data.CodesUsed[code] = true
 	return { Ok = true, Reward = give(data, reward, rng) }
+end
+
+-- The player found something outside the window. Each pays once; the last one of a view brings its mug.
+function Extras.Discover(data: Data, id: unknown, now: number, rng: Random): Result
+	local view = Discoveries.ViewOf(id)
+	if not view then
+		return no("UnknownItem")
+	elseif not Discoveries.CanSee(data, view) then
+		return no("NotReady")
+	elseif data.Discoveries[id :: string] then
+		return no("AlreadyClaimed")
+	end
+	Extras.Roll(data, now)
+	data.Discoveries[id :: string] = true
+	Extras.Count(data, "Discover")
+	local reward = give(data, Discoveries.Reward, rng)
+	local all = Discoveries.Count(data.Discoveries, view) == #view.Items
+	if all then
+		data.Looks[view.Mug] = true
+	end
+	return { Ok = true, Reward = reward, Mug = if all then view.Mug else nil }
 end
 
 -- The player played with something on the desk.

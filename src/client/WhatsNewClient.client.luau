@@ -44,7 +44,7 @@ end
 Kit.OnData(function(data)
 	local used = data.CodesUsed[update.Code] == true
 	gift.Sub.Text = if used then "It's yours! Tell your friends the code." else "You get " .. Rewards.Text(data, update.Reward)
-	Kit.SetButton(gift, if used then "DONE" else "CLAIM!", if used then "Off" else "Go")
+	Kit.SetButton(gift, if used then "DONE" else "CLAIM", if used then "Off" else "Go")
 	hud:SetAttribute("ReadyWhatsNew", not used)
 end)
 
